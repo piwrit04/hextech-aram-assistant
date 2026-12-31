@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-material="normal" data-wallpaper="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop windows 1280x800">
+<title>大法师 · 攻略 · 海克斯档案</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="details.js"></script>
+</head>
+<body>
+<c-app-shell active="guides">
+  <div class="page guide-detail-page" id="guideDetailPage">
+    <div class="guide-detail-wrap">
+      <div class="back-row">
+        <a class="back-link" href="guides.html" data-back>
+          <svg class="icon" aria-hidden="true"><use href="#ic-tabler-arrow-left-outline"></use></svg>
+          返回攻略
+        </a>
+      </div>
+      <section class="panel aug-header guide-head" id="guideHeader" aria-label="海克斯攻略"></section>
+      <div class="guide-workbench">
+        <section class="panel guide-fit-panel" aria-label="适配英雄">
+          <header class="guide-fit-head">
+            <div class="guide-fit-title-row">
+              <h2>适配英雄</h2>
+              <span class="toolbar-count" id="guideFitCount" aria-live="polite">暂无数据</span>
+            </div>
+            <label class="search-field guide-search">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-search-outline"></use></svg>
+              <input id="guideHeroSearch" type="search" placeholder="搜索适配英雄" autocomplete="off" aria-label="搜索适配英雄">
+            </label>
+            <p class="guide-fit-hint">按 101 适配榜排序，数字为搭配胜率与胜率变化（百分点）。</p>
+          </header>
+          <div class="guide-fit-list" id="guideFitList" role="list" aria-live="polite"></div>
+        </section>
+        <section class="panel guide-build-panel" aria-label="加点与出装">
+          <div class="guide-build-scroll" id="guideBuildBody"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</c-app-shell>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-material="normal" data-wallpaper="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop windows 1280x800">
+<title>外观设置 · 海克斯档案</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<c-app-shell active="appearance">
+  <div class="page settings-page" id="appearancePage">
+    <section class="panel settings-panel" aria-label="外观设置">
+      <header class="settings-head page-head">
+        <div class="page-heading">
+          <h1>外观设置</h1>
+          <p class="page-sub">更改会立即生效，并保存在这台电脑上。</p>
+        </div>
+        <div class="settings-actions">
+          <span class="save-state" id="saveState" aria-live="polite">已保存</span>
+          <button class="btn ghost" type="button" id="resetSettings">恢复默认</button>
+          <a class="btn primary" href="data-network.html">完成</a>
+        </div>
+      </header>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>模式</h2>
+          <p>浅色使用浅灰白底，深色使用石墨黑底。</p>
+        </div>
+        <div class="setting-control">
+          <div class="segmented" role="radiogroup" aria-label="模式">
+            <button class="seg-btn" type="button" role="radio" aria-checked="true" data-theme-choice="light" tabindex="0">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-sun-outline"></use></svg>浅色
+            </button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme-choice="dark" tabindex="-1">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-moon-outline"></use></svg>深色
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>强调色</h2>
+          <p>只影响链接和选中状态。深浅会按当前模式自动调整，保证文字清楚。</p>
+        </div>
+        <div class="setting-control accent-control">
+          <div class="accent-options" role="radiogroup" aria-label="强调色">
+            <button class="accent-dot" type="button" role="radio" aria-checked="true" tabindex="0" data-accent-choice="#3B6FE8" style="--swatch:#3B6FE8" aria-label="蓝色" title="蓝色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#E5488A" style="--swatch:#E5488A" aria-label="粉色" title="粉色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#16A36A" style="--swatch:#16A36A" aria-label="绿色" title="绿色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#F08A3A" style="--swatch:#F08A3A" aria-label="橙色" title="橙色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#7C5CFC" style="--swatch:#7C5CFC" aria-label="紫色" title="紫色"></button>
+          </div>
+          <label class="accent-custom" title="自定义强调色">
+            <input type="color" id="accentColor" value="#3B6FE8" aria-label="自定义强调色">
+            <span>自定义</span>
+          </label>
+          <span class="accent-sample" aria-hidden="true"><span class="sample-link">链接</span><span class="sample-selected">已选中</span></span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>壁纸</h2>
+          <p>图片只显示在内容区背景，不会影响卡片和文字。上传后可在下方调整透明度与质感。</p>
+        </div>
+        <div class="setting-control wallpaper-control">
+          <label class="btn secondary upload-label" for="wallpaperInput">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-upload-outline"></use></svg>上传壁纸
+            <input type="file" id="wallpaperInput" accept="image/*" aria-label="上传壁纸">
+          </label>
+          <span class="wallpaper-empty" id="wallpaperEmpty">未上传</span>
+          <span class="wallpaper-current" id="wallpaperCurrent" hidden>
+            <img id="wallpaperThumb" alt="当前壁纸缩略图">
+            <button class="btn ghost sm" type="button" id="removeWallpaper">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-trash-outline"></use></svg>移除
+            </button>
+          </span>
+          <p class="wallpaper-msg" id="wallpaperMsg" role="status" hidden></p>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>透明度</h2>
+          <p>调整壁纸在背景层的显示强度。</p>
+        </div>
+        <div class="setting-control slider-control">
+          <input type="range" id="wallpaperOpacity" min="0" max="100" step="1" value="70" aria-label="壁纸透明度">
+          <output id="opacityValue" for="wallpaperOpacity">70%</output>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>质感</h2>
+          <p>只作用于壁纸所在的背景层，卡片与文字保持原样。</p>
+        </div>
+        <div class="setting-control">
+          <div class="segmented" role="radiogroup" aria-label="背景质感">
+            <button class="seg-btn" type="button" role="radio" aria-checked="true" data-material-choice="normal" tabindex="0">普通</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-material-choice="frosted" tabindex="-1">磨砂</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-material-choice="glass" tabindex="-1">玻璃</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</c-app-shell>
+</body>
+</html>

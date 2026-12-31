@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-material="normal" data-wallpaper="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop windows 1280x800">
+<title>攻略 · 海克斯档案</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<script src="details.js"></script>
+</head>
+<body>
+<c-app-shell active="guides">
+  <div class="page guides-page" id="guidesPage">
+    <div class="guides-wrap">
+      <header class="guides-head">
+        <div>
+          <h1>攻略</h1>
+          <p class="page-sub">会改变玩法的海克斯：适合哪些英雄、怎么加点、怎么出装。</p>
+        </div>
+        <span class="guides-total" id="guideCount">共 13 个套路</span>
+      </header>
+      <p class="data-scope"><strong>数据口径</strong><span>101 国服。适配英雄来自各海克斯的 101 适配榜；技能加点与出装取自该英雄的整体数据，未按海克斯区分。101 暂无按海克斯区分的技能加点。</span></p>
+      <div id="guideGroups" aria-live="polite"></div>
+    </div>
+  </div>
+</c-app-shell>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-material="normal" data-wallpaper="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop windows 1280x800">
+<title>外观设置 · 海克斯档案</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<div class="app-shell" data-active="appearance">
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-wallpaper"></div>
+    <div class="bg-veil"></div>
+  </div>
+
+  <header class="titlebar">
+    <a class="tb-brand" href="data-network.html" aria-label="海克斯档案，返回数据网">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.2" fill="currentColor"/>
+          <rect x="11" y="3.5" width="5.5" height="5.5" rx="1.2" fill="currentColor" opacity=".45"/>
+          <rect x="3.5" y="11" width="5.5" height="5.5" rx="1.2" fill="currentColor" opacity=".45"/>
+          <rect x="11" y="11" width="5.5" height="5.5" rx="1.2" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="tb-name">海克斯档案</span>
+    </a>
+    <span class="tb-meta"></span>
+  </header>
+
+  <div class="shell-body">
+    <aside class="sidebar" aria-label="主导航">
+      <nav class="side-scroll" aria-label="功能导航">
+        <div class="nav-group">
+          <p class="nav-title">首页</p>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出：显示当前登录账号的战绩">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-chart-bar-outline"></use></svg>
+            <span class="nav-label">战绩</span>
+          </span>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-list-check-outline"></use></svg>
+            <span class="nav-label">对局</span>
+          </span>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-title">数据</p>
+          <a class="nav-item nav-data" href="data-network.html">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-database-outline"></use></svg>
+            <span class="nav-label">数据网</span>
+          </a>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-book-outline"></use></svg>
+            <span class="nav-label">攻略</span>
+          </span>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-search-outline"></use></svg>
+            <span class="nav-label">查分</span>
+          </span>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-title">工具</p>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-bolt-outline"></use></svg>
+            <span class="nav-label">自动操作</span>
+          </span>
+          <span class="nav-item is-soon" aria-disabled="true" title="即将推出">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-tools-outline"></use></svg>
+            <span class="nav-label">工具集</span>
+          </span>
+        </div>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="nav-group">
+          <p class="nav-title">设置</p>
+          <a class="nav-item nav-appearance" href="appearance.html">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-palette-outline"></use></svg>
+            <span class="nav-label">外观设置</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+  <div class="page settings-page" id="appearancePage">
+    <section class="panel settings-panel" aria-label="外观设置">
+      <header class="settings-head page-head">
+        <div class="page-heading">
+          <h1>外观设置</h1>
+          <p class="page-sub">更改会立即生效，并保存在这台电脑上。</p>
+        </div>
+        <div class="settings-actions">
+          <span class="save-state" id="saveState" aria-live="polite">已保存</span>
+          <button class="btn ghost" type="button" id="resetSettings">恢复默认</button>
+          <a class="btn primary" href="data-network.html">完成</a>
+        </div>
+      </header>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>模式</h2>
+          <p>浅色使用浅灰白底，深色使用石墨黑底。</p>
+        </div>
+        <div class="setting-control">
+          <div class="segmented" role="radiogroup" aria-label="模式">
+            <button class="seg-btn" type="button" role="radio" aria-checked="true" data-theme-choice="light" tabindex="0">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-sun-outline"></use></svg>浅色
+            </button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme-choice="dark" tabindex="-1">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-moon-outline"></use></svg>深色
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>强调色</h2>
+          <p>只影响链接和选中状态。深浅会按当前模式自动调整，保证文字清楚。</p>
+        </div>
+        <div class="setting-control accent-control">
+          <div class="accent-options" role="radiogroup" aria-label="强调色">
+            <button class="accent-dot" type="button" role="radio" aria-checked="true" tabindex="0" data-accent-choice="#3B6FE8" style="--swatch:#3B6FE8" aria-label="蓝色" title="蓝色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#E5488A" style="--swatch:#E5488A" aria-label="粉色" title="粉色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#16A36A" style="--swatch:#16A36A" aria-label="绿色" title="绿色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#F08A3A" style="--swatch:#F08A3A" aria-label="橙色" title="橙色"></button>
+            <button class="accent-dot" type="button" role="radio" aria-checked="false" tabindex="-1" data-accent-choice="#7C5CFC" style="--swatch:#7C5CFC" aria-label="紫色" title="紫色"></button>
+          </div>
+          <label class="accent-custom" title="自定义强调色">
+            <input type="color" id="accentColor" value="#3B6FE8" aria-label="自定义强调色">
+            <span>自定义</span>
+          </label>
+          <span class="accent-sample" aria-hidden="true"><span class="sample-link">链接</span><span class="sample-selected">已选中</span></span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>壁纸</h2>
+          <p>图片只显示在内容区背景，不会影响卡片和文字。上传后可在下方调整透明度与质感。</p>
+        </div>
+        <div class="setting-control wallpaper-control">
+          <label class="btn secondary upload-label" for="wallpaperInput">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-upload-outline"></use></svg>上传壁纸
+            <input type="file" id="wallpaperInput" accept="image/*" aria-label="上传壁纸">
+          </label>
+          <span class="wallpaper-empty" id="wallpaperEmpty">未上传</span>
+          <span class="wallpaper-current" id="wallpaperCurrent" hidden>
+            <img id="wallpaperThumb" alt="当前壁纸缩略图">
+            <button class="btn ghost sm" type="button" id="removeWallpaper">
+              <svg class="icon" aria-hidden="true"><use href="#ic-tabler-trash-outline"></use></svg>移除
+            </button>
+          </span>
+          <p class="wallpaper-msg" id="wallpaperMsg" role="status" hidden></p>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>透明度</h2>
+          <p>调整壁纸在背景层的显示强度。</p>
+        </div>
+        <div class="setting-control slider-control">
+          <input type="range" id="wallpaperOpacity" min="0" max="100" step="1" value="70" aria-label="壁纸透明度">
+          <output id="opacityValue" for="wallpaperOpacity">70%</output>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <h2>质感</h2>
+          <p>只作用于壁纸所在的背景层，卡片与文字保持原样。</p>
+        </div>
+        <div class="setting-control">
+          <div class="segmented" role="radiogroup" aria-label="背景质感">
+            <button class="seg-btn" type="button" role="radio" aria-checked="true" data-material-choice="normal" tabindex="0">普通</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-material-choice="frosted" tabindex="-1">磨砂</button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-material-choice="glass" tabindex="-1">玻璃</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+  </div>
+</div>
+<style>
+  .app-shell {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-13);
+    line-height: var(--leading-normal);
+  }
+  .app-shell .bg-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--color-bg);
+    pointer-events: none;
+  }
+  .app-shell .bg-wallpaper {
+    position: absolute;
+    inset: -3%;
+    background-image: var(--bg-wallpaper-image);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: var(--wallpaper-opacity);
+    transition: opacity var(--dur) var(--ease), filter var(--dur) var(--ease);
+  }
+  .app-shell[data-wallpaper="off"] .bg-wallpaper { display: none; }
+  .app-shell[data-material="frosted"] .bg-wallpaper { filter: blur(26px) saturate(0.9); transform: scale(1.08); }
+  .app-shell[data-material="glass"] .bg-wallpaper { filter: blur(7px) saturate(1.08); transform: scale(1.04); }
+  .app-shell .bg-veil { position: absolute; inset: 0; }
+  .app-shell[data-material="frosted"] .bg-veil { background: color-mix(in srgb, var(--color-bg) 38%, transparent); }
+  .app-shell[data-material="glass"] .bg-veil { background: linear-gradient(135deg, color-mix(in srgb, var(--color-bg) 4%, transparent), color-mix(in srgb, var(--color-bg) 22%, transparent)); }
+
+  .app-shell .titlebar {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 150px 0 16px; /* 右侧留给 Windows 窗口按钮 */
+    background: var(--color-chrome);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .app-shell .tb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    margin-left: -4px;
+    padding: 0 4px;
+    border-radius: var(--radius-6);
+    color: var(--color-text);
+    flex: none;
+  }
+  .app-shell .brand-mark {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    background: var(--color-text);
+    color: var(--color-surface);
+  }
+  .app-shell .brand-mark svg { width: 14px; height: 14px; display: block; }
+  .app-shell .tb-name { font-size: var(--text-15); font-weight: 600; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; transition: color var(--dur) var(--ease); }
+  .app-shell .tb-brand:hover .tb-name { color: var(--accent-text); }
+  .app-shell .tb-meta {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-12);
+    line-height: 1.4;
+    color: var(--color-muted);
+    text-align: right;
+  }
+
+  .app-shell .shell-body { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; }
+  .app-shell .sidebar {
+    flex: none;
+    width: var(--sidebar-w);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-sidebar);
+    border-right: 1px solid var(--color-line);
+  }
+  .app-shell .side-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 10px 10px;
+    scrollbar-width: none;
+  }
+  .app-shell .side-scroll::-webkit-scrollbar { width: 0; }
+  .app-shell .nav-group + .nav-group { margin-top: 12px; }
+  .app-shell .nav-title {
+    margin: 0 8px 4px;
+    font-size: var(--text-12);
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-faint);
+  }
+  .app-shell .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 8px;
+    border-radius: var(--radius-6);
+    color: var(--color-text-2);
+    font-size: var(--text-13);
+    line-height: 1.3;
+    white-space: nowrap;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .app-shell .nav-item + .nav-item { margin-top: 2px; }
+  .app-shell .nav-item .icon { width: 16px; height: 16px; color: var(--color-faint); }
+  .app-shell .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell .nav-tag { flex: none; font-size: var(--text-12); font-weight: 400; color: var(--color-faint); }
+  .app-shell .nav-item.is-soon { color: var(--color-faint); cursor: default; user-select: none; }
+  .app-shell .nav-item.is-soon .icon { opacity: 0.85; }
+  .app-shell a.nav-item:hover { background: var(--color-hover); color: var(--color-text); }
+  .app-shell a.nav-item:hover .icon { color: var(--color-text-2); }
+  .app-shell a.nav-item:active { background: var(--color-selected); }
+  .app-shell a.nav-item:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: -2px; }
+  .app-shell[data-active="data"] .nav-data,
+  .app-shell[data-active="appearance"] .nav-appearance {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .app-shell[data-active="data"] .nav-data .icon,
+  .app-shell[data-active="appearance"] .nav-appearance .icon { color: var(--accent-text); }
+  .app-shell[data-active="data"] .nav-data:hover,
+  .app-shell[data-active="appearance"] .nav-appearance:hover { background: color-mix(in srgb, var(--accent-base) calc(var(--accent-soft-mix) + 5%), var(--color-surface)); color: var(--accent-text); }
+  .app-shell .side-bottom { flex: none; padding: 10px 10px 12px; border-top: 1px solid var(--color-line); background: var(--color-sidebar); }
+  .app-shell .side-bottom .nav-group + .nav-group { margin-top: 0; }
+
+  .app-shell .main { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: transparent; }
+</style>
+
+</body>
+</html>

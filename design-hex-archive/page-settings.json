@@ -1,0 +1,50 @@
+{
+  "screens": {
+    "data-network.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "hero-detail.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "augment-detail.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "appearance.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "guides.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "guide-detail.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "seed-test.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    }
+  },
+  "devices": [
+    "1280x800"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

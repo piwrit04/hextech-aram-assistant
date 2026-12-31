@@ -1,0 +1,26 @@
+{
+  "screens": {
+    "index.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1440x900"
+      }
+    },
+    "appearance.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1440x900"
+      }
+    },
+    "appearance-glass.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1440x900"
+      }
+    }
+  },
+  "devices": [
+    "1280x800"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

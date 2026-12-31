@@ -1,0 +1,12 @@
+# deps / build
+node_modules/
+app/node_modules/
+app/dist/
+dist/
+out/
+.vite/
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

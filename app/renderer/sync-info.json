@@ -1,0 +1,23 @@
+{
+  "source": "D:\\Code\\Projects\\hextech-aram-assistant\\design-hex-archive",
+  "syncedAt": "2026-12-24T11:18:21.119Z",
+  "pages": [
+    "data-network.html",
+    "hero-detail.html",
+    "augment-detail.html",
+    "appearance.html",
+    "guides.html",
+    "guide-detail.html"
+  ],
+  "files": [
+    "app.css",
+    "tokens.css",
+    "app.js",
+    "details.js",
+    "data.js",
+    "icons.js",
+    "icons.svg",
+    "assets/",
+    "components/app-shell.html"
+  ]
+}

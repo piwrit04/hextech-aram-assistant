@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-material="normal" data-wallpaper="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="desktop windows 1280x800">
+<title>数据网 · 海克斯档案</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<script src="data.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<c-app-shell active="data">
+  <div class="page data-page" id="dataPage">
+    <section class="panel data-panel" aria-label="数据网">
+      <header class="data-header">
+        <h1>数据网</h1>
+        <p class="page-sub">英雄按胜率排名，海克斯按胜率变化排名；点开任意条目查看详细数据。</p>
+      </header>
+
+      <div class="data-tabs" role="tablist" aria-label="排行榜">
+        <button class="data-tab" type="button" role="tab" id="tab-heroes" aria-selected="true" aria-controls="panel-heroes" data-tab="heroes">英雄排行</button>
+        <button class="data-tab" type="button" role="tab" id="tab-augments" aria-selected="false" aria-controls="panel-augments" data-tab="augments" tabindex="-1">海克斯排行</button>
+      </div>
+
+      <section class="data-tabpanel" id="panel-heroes" role="tabpanel" aria-labelledby="tab-heroes">
+        <div class="table-toolbar">
+          <label class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-search-outline"></use></svg>
+            <input id="heroSearch" type="search" placeholder="搜索英雄或称号" autocomplete="off" aria-label="搜索英雄">
+          </label>
+          <span class="spacer"></span>
+          <span class="toolbar-count" id="heroCount" aria-live="polite">共 173 位</span>
+          <span class="select-wrap">
+            <select id="heroRole" aria-label="按定位筛选" data-menu-icon="filter">
+              <option value="all">全部定位</option>
+              <option value="战士">战士</option>
+              <option value="法师">法师</option>
+              <option value="刺客">刺客</option>
+              <option value="射手">射手</option>
+              <option value="坦克">坦克</option>
+              <option value="辅助">辅助</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-chevron-down-outline"></use></svg>
+          </span>
+          <span class="select-wrap">
+            <select id="heroSort" aria-label="排序方式" data-menu-icon="sort">
+              <option value="wr">按胜率</option>
+              <option value="pick">按登场率</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-chevron-down-outline"></use></svg>
+          </span>
+        </div>
+        <div class="table-scroll">
+          <div class="table-head hero-grid" role="row">
+            <span class="rank-num">排名</span>
+            <span>英雄</span>
+            <span class="role-cell">定位</span>
+            <span>强度</span>
+            <span class="r">胜率</span>
+            <span class="r col-pick">登场率</span>
+            <span>推荐海克斯</span>
+          </div>
+          <div id="heroRows" role="list" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="data-tabpanel" id="panel-augments" role="tabpanel" aria-labelledby="tab-augments" hidden>
+        <div class="table-toolbar">
+          <label class="search-field">
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-search-outline"></use></svg>
+            <input id="augSearch" type="search" placeholder="搜索海克斯" autocomplete="off" aria-label="搜索海克斯">
+          </label>
+          <span class="spacer"></span>
+          <span class="toolbar-count" id="augCount" aria-live="polite">共 240 个</span>
+          <span class="select-wrap">
+            <select id="augLevel" aria-label="按品质筛选" data-menu-icon="filter">
+              <option value="all">全部品质</option>
+              <option value="prismatic">棱彩</option>
+              <option value="gold">黄金</option>
+              <option value="silver">白银</option>
+              <option value="special">特殊</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-chevron-down-outline"></use></svg>
+          </span>
+          <span class="select-wrap">
+            <select id="augSort" aria-label="排序方式" data-menu-icon="sort">
+              <option value="delta">按胜率变化</option>
+              <option value="wr">按胜率</option>
+              <option value="pick">按登场率</option>
+            </select>
+            <svg class="icon" aria-hidden="true"><use href="#ic-tabler-chevron-down-outline"></use></svg>
+          </span>
+        </div>
+        <div class="table-scroll">
+          <div class="table-head aug-grid" role="row">
+            <span class="rank-num">排名</span>
+            <span>海克斯</span>
+            <span>品质</span>
+            <span class="r">胜率</span>
+            <span class="r">胜率变化</span>
+            <span class="r">登场率</span>
+          </div>
+          <div id="augRows" role="list" aria-live="polite"></div>
+        </div>
+      </section>
+    </section>
+  </div>
+</c-app-shell>
+</body>
+</html>

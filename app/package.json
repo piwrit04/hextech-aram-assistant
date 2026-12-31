@@ -1,0 +1,18 @@
+{
+  "name": "hextech-aram-assistant",
+  "productName": "海克斯档案",
+  "version": "0.1.0",
+  "private": true,
+  "description": "英雄联盟海克斯大乱斗助手 · 桌面程序（数据网）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "sync-design": "node scripts/sync-design.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  },
+  "dependencies": {
+    "vue": "^3.5.48"
+  }
+}

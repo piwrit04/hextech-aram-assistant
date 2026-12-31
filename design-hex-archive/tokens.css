@@ -1,0 +1,179 @@
+/* 海克斯档案 · 统一基础样式
+   说明：浅色「极简白」与深色「石墨极简」共用同一套字体、字号、圆角与间距。
+   未来新增「查战绩」「游戏内覆盖层」等功能时继续引用这些变量，不按阶段另起风格。
+   强调色由 app.js 从用户选定颜色自动派生 --accent-ui，保证当前模式下的文字对比度。
+   壁纸、透明度与质感只作用于 .bg-layer 背景层。 */
+
+/* Noto Sans SC 可变字体（字重 100–900，SIL OFL 1.1），许可证见 assets/fonts/OFL.txt。 */
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("assets/fonts/NotoSansSC-VF.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* 中性色 · 极简白 */
+  --color-bg: #F4F5F7;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F7F8FA;
+  --color-surface-3: #EEF0F3;
+  --color-chrome: #FFFFFF;
+  --color-sidebar: #FBFBFC;
+  --color-text: #17181B;
+  --color-text-2: #3A3F47;
+  --color-muted: #59606A;
+  --color-faint: #636B76;
+  --color-line: #E4E6EA;
+  --color-line-strong: #CFD3DA;
+  --color-line-subtle: #EEF0F3;
+  --color-hover: #F5F6F8;
+  --color-selected: #EEF0F3;
+  --color-track: #E9EBEF;
+  --color-scroll: #D3D7DE;
+
+  /* 海克斯品质胶囊：只用黑白灰，靠底色深浅与边框区分；文字对比度均不低于 4.5:1 */
+  --quality-prismatic-bg: #17181B;
+  --quality-prismatic-border: #17181B;
+  --quality-prismatic-text: #FFFFFF;
+  --quality-gold-bg: #DEE2E8;
+  --quality-gold-border: #B7BDC7;
+  --quality-gold-text: #20242A;
+  --quality-silver-bg: #F2F4F7;
+  --quality-silver-border: #D5D9E0;
+  --quality-silver-text: #3D434C;
+  --quality-special-bg: transparent;
+  --quality-special-border: #8A929D;
+  --quality-special-text: #4B525C;
+
+  --color-primary: #17181B;
+  --color-primary-hover: #2C2F35;
+  --color-primary-ink: #FFFFFF;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 6px 20px rgba(16, 24, 40, 0.08);
+  --shadow-pop: 0 14px 36px rgba(16, 24, 40, 0.13), 0 3px 8px rgba(16, 24, 40, 0.06);
+
+  /* 强调色：基础色只用于色点、浅染和少量图形；文字使用自动派生的 --accent-ui */
+  --accent-base: #3B6FE8;
+  /* 两套强调色由脚本同步派生；CSS 按当前 data-theme 自动选择，切换主题不会沿用另一套。 */
+  --accent-ui-light: #3361CA;
+  --accent-ui-dark: #6E94EE;
+  --accent-ui: var(--accent-ui-light);
+  --accent-text: var(--accent-ui);
+  --accent-soft-mix: 12%;
+  --accent-soft: color-mix(in srgb, var(--accent-base) var(--accent-soft-mix), var(--color-surface));
+  --accent-line: color-mix(in srgb, var(--accent-ui) 38%, transparent);
+  --accent-focus: color-mix(in srgb, var(--accent-ui) 24%, transparent);
+
+  /* 字体：Noto Sans SC（SIL OFL 1.1）随项目内嵌；中文与西文同一字族，数字使用等宽数字特性 */
+  --font-sans: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-num: var(--font-sans);
+
+  /* 字号阶梯：12 / 13 / 15 / 20 / 24 / 28 */
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-15: 15px;
+  --text-20: 20px;
+  --text-24: 24px;
+  --text-28: 28px;
+  --leading-tight: 1.3;
+  --leading-normal: 1.55;
+  --leading-ui: 1.25;
+
+  /* 间距：4 的倍数 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+
+  /* 圆角：统一的小圆角体系 */
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-pill: 999px;
+
+  /* 桌面外壳与密度 */
+  --topbar-h: 40px;
+  --sidebar-w: 188px;
+  --page-pad-x: 24px;
+  --page-pad-y: 20px;
+  --row-h: 52px;
+  --table-head-h: 36px;
+  --control-h: 34px;
+
+  /* 动效只解释状态变化 */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --ease: ease-out;
+
+  /* 背景层默认值；上传壁纸后由脚本写入 */
+  --bg-wallpaper-image: none;
+  --wallpaper-opacity: 0.7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 中性色 · 石墨极简 */
+  --color-bg: #111214;
+  --color-surface: #1B1D21;
+  --color-surface-2: #202328;
+  --color-surface-3: #262A30;
+  --color-chrome: #16181B;
+  --color-sidebar: #15171A;
+  --color-text: #F1F2F4;
+  --color-text-2: #C4C8CF;
+  --color-muted: #A5ABB5;
+  --color-faint: #8F96A1;
+  --color-line: #2C2F35;
+  --color-line-strong: #3C4048;
+  --color-line-subtle: #25282D;
+  --color-hover: #23262B;
+  --color-selected: #292D33;
+  --color-track: #2D3138;
+  --color-scroll: #3A3F47;
+
+  /* 海克斯品质胶囊：深色模式同样只用黑白灰，棱彩用浅底，黄金用中灰底，白银用深灰底，特殊保留描边 */
+  --quality-prismatic-bg: #F1F2F4;
+  --quality-prismatic-border: #F1F2F4;
+  --quality-prismatic-text: #17181B;
+  --quality-gold-bg: #3C414A;
+  --quality-gold-border: #5A626E;
+  --quality-gold-text: #F1F2F4;
+  --quality-silver-bg: #2A2E34;
+  --quality-silver-border: #434A54;
+  --quality-silver-text: #D6DAE1;
+  --quality-special-bg: transparent;
+  --quality-special-border: #6E7682;
+  --quality-special-text: #C7CBD2;
+
+  --color-primary: #F1F2F4;
+  --color-primary-hover: #FFFFFF;
+  --color-primary-ink: #17181B;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.36);
+
+  --accent-ui: var(--accent-ui-dark);
+  --accent-soft-mix: 16%;
+  --accent-soft: color-mix(in srgb, var(--accent-base) var(--accent-soft-mix), var(--color-surface));
+  --accent-line: color-mix(in srgb, var(--accent-ui) 46%, transparent);
+  --accent-focus: color-mix(in srgb, var(--accent-ui) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    /* 减少动态时不做状态过渡：主题切换的文字颜色也立即到位，避免半截对比度 */
+    transition: none !important;
+    animation-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

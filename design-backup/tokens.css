@@ -1,0 +1,154 @@
+/* 海克斯大乱斗助手 · 设计变量
+   主题只替换变量：<html data-theme="pink|light|dark">；质感：data-material="solid|frost|glass"；壁纸：data-wallpaper="on" */
+:root, [data-theme="pink"] {
+  --color-bg: oklch(97.2% 0.012 356);
+  --color-surface: oklch(99.4% 0.004 356);
+  --color-surface-2: oklch(95.6% 0.016 356);
+  --color-text: oklch(27% 0.025 350);
+  --color-muted: oklch(50% 0.03 350);
+  --color-faint: oklch(51% 0.028 350);
+  --color-line: oklch(90% 0.018 356);
+  --color-line-subtle: oklch(40% 0.04 350 / 0.08);
+  --color-primary: oklch(62% 0.17 356);
+  --color-primary-strong: oklch(52% 0.17 356);
+  --color-primary-ink: oklch(99% 0 0);
+  --color-primary-soft: oklch(62% 0.17 356 / 0.10);
+  --color-primary-soft-2: oklch(62% 0.17 356 / 0.18);
+  --color-up: oklch(52% 0.11 160);
+  --color-down: oklch(55% 0.17 25);
+  --tier-s-bg: oklch(54% 0.17 356);   --tier-s-ink: oklch(99% 0 0);
+  --tier-a-bg: oklch(62% 0.17 356 / 0.16); --tier-a-ink: oklch(48% 0.16 356);
+  --tier-b-bg: oklch(40% 0.03 350 / 0.08); --tier-b-ink: oklch(45% 0.025 350);
+  --tier-c-bg: transparent; --tier-c-ink: oklch(48% 0.025 350);
+  --rar-prismatic: oklch(60% 0.16 305);
+  --rar-gold: oklch(70% 0.13 80);
+  --rar-silver: oklch(70% 0.015 260);
+  --rar-special: oklch(62% 0.10 200);
+  --shadow-sm: 0 1px 2px oklch(40% 0.06 350 / 0.05), 0 2px 8px oklch(40% 0.06 350 / 0.04);
+  --shadow-md: 0 4px 12px oklch(40% 0.06 350 / 0.07), 0 16px 40px oklch(40% 0.06 350 / 0.07);
+  --shadow-lg: 0 2px 6px oklch(40% 0.06 350 / 0.08), 0 24px 56px -12px oklch(30% 0.06 350 / 0.24);
+  --highlight: inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --wallpaper-tint: oklch(97% 0.012 356);
+  --is-dark: 0;
+}
+
+[data-theme="light"] {
+  --color-bg: oklch(96.8% 0.002 260);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-2: oklch(95.5% 0.003 260);
+  --color-text: oklch(24% 0.01 260);
+  --color-muted: oklch(48% 0.012 260);
+  --color-faint: oklch(49% 0.012 260);
+  --color-line: oklch(90% 0.004 260);
+  --color-line-subtle: oklch(30% 0.01 260 / 0.08);
+  --color-primary: oklch(50% 0.13 255);
+  --color-primary-strong: oklch(42% 0.13 255);
+  --color-primary-ink: oklch(99% 0 0);
+  --color-primary-soft: oklch(50% 0.13 255 / 0.09);
+  --color-primary-soft-2: oklch(50% 0.13 255 / 0.16);
+  --tier-s-bg: oklch(50% 0.13 255);   --tier-s-ink: oklch(99% 0 0);
+  --tier-a-bg: oklch(50% 0.13 255 / 0.13); --tier-a-ink: oklch(42% 0.13 255);
+  --tier-b-bg: oklch(30% 0.01 260 / 0.07); --tier-b-ink: oklch(45% 0.01 260);
+  --tier-c-bg: transparent; --tier-c-ink: oklch(47% 0.01 260);
+  --shadow-sm: 0 1px 2px oklch(30% 0 0 / 0.05), 0 2px 8px oklch(30% 0 0 / 0.04);
+  --shadow-md: 0 4px 12px oklch(30% 0 0 / 0.07), 0 16px 40px oklch(30% 0 0 / 0.06);
+  --shadow-lg: 0 2px 6px oklch(30% 0 0 / 0.08), 0 24px 56px -12px oklch(20% 0 0 / 0.22);
+  --wallpaper-tint: oklch(97% 0.002 260);
+}
+
+[data-theme="dark"] {
+  --color-bg: oklch(19% 0.008 350);
+  --color-surface: oklch(23% 0.009 350);
+  --color-surface-2: oklch(27.5% 0.011 350);
+  --color-text: oklch(95% 0.006 350);
+  --color-muted: oklch(74% 0.015 350);
+  --color-faint: oklch(62% 0.015 350);
+  --color-line: oklch(32% 0.012 350);
+  --color-line-subtle: oklch(100% 0 0 / 0.07);
+  --color-primary: oklch(76% 0.12 356);
+  --color-primary-strong: oklch(83% 0.10 356);
+  --color-primary-ink: oklch(22% 0.04 356);
+  --color-primary-soft: oklch(76% 0.12 356 / 0.14);
+  --color-primary-soft-2: oklch(76% 0.12 356 / 0.24);
+  --color-up: oklch(76% 0.11 160);
+  --color-down: oklch(72% 0.15 25);
+  --tier-s-bg: oklch(76% 0.12 356);   --tier-s-ink: oklch(22% 0.04 356);
+  --tier-a-bg: oklch(76% 0.12 356 / 0.18); --tier-a-ink: oklch(84% 0.09 356);
+  --tier-b-bg: oklch(100% 0 0 / 0.07); --tier-b-ink: oklch(76% 0.01 350);
+  --tier-c-bg: transparent; --tier-c-ink: oklch(62% 0.01 350);
+  --rar-prismatic: oklch(74% 0.14 305);
+  --rar-gold: oklch(80% 0.12 82);
+  --rar-silver: oklch(76% 0.015 260);
+  --rar-special: oklch(76% 0.09 200);
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.3);
+  --shadow-md: 0 4px 12px oklch(0% 0 0 / 0.3), 0 16px 40px oklch(0% 0 0 / 0.28);
+  --shadow-lg: 0 2px 6px oklch(0% 0 0 / 0.35), 0 24px 56px -12px oklch(0% 0 0 / 0.6);
+  --highlight: inset 0 1px 0 oklch(100% 0 0 / 0.05);
+  --wallpaper-tint: oklch(19% 0.008 350);
+  --is-dark: 1;
+}
+
+:root {
+  /* 字体：Windows 用微软雅黑 UI，数字等宽 */
+  --font-sans: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+
+  /* 圆角简约：统一偏圆 */
+  --radius-xs: 4px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 13px;
+  --radius-xl: 17px;
+  --radius-full: 999px;
+
+  /* 材质与透明度（自定义设置改这几个变量） */
+  --panel-opacity: 1;          /* 卡片不透明度，设置里的「透明度」 */
+  --panel-blur: 0px;           /* 磨砂 / 玻璃的背景模糊 */
+  --panel-saturate: 1;
+  --panel-edge: oklch(100% 0 0 / 0);  /* 玻璃边缘高光 */
+  --wallpaper-dim: 0.25;       /* 壁纸压暗 */
+  --wallpaper-blur: 0px;
+
+  --titlebar-h: 44px;
+  --dur-fast: 120ms; --dur: 200ms; --dur-sheet: 320ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+}
+
+/* 面板实际底色 = 主题表面色 × 不透明度 */
+:root { --panel-bg: color-mix(in oklch, var(--color-surface) calc(var(--panel-opacity) * 100%), transparent); }
+
+/* 质感 */
+[data-material="frost"] { --panel-blur: 18px; --panel-saturate: 1.15; }
+[data-material="glass"] { --panel-blur: 26px; --panel-saturate: 1.35; --panel-edge: oklch(100% 0 0 / 0.55); }
+[data-theme="dark"][data-material="glass"] { --panel-edge: oklch(100% 0 0 / 0.14); }
+/* 没开壁纸时磨砂 / 玻璃没有背景可透，卡片保持实色 */
+[data-material="frost"]:not([data-wallpaper="on"]), [data-material="glass"]:not([data-wallpaper="on"]) { --panel-blur: 0px; }
+
+@media (prefers-reduced-motion: reduce) { :root { --dur-fast: 0ms; --dur: 0ms; --dur-sheet: 0ms; } }
+
+/* 外观设置里的主色候选（预览用，实际主色由 --color-primary 决定） */
+:root {
+  --swatch-pink: oklch(62% 0.17 356);
+  --swatch-blue: oklch(58% 0.14 255);
+  --swatch-teal: oklch(62% 0.11 175);
+  --swatch-orange: oklch(66% 0.14 50);
+  --swatch-purple: oklch(58% 0.15 300);
+  --preview-light-bg: oklch(96% 0.003 260);
+  --preview-light-accent: oklch(50% 0.13 255);
+  --preview-dark-bg: oklch(19% 0.008 350);
+  --preview-dark-surface: oklch(24% 0.009 350);
+  --preview-dark-accent: oklch(76% 0.12 356);
+  --preview-pink-bg: oklch(96% 0.014 356);
+}
+:root { --preview-white: oklch(100% 0 0); }
