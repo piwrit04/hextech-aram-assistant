@@ -20,6 +20,7 @@
 - [ ] **101 数据抓取暂停中（开发阶段）**：`src/services/updateService.js` 的 `DATA_FETCH_ENABLED = false` 与 `src-tauri/src/updater.rs` 的 `FETCH_PAUSED = true` 双开关已关闭，启动自动检查、手动检查/同步与托盘「检查数据更新」均不发起 101 请求，界面显示「已暂停抓取」并使用内置数据；恢复时两处同时改回 `true` / `false`
 - [x] 桌面体验：全局快捷键呼出 / 隐藏窗口（默认 Ctrl+Alt+H，可修改 / 停用）、关闭窗口最小化到系统托盘（托盘菜单：显示主窗口 / 检查数据更新 / 退出）、单实例运行
 - [x] 动效默认改为「完整动效」（不再跟随系统「减少动态效果」降级），设置里仍可切换
+- [x] UI 方案 C 分层级材质统一（见 `../docs/UI审查报告.md`）：L1 滑动胶囊 `PillSegmented`（排序分段 / 动效三选项 / 品质筛选）、L2 唯一 3D 按压家族 `PressButton` 只保留主 CTA（检查更新 / 立即更新 / 查看玩法攻略 / 状态重试），返回与下拉触发器等降为平面描边 `.flat-btn`、L3 主题卡与强调色卡同款平面描边、键帽统一 `.kbd`、圆角与阴影收敛到令牌；侧栏 / 顶栏 / 各页标题区留白统一
 - [x] 关于卡片：应用版本、检查应用更新（GitHub Releases，无发布时优雅提示）、完整版本更新日志弹窗（`src/data/changelog.js`）
 - [x] 顺手修：深色下「数据口径」提示条对比度提升；排行页「上次查看」高亮在切换标签 / 离开页面后清除
 - [ ] 读取客户端战绩 / 对局（下一阶段，见设置页「关于 → 计划中」）
@@ -44,12 +45,12 @@ npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 240 海�
 ```bash
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*" npm run tauri dev
 node scripts/shot.mjs out.png --theme dark --eval "document.querySelector('.tab').click()"   # 通过 CDP 操作并截图
-node scripts/verify-ui.mjs                                                                  # 98 项交互自检
+node scripts/verify-ui.mjs                                                                  # 105 项交互自检
 node scripts/sweep-details.mjs                                                              # 全部详情页冒烟
 ```
 
 - `scripts/shot.mjs`：`--theme light|dark`、`--accent pink|violet|blue`、`--motion system|full|reduce` 会点击真实界面按钮，保证与 Vue 状态和持久化一致。
-- `scripts/verify-ui.mjs`：先重置为默认（浅色 + 樱粉 + 跟随系统），覆盖排行五项修正、搜索筛选排序、胶囊、按压位移、倾斜高光、数字滚动、详情跳转与 `Esc` 返回、攻略、设置持久化、动效偏好与降级，结束恢复默认；截图输出到 `.cache/verify/`。
+- `scripts/verify-ui.mjs`：先重置为默认（浅色 + 樱粉 + 完整动效），覆盖排行五项修正（含容器可视区 12 行）、搜索筛选排序、滑动胶囊（标签 / 侧栏 / 排序 / 动效 / 品质）、3D 按压主按钮位移、倾斜高光、数字滚动、详情跳转与 `Esc` 返回、攻略、设置持久化、三级文字对比度、莓紫强调色跟随、动效偏好与降级，结束恢复默认；截图输出到 `.cache/verify/`。
 - `scripts/sweep-details.mjs`：以表格实际行名比对详情标题，检查错误态与控制台异常，报告写入 `.cache/sweep-report.json`。
 
 ## 目录结构
@@ -97,9 +98,9 @@ screenshots/             最新一版验收截图
 
 | 组件 / 动效 | 来源 | 落地 |
 | --- | --- | --- |
-| 立体按压按钮 | LeiBox `tactile-push-button`（社区投稿，作者：少荃 / 抖音宝龙体育优品小铺） | 改写为 `src/components/ui/PressButton.vue`（去掉演示布局，改为粉白主题表面令牌），用于排序分段按钮、品质筛选、下拉触发器、返回按钮、弹窗式操作按钮；`fluid-tooltip` 需额外依赖 gsap 未采用 |
+| 立体按压按钮 | LeiBox `tactile-push-button`（社区投稿，作者：少荃 / 抖音宝龙体育优品小铺） | 改写为 `src/components/ui/PressButton.vue`（去掉演示布局，改为粉白主题表面令牌）。方案 C 后只用于主 CTA：检查更新 / 立即更新 / 查看玩法攻略 / 检查应用更新 / 空状态重试；其余次级动作改为平面描边 `.flat-btn`，分段切换改为 `PillSegmented`；`fluid-tooltip` 需额外依赖 gsap 未采用 |
 | 悬停倾斜 + 高光 | LeiBox `perforated-stamp-cards` 的交互思路（设计参考 @devxnuj，`canRedistributeSource: false`，未复制其源码） | 独立实现 `src/directives/tilt.js` + `.tilt-card` / `.row-glare`，用于排行行、统计卡片、攻略卡片 |
-| 流体胶囊指示器 | `liquid-glass-tabs` / `liquid-glass-theme-toggle` 仅支持 React | 独立实现 `src/composables/useSlidingPill.js`，用于侧边栏选中态、英雄 / 海克斯标签 |
+| 流体胶囊指示器 | `liquid-glass-tabs` / `liquid-glass-theme-toggle` 仅支持 React | 独立实现 `src/composables/useSlidingPill.js` + `src/components/ui/PillSegmented.vue`，用于侧边栏选中态、英雄 / 海克斯标签、设置分区导航、排序分段、动效三选项、品质筛选 |
 | 数字滚动 | LeiBox 目录中无匹配的 Vue 数字翻牌组件 | 独立实现 `RollingNumber.vue`（340ms，逐位错开 36ms），用于统计卡片与设置页内容规模 |
 | 列表逐条入场 | 无匹配 Vue 组件 | `.enter-up` 错开 20ms（上限 10 档，260ms），用于排行行、攻略卡片、详情区块 |
 | 主题切换过渡 | — | `useTheme.js`：优先 View Transitions 交叉淡入，否则挂 `html.theme-fade` 280ms 颜色过渡；强调色切换同路径 |
@@ -138,5 +139,7 @@ screenshots/             最新一版验收截图
 
 - 粉白轻卡片风：`#fff7fa` 画布、白色 12px 圆角卡片、粉色细描边、左侧粉色导航条。
 - 修正概念图的五处问题：全中文 / 国服 / 版本 16.24；只做海克斯大乱斗；排行列为海克斯数据；主粉实色 + 数字加粗；全部使用圆角线性图标。
-- 字号：大标题 22/28，卡片标题 15/20，正文 13/18，辅助 12；数字与英文用 Geist（本地 woff2），中文用系统字体。
-- 紧凑高度令牌：顶栏 58px、表头 38px、行高 46px（1280×800 窗口一屏 12 行）。
+- 字号：大标题 22/28，卡片标题 15/20，正文 13/18，辅助 / 说明文字统一 12；数字与英文用 Geist（本地 woff2），中文用系统字体。三级文字 `--text-3` 在浅 / 深色各表面均 ≥ 4.5:1（WCAG AA）。
+- 圆角一套令牌：`--radius-xs 6 / --radius-control 8 / --radius-inner 10 / --radius-card 12 / --radius-window 16 / --radius-pill`；阴影统一走 `--shadow-card / --shadow-control / --shadow-pop / --shadow-card-hover / --shadow-brand / --shadow-modal`。
+- 材质分层：L1 导航切换 = 滑动胶囊；L2 主 CTA = `PressButton`（唯一 3D 按压家族）；L3 表单选项 / 字段 = 平面描边；L4 列表 / 卡片 = 平面面板。键帽统一 `.kbd`（Esc / Ctrl K / 快捷键）。
+- 紧凑高度令牌：顶栏 62px、表头 38px、行高 44px（1280×800 窗口一屏 12 行完整可见）；页面顶部留白 `--space-page-top: 16px`，标题区下方再留 6px。

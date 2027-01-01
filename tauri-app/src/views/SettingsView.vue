@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import PressButton from '../components/ui/PressButton.vue'
+import PillSegmented from '../components/ui/PillSegmented.vue'
 import { useSlidingPill } from '../composables/useSlidingPill'
 import { CHANGELOG } from '../data/changelog'
 import { useTheme, ACCENTS } from '../composables/useTheme'
@@ -34,6 +35,9 @@ const { data } = useRankingData()
 const meta = computed(() => data.value?.meta || null)
 const accentInfo = computed(() => ACCENTS.find((a) => a.id === accent.value) || ACCENTS[0])
 const appVersion = pkg.version
+// 主题预览标签跟随当前强调色（不再写死「粉白」）
+const lightThemeLabel = computed(() => `浅色 · ${accentInfo.value.label}`)
+const motionItems = computed(() => MOTION_MODES.map((item) => ({ value: item.id, label: item.label })))
 
 /* ================= 分区导航（一页到底 + 吸顶快速跳转） ================= */
 const SECTIONS = [
@@ -397,7 +401,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span class="theme-name">
                   <AppIcon name="sun" :size="15" :stroke="2" />
-                  浅色 · 粉白
+                  {{ lightThemeLabel }}
                 </span>
                 <span class="theme-check"><AppIcon v-if="theme === 'light'" name="check" :size="13" :stroke="2.6" /></span>
               </button>
@@ -454,19 +458,15 @@ onBeforeUnmount(() => {
               <h3>动效</h3>
               <span>{{ motionMode === 'system' ? (systemReduce ? '系统：减少动态效果' : '系统：开启动画') : motionMode === 'full' ? '始终播放' : '已关闭' }}</span>
             </div>
-            <div class="motion-choices" role="group" aria-label="动效偏好">
-              <PressButton
-                v-for="item in MOTION_MODES"
-                :key="item.id"
-                class="motion-btn"
-                variant="soft"
-                :active="motionMode === item.id"
-                :aria-pressed="motionMode === item.id"
-                @click="setMotion(item.id)"
-              >
-                {{ item.label }}
-              </PressButton>
-            </div>
+            <PillSegmented
+              class="motion-choices"
+              item-class="motion-btn"
+              fill
+              :model-value="motionMode"
+              :options="motionItems"
+              aria-label="动效偏好"
+              @update:model-value="setMotion"
+            />
             <p class="motion-hint">
               <template v-if="motionMode === 'system' && systemReduce">
                 系统开启了「减少动态效果」，动效已自动降级；选「完整动效」可强制开启，方便查看过渡、倾斜高光与数字滚动。
@@ -627,7 +627,7 @@ onBeforeUnmount(() => {
                     <PressButton v-if="updateStore.error.canResume && hasUpdate" variant="soft" class="notice-btn" @click="onStartUpdate">
                       {{ canResume ? '重试 / 继续更新' : '重试更新' }}
                     </PressButton>
-                    <PressButton variant="ghost" class="notice-btn" @click="onDismissError">知道了</PressButton>
+                    <button type="button" class="flat-btn is-ghost notice-btn" @click="onDismissError">知道了</button>
                   </div>
                 </div>
               </div>
@@ -713,29 +713,29 @@ onBeforeUnmount(() => {
                 </template>
                 <template v-else-if="shortcutTokens(desktopStore.shortcut).length">
                   <template v-for="(tok, i) in shortcutTokens(desktopStore.shortcut)" :key="i">
-                    <span class="keycap">{{ tok }}</span>
+                    <kbd class="kbd keycap">{{ tok }}</kbd>
                     <i v-if="i < shortcutTokens(desktopStore.shortcut).length - 1" class="key-plus" aria-hidden="true">+</i>
                   </template>
                 </template>
                 <span v-else class="recording-text">快捷键已停用</span>
               </div>
               <div class="shortcut-actions">
-                <PressButton v-if="!recording" variant="soft" class="shortcut-btn" :disabled="!desktopStore.available || shortcutSaving" @click="startRecording">修改</PressButton>
-                <PressButton v-else variant="soft" class="shortcut-btn" @click="cancelRecording">取消</PressButton>
-                <PressButton
+                <button v-if="!recording" type="button" class="flat-btn shortcut-btn" :disabled="!desktopStore.available || shortcutSaving" @click="startRecording">修改</button>
+                <button v-else type="button" class="flat-btn shortcut-btn" @click="cancelRecording">取消</button>
+                <button
                   v-if="!recording && desktopStore.available && desktopStore.shortcut !== DEFAULT_SHORTCUT"
-                  variant="ghost"
-                  class="shortcut-btn"
+                  type="button"
+                  class="flat-btn is-ghost shortcut-btn"
                   :disabled="shortcutSaving"
                   @click="onUseDefaultShortcut"
-                >恢复默认</PressButton>
-                <PressButton
+                >恢复默认</button>
+                <button
                   v-if="!recording && desktopStore.available && desktopStore.shortcut"
-                  variant="ghost"
-                  class="shortcut-btn"
+                  type="button"
+                  class="flat-btn is-ghost shortcut-btn"
                   :disabled="shortcutSaving"
                   @click="onClearShortcut"
-                >停用</PressButton>
+                >停用</button>
               </div>
             </div>
             <p class="desktop-state">
@@ -767,10 +767,10 @@ onBeforeUnmount(() => {
                 <AppIcon name="search" :size="14" :stroke="2" />
                 {{ appUpdateStore.checking ? '正在检查…' : '检查应用更新' }}
               </PressButton>
-              <PressButton variant="ghost" class="about-btn" @click="showChangelog = true">
+              <button type="button" class="flat-btn is-ghost about-btn" @click="showChangelog = true">
                 <AppIcon name="book" :size="14" :stroke="2" />
                 查看更新日志
-              </PressButton>
+              </button>
             </div>
           </div>
           <p class="about-note" :class="{ 'is-new': appUpdateStore.result && appUpdateStore.result.hasUpdate, 'is-error': !appUpdateStore.result && appUpdateStore.error }">
@@ -873,7 +873,7 @@ onBeforeUnmount(() => {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
   color: var(--primary-text);
@@ -894,7 +894,7 @@ onBeforeUnmount(() => {
 
 .card-titles p {
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
 }
@@ -906,7 +906,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-pink-strong);
   background: var(--accent-soft);
   color: var(--primary-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -936,7 +936,7 @@ onBeforeUnmount(() => {
 
 .block-label span {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -956,42 +956,35 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding: 9px 9px 10px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   background: var(--bg-surface);
   border: 1.5px solid var(--border-pink);
   text-align: left;
-  box-shadow: 0 2px 0 var(--press-edge-soft), 0 4px 10px -4px rgba(30, 41, 59, 0.1);
+  box-shadow: var(--shadow-control);
   transition:
-    transform 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out),
     border-color 140ms ease-out,
-    background 140ms ease-out;
+    background-color 140ms ease-out,
+    box-shadow 140ms ease-out;
 }
 
-.theme-option:hover {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--press-edge-soft), 0 2px 6px -3px rgba(30, 41, 59, 0.1);
+/* L3 表单选项：主题卡与强调色卡同一款平面描边卡，悬停只换边框不位移 */
+.theme-option:hover,
+.accent-option:hover {
+  border-color: var(--border-pink-strong);
 }
 
-.theme-option:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 var(--press-edge-soft);
-}
-
-.theme-option.is-active {
+.theme-option.is-active,
+.accent-option.is-active {
   border-color: var(--primary);
-  background: linear-gradient(160deg, var(--accent-soft) 0%, var(--bg-surface) 70%);
-  box-shadow:
-    0 2px 0 var(--press-edge),
-    0 0 0 3px var(--pink-tint-soft),
-    0 4px 12px -4px var(--primary-shadow);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--pink-tint-soft);
 }
 
 .theme-preview {
   position: relative;
   display: block;
   height: 58px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   border: 1px solid rgba(120, 100, 110, 0.14);
 }
@@ -1019,7 +1012,7 @@ onBeforeUnmount(() => {
 }
 
 .theme-preview.dark .tp-side {
-  background: #3b2335;
+  background: color-mix(in srgb, var(--primary) 46%, #181b24);
   opacity: 1;
 }
 
@@ -1028,24 +1021,24 @@ onBeforeUnmount(() => {
   top: 14%;
   right: 10%;
   height: 28%;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(30, 41, 59, 0.12);
 }
 
 .theme-preview.dark .tp-card {
   background: #202430;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
+/* 预览线条跟随当前强调色（不再硬编码粉色） */
 .tp-line {
   left: 26%;
   top: 54%;
   width: 48%;
   height: 9%;
-  border-radius: 3px;
-  background: #f9a8d4;
-  opacity: 0.8;
+  border-radius: var(--radius-xs);
+  background: var(--primary);
+  color: var(--primary);
+  opacity: 0.62;
 }
 
 .tp-line::after {
@@ -1055,9 +1048,9 @@ onBeforeUnmount(() => {
   top: 190%;
   width: 70%;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: currentColor;
-  opacity: 0.25;
+  opacity: 0.4;
 }
 
 .theme-name {
@@ -1099,30 +1092,15 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 9px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-surface);
   border: 1.5px solid var(--border-pink);
   text-align: left;
+  box-shadow: var(--shadow-control);
   transition:
-    transform 140ms var(--ease-out),
     border-color 140ms ease-out,
-    background 140ms ease-out,
+    background-color 140ms ease-out,
     box-shadow 140ms ease-out;
-}
-
-.accent-option:hover {
-  transform: translateY(-1px);
-  border-color: var(--border-pink-strong);
-}
-
-.accent-option:active {
-  transform: translateY(1px);
-}
-
-.accent-option.is-active {
-  border-color: var(--primary);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 3px var(--pink-tint-soft);
 }
 
 .accent-swatch {
@@ -1155,33 +1133,27 @@ onBeforeUnmount(() => {
 }
 
 .accent-copy small {
-  font-size: 10.5px;
-  line-height: 13px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   font-family: var(--font-mono);
 }
 
-/* ---- 动效 ---- */
+/* ---- 动效（L1 滑动胶囊，与页签 / 分区导航同语言） ---- */
 .motion-choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  border-radius: var(--radius-inner);
 }
 
-.motion-btn {
-  height: 32px !important;
-}
-
-.motion-btn :deep(.press-face) {
-  height: 100%;
+.motion-choices :deep(.motion-btn) {
+  height: 32px;
+  padding: 0 12px;
   font-size: 12.5px;
-  font-weight: 600;
 }
 
 .motion-hint {
   margin: 8px 2px 0;
-  font-size: 11px;
-  line-height: 16.5px;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--text-3);
 }
 
@@ -1222,7 +1194,7 @@ onBeforeUnmount(() => {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
@@ -1244,8 +1216,8 @@ onBeforeUnmount(() => {
 }
 
 .soon-copy small {
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1259,7 +1231,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-neutral);
   background: var(--bg-subtle);
   color: var(--text-3);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1272,7 +1244,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border-neutral);
   background: var(--bg-subtle);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1338,7 +1310,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   min-width: 0;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-pink);
 }
@@ -1362,8 +1334,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -1374,7 +1346,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
   border: 1px solid var(--border-neutral);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-2);
 }
 
@@ -1422,8 +1394,8 @@ onBeforeUnmount(() => {
 }
 
 .ver-sub {
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1460,7 +1432,7 @@ onBeforeUnmount(() => {
 
 .update-hint {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1470,10 +1442,10 @@ onBeforeUnmount(() => {
 .update-intro {
   margin: 0;
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--bg-subtle);
   border: 1px dashed var(--border-neutral);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17.5px;
   color: var(--text-2);
 }
@@ -1481,7 +1453,7 @@ onBeforeUnmount(() => {
 /* 更新进度 */
 .update-progress {
   padding: 11px 12px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink-strong);
 }
@@ -1522,7 +1494,7 @@ onBeforeUnmount(() => {
 }
 
 .prog-count {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
@@ -1570,8 +1542,8 @@ onBeforeUnmount(() => {
 
 .prog-note {
   margin: 4px 0 0;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--text-3);
 }
 
@@ -1590,7 +1562,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 9px;
   padding: 10px 12px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   border: 1px solid var(--border-neutral);
   background: var(--bg-subtle);
   color: var(--text-2);
@@ -1635,7 +1607,7 @@ onBeforeUnmount(() => {
 }
 
 .notice-body > span {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17.5px;
   color: var(--text-2);
   overflow-wrap: anywhere;
@@ -1654,6 +1626,7 @@ onBeforeUnmount(() => {
 
 .notice-btn {
   height: 28px !important;
+  font-size: 12px;
 }
 
 .notice-btn :deep(.press-face) {
@@ -1664,15 +1637,15 @@ onBeforeUnmount(() => {
 .error-list {
   margin: 4px 0 0;
   padding-left: 16px;
-  font-size: 11px;
-  line-height: 16.5px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--loss-text);
 }
 
 .resume-note {
   margin: 2px 0 0;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--text-2);
 }
 
@@ -1692,7 +1665,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-width: 0;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
   border: 1px solid var(--border-neutral);
 }
@@ -1704,7 +1677,7 @@ onBeforeUnmount(() => {
 
 .ch-label {
   flex: none;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -1712,7 +1685,7 @@ onBeforeUnmount(() => {
 .ch-value {
   min-width: 0;
   flex: 1;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
@@ -1732,7 +1705,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   color: var(--text-3);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1770,14 +1743,14 @@ onBeforeUnmount(() => {
 .log-grid dt {
   flex: none;
   width: 62px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .log-grid dd {
   margin: 0;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16.5px;
   font-weight: 500;
   color: var(--text-1);
@@ -1787,10 +1760,10 @@ onBeforeUnmount(() => {
 .log-empty {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1px dashed var(--border-neutral);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17.5px;
   color: var(--text-2);
 }
@@ -1818,15 +1791,15 @@ onBeforeUnmount(() => {
 
 .desktop-copy p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17.5px;
   color: var(--text-2);
 }
 
 .desktop-state {
   margin: 7px 0 0;
-  font-size: 11px;
-  line-height: 16.5px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--text-3);
 }
 
@@ -1859,7 +1832,7 @@ onBeforeUnmount(() => {
   margin-top: -9px;
   border-radius: 50%;
   background: var(--bg-surface);
-  box-shadow: 0 1px 3px rgba(30, 41, 59, 0.28);
+  box-shadow: 0 1px 3px var(--press-shadow);
   transition: transform 180ms var(--ease-spring);
 }
 
@@ -1887,7 +1860,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   min-height: 48px;
   padding: 8px 10px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-pink);
   transition:
@@ -1909,33 +1882,25 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
+/* 快捷键大键帽：沿用全局 .kbd 外观，仅放大尺寸 */
 .keycap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 7px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-neutral);
-  box-shadow: 0 2px 0 var(--edge-soft, var(--border-neutral));
-  font-family: var(--font-mono);
-  font-size: 12px;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-1);
-  white-space: nowrap;
 }
 
 .key-plus {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
 }
 
 .recording-text {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   font-weight: 600;
   color: var(--primary-text);
@@ -1950,10 +1915,6 @@ onBeforeUnmount(() => {
 
 .shortcut-btn {
   height: 28px !important;
-}
-
-.shortcut-btn :deep(.press-face) {
-  height: 100%;
   padding: 0 10px;
   font-size: 12px;
 }
@@ -1961,8 +1922,8 @@ onBeforeUnmount(() => {
 .desktop-alert {
   margin: 8px 0 0;
   padding: 7px 10px;
-  border-radius: 9px;
-  font-size: 11.5px;
+  border-radius: var(--radius-control);
+  font-size: 12px;
   line-height: 17px;
   border: 1px solid var(--border-neutral);
   background: var(--bg-subtle);
@@ -2039,7 +2000,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   background: color-mix(in srgb, var(--bg-surface) 86%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -2052,7 +2013,7 @@ onBeforeUnmount(() => {
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: linear-gradient(100deg, var(--bg-surface) 0%, var(--bg-surface) 55%, var(--accent-soft) 100%);
   box-shadow:
     inset 0 0 0 1.5px var(--border-pink-strong),
@@ -2073,7 +2034,7 @@ onBeforeUnmount(() => {
   z-index: 1;
   height: 30px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: 12.5px;
   font-weight: 600;
@@ -2100,11 +2061,11 @@ onBeforeUnmount(() => {
 .check-wait {
   margin: 10px 2px 0;
   padding: 8px 11px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--warn-soft);
   border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
   color: var(--warn-text);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   font-weight: 600;
 }
@@ -2130,7 +2091,7 @@ onBeforeUnmount(() => {
 
 .about-copy p {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   color: var(--text-3);
 }
@@ -2154,7 +2115,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   margin: 10px 0 2px;
   padding: 9px 12px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   font-size: 12px;
@@ -2202,10 +2163,10 @@ onBeforeUnmount(() => {
   max-height: min(78vh, 660px);
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: var(--radius-window);
   background: var(--bg-surface);
   border: 1px solid var(--border-pink);
-  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 
@@ -2226,7 +2187,7 @@ onBeforeUnmount(() => {
 
 .changelog-titles p {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -2236,7 +2197,7 @@ onBeforeUnmount(() => {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   color: var(--text-3);
   background: var(--bg-subtle);
   border: 1px solid var(--border-neutral);
@@ -2284,19 +2245,19 @@ onBeforeUnmount(() => {
 
 .changelog-date {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
 .changelog-tag {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
   padding: 0 8px;
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--primary-text);
 }

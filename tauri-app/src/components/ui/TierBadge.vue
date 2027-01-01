@@ -18,7 +18,7 @@ const cls = computed(() => 't-' + String(props.tier || 'C').toLowerCase())
   place-items: center;
   width: 27px;
   height: 27px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   font-size: 12.5px;
   font-weight: 700;

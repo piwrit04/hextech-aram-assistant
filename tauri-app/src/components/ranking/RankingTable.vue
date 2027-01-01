@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import QualityPill from '../ui/QualityPill.vue'
 import TierBadge from '../ui/TierBadge.vue'
+import PressButton from '../ui/PressButton.vue'
 import { WIN_HIGH, WIN_LOW } from '../../constants/ranking'
 import { iconSrc } from '../../services/icons'
 
@@ -141,7 +142,7 @@ watch(
         <span class="state-icon"><AppIcon name="info" :size="22" /></span>
         <strong>数据加载失败</strong>
         <p>{{ error }}</p>
-        <button type="button" class="state-btn" @click="emit('retry')">重新加载</button>
+        <PressButton variant="solid" class="state-btn" @click="emit('retry')">重新加载</PressButton>
       </div>
 
       <!-- 空结果 -->
@@ -149,7 +150,7 @@ watch(
         <span class="state-icon"><AppIcon name="search" :size="22" /></span>
         <strong>没有找到匹配的{{ isHeroes ? '英雄' : '海克斯' }}</strong>
         <p>换个关键词或筛选条件试试。</p>
-        <button type="button" class="state-btn" @click="emit('clear')">清除筛选</button>
+        <PressButton variant="solid" class="state-btn" @click="emit('clear')">清除筛选</PressButton>
       </div>
 
       <!-- 数据行：逐条淡入上浮 + 悬停轻微倾斜高光 -->
@@ -304,7 +305,7 @@ watch(
   align-items: center;
   height: 100%;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   letter-spacing: 0.03em;
@@ -325,7 +326,7 @@ watch(
 
 .th-sort {
   gap: 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition: color var(--dur-fast) ease-out;
 }
 
@@ -393,7 +394,7 @@ watch(
   bottom: 8px;
   z-index: 2;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
   background: var(--primary);
   opacity: 0;
   transform: scaleY(0.55);
@@ -461,7 +462,7 @@ watch(
   min-width: 24px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-3);
@@ -484,11 +485,11 @@ watch(
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   object-fit: cover;
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
-  box-shadow: 0 1px 2px rgba(30, 41, 59, 0.05);
+  box-shadow: var(--shadow-control);
   transition: box-shadow var(--dur-fast) ease-out;
 }
 
@@ -521,8 +522,8 @@ watch(
 }
 
 .sub {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -542,13 +543,13 @@ watch(
 .role-chip {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 6px;
+  height: 22px;
+  padding: 0 7px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -573,7 +574,7 @@ watch(
 
 .wr small {
   margin-left: 1px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
 }
@@ -603,7 +604,7 @@ watch(
 
 .num small {
   margin-left: 1px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-3);
 }
@@ -661,14 +662,14 @@ watch(
   width: 24px;
   height: 24px;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
 }
 
 .aug-icon.md {
   width: 30px;
   height: 30px;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
 }
 
 .muted {
@@ -709,7 +710,7 @@ watch(
   display: grid;
   place-items: center;
   margin-bottom: 8px;
-  border-radius: 16px;
+  border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
   color: var(--primary-text);
@@ -727,30 +728,16 @@ watch(
   color: var(--text-3);
 }
 
+/* 空状态 / 错误态主行动：并入唯一 3D 按压家族 PressButton（solid） */
 .state-btn {
   margin-top: 14px;
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--radius-control);
-  background: var(--primary);
-  color: var(--on-primary);
+  height: 34px !important;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 2px 0 var(--primary-press), 0 3px 10px var(--primary-shadow);
-  transition:
-    background var(--dur-fast) ease-out,
-    transform var(--dur-fast) ease-out,
-    box-shadow var(--dur-fast) ease-out;
 }
 
-.state-btn:hover {
-  background: var(--primary-hover);
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--primary-press), 0 2px 8px var(--primary-shadow);
-}
-.state-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 var(--primary-press);
+.state-btn :deep(.press-face) {
+  padding: 0 16px;
 }
 
 /* ---- 骨架屏 ---- */
@@ -762,7 +749,7 @@ watch(
 .sk {
   display: inline-block;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 37%, var(--bg-subtle) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
@@ -784,14 +771,14 @@ watch(
 .sk-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   flex: none;
 }
 
 .sk-aug {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   flex: none;
 }
 
@@ -819,14 +806,14 @@ watch(
 .sk-pill {
   width: 44px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   justify-self: center;
 }
 
 .sk-tier {
   width: 24px;
   height: 24px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   justify-self: center;
 }
 

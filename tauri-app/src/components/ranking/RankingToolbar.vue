@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import SelectMenu from '../ui/SelectMenu.vue'
-import PressButton from '../ui/PressButton.vue'
+import PillSegmented from '../ui/PillSegmented.vue'
 import { rankingStore, currentConfig } from '../../composables/useRankingStore'
 import { useSlidingPill } from '../../composables/useSlidingPill'
 import { ROLE_OPTIONS, QUALITY_OPTIONS, HERO_SORTS, AUGMENT_SORTS } from '../../constants/ranking'
@@ -20,6 +20,7 @@ const TABS = [
 
 const isHeroes = computed(() => rankingStore.tab === 'heroes')
 const sortOptions = computed(() => (isHeroes.value ? HERO_SORTS : AUGMENT_SORTS))
+const sortItems = computed(() => sortOptions.value.map((opt) => ({ value: opt.key, label: opt.label })))
 const unit = computed(() => (isHeroes.value ? '位' : '个'))
 const activeSort = computed(() => (isHeroes.value ? rankingStore.heroes.sort : rankingStore.augments.sort))
 
@@ -83,20 +84,15 @@ function setSort(key) {
 
       <div class="sort-group">
         <span class="sort-label">排序</span>
-        <div class="segmented" role="group" aria-label="排序方式">
-          <PressButton
-            v-for="opt in sortOptions"
-            :key="opt.key"
-            class="seg-btn"
-            variant="ghost"
-            :active="activeSort === opt.key"
-            :aria-pressed="activeSort === opt.key"
-            :disabled="loading"
-            @click="setSort(opt.key)"
-          >
-            {{ opt.label }}
-          </PressButton>
-        </div>
+        <PillSegmented
+          class="segmented"
+          item-class="seg-btn"
+          :model-value="activeSort"
+          :options="sortItems"
+          aria-label="排序方式"
+          :disabled="loading"
+          @update:model-value="setSort"
+        />
       </div>
     </div>
 
@@ -127,7 +123,7 @@ function setSort(key) {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   flex: none;
 }
@@ -138,7 +134,7 @@ function setSort(key) {
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: linear-gradient(100deg, var(--bg-surface) 0%, var(--bg-surface) 55%, var(--accent-soft) 100%);
   box-shadow:
     inset 0 0 0 1.5px var(--border-pink-strong),
@@ -162,7 +158,7 @@ function setSort(key) {
   gap: 6px;
   height: 32px;
   padding: 0 14px 0 13px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: 13px;
   font-weight: 600;
@@ -225,23 +221,15 @@ function setSort(key) {
   white-space: nowrap;
 }
 
+/* 排序分段：改由 PillSegmented 提供凹槽 / 胶囊，这里只调内距与尺寸 */
 .segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--bg-subtle);
+  border-radius: var(--radius-inner);
 }
 
-.seg-btn {
+.segmented :deep(.seg-btn) {
   height: 28px;
-  font-size: 12px;
-}
-
-.seg-btn :deep(.press-face) {
   padding: 0 10px;
-  border-radius: 7px;
+  font-size: 12px;
 }
 
 .count-chip {
@@ -274,7 +262,7 @@ function setSort(key) {
     padding: 0 11px 0 10px;
     font-size: 12.5px;
   }
-  .seg-btn :deep(.press-face) {
+  .segmented :deep(.seg-btn) {
     padding: 0 8px;
   }
 }

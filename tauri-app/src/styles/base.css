@@ -134,7 +134,8 @@ img {
   position: relative;
   flex: 1;
   min-height: 0;
-  padding: 2px var(--space-page) var(--space-page);
+  /* 顶部留白让标题区上下透气：顶栏 → 16px → 标题 */
+  padding: var(--space-page-top) var(--space-page) var(--space-page);
 }
 
 .view-head {
@@ -143,6 +144,8 @@ img {
   gap: 14px;
   min-height: 44px;
   flex: none;
+  /* 标题区下方再留 6px（与容器 gap 12px 合计 18px），与上方留白呼应 */
+  margin-bottom: 6px;
 }
 
 .view-titles {
@@ -201,6 +204,87 @@ img {
   font-weight: 700;
 }
 
+/* ---- 键帽（统一规范：Esc、Ctrl K、设置页快捷键都用这一款） ---- */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-neutral);
+  border-bottom-width: 2px;
+  box-shadow: var(--shadow-control);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ---- 平面描边按钮（L2 次级动作：返回、筛选触发、文本型操作；不参与 3D 按压） ---- */
+.flat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+  box-shadow: var(--shadow-control);
+  color: var(--text-1);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    color 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+
+.flat-btn:hover:not(:disabled) {
+  border-color: var(--border-pink-strong);
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+
+.flat-btn:active:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--border-pink-strong);
+}
+
+.flat-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 无边框文本型次级动作（查看更新日志 / 知道了 / 恢复默认 / 停用） */
+.flat-btn.is-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.flat-btn.is-ghost:hover:not(:disabled) {
+  background: var(--primary-wash);
+  border-color: transparent;
+  color: var(--text-1);
+}
+
+.flat-btn.is-ghost:active:not(:disabled) {
+  background: var(--pink-tint);
+  border-color: transparent;
+}
+
 /* 加载中的轻骨架（详情页按需读取 JSON 时显示） */
 .skeleton-panel {
   position: relative;
@@ -239,7 +323,7 @@ img {
   gap: 8px;
   max-width: 460px;
   padding: 8px 14px 8px 9px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-elevated);
   border: 1px solid var(--border-pink-strong);
   box-shadow: var(--shadow-pop);
@@ -254,7 +338,7 @@ img {
   height: 22px;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--primary-text);
   flex: none;
@@ -452,7 +536,7 @@ html.theme-fade *::after {
 }
 .scroll-area::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 2px solid transparent;
   background-clip: padding-box;
 }

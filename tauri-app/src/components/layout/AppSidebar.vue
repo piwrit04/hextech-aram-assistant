@@ -109,7 +109,7 @@ function go(item) {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 0 12px 14px;
+  padding: 0 14px 14px;
   background: var(--bg-window-glass);
   backdrop-filter: blur(18px) saturate(1.15);
   -webkit-backdrop-filter: blur(18px) saturate(1.15);
@@ -122,7 +122,7 @@ function go(item) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 6px;
+  padding: 0 10px;
   flex: none;
 }
 
@@ -132,7 +132,7 @@ function go(item) {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   color: #ffffff;
   background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
   box-shadow:
@@ -158,16 +158,16 @@ function go(item) {
 
 .brand-text small {
   margin-top: 2px;
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .nav-label {
-  padding: 12px 12px 8px;
-  font-size: 11px;
+  padding: 12px 10px 8px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--text-3);
@@ -206,11 +206,11 @@ function go(item) {
 .nav-pill::before {
   content: '';
   position: absolute;
-  left: -12px;
+  left: -14px;
   top: 9px;
   bottom: 9px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
   background: var(--primary);
 }
 
@@ -222,7 +222,7 @@ function go(item) {
   gap: 10px;
   width: 100%;
   height: 42px;
-  padding: 0 8px 0 12px;
+  padding: 0 8px 0 10px;
   border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: 13.5px;
@@ -268,8 +268,8 @@ function go(item) {
   border: 1px solid var(--border-neutral);
   background: var(--bg-subtle);
   color: var(--text-3);
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.02em;
   flex: none;
@@ -291,11 +291,11 @@ function go(item) {
 
 .version-card {
   padding: 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: linear-gradient(160deg, var(--bg-subtle) 0%, var(--bg-surface) 100%);
   border: 1px solid var(--border-pink);
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 17px;
   color: var(--text-3);
 }
 
@@ -347,7 +347,7 @@ function go(item) {
 }
 .version-skeleton span {
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   animation: pulse 1.2s ease-in-out infinite;
 }
@@ -387,7 +387,7 @@ function go(item) {
     gap: 3px;
     height: 56px;
     padding: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
   }
   .nav-pill::before {

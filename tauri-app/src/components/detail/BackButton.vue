@@ -1,6 +1,5 @@
 <script setup>
 import AppIcon from '../ui/AppIcon.vue'
-import PressButton from '../ui/PressButton.vue'
 import { useRoute } from '../../composables/useRoute'
 
 const props = defineProps({
@@ -13,11 +12,12 @@ const { back } = useRoute()
 
 <template>
   <div class="back-row">
-    <PressButton class="back-btn" variant="field" :aria-label="label" @click="back(props.fallback)">
+    <!-- L2：返回属于次级动作，用平面描边按钮（不再是 3D 按压） -->
+    <button type="button" class="flat-btn back-btn" :aria-label="label" @click="back(props.fallback)">
       <AppIcon name="arrowLeft" :size="15" :stroke="2" />
       <span>{{ label }}</span>
-    </PressButton>
-    <span class="back-hint">Esc</span>
+    </button>
+    <kbd class="kbd back-hint" aria-hidden="true">Esc</kbd>
   </div>
 </template>
 
@@ -26,27 +26,18 @@ const { back } = useRoute()
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .back-btn {
   height: 32px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.back-btn :deep(.press-face) {
-  padding: 0 12px 0 9px;
+  padding: 0 12px 0 10px;
   gap: 5px;
+  font-size: 12.5px;
 }
 
 .back-hint {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--text-3);
-  padding: 2px 6px;
-  border-radius: 5px;
-  border: 1px solid var(--border-pink);
-  background: var(--bg-subtle);
+  height: 22px;
+  min-width: 28px;
+  font-size: 12px;
 }
 </style>

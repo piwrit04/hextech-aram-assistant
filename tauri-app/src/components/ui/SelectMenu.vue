@@ -1,7 +1,6 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import AppIcon from './AppIcon.vue'
-import PressButton from './PressButton.vue'
 
 const props = defineProps({
   modelValue: { type: String, required: true },
@@ -83,11 +82,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="select" :class="{ 'is-open': open, 'has-value': hasValue, 'is-disabled': disabled }">
-    <PressButton
+    <!-- L3：筛选下拉触发器用平面描边字段，不参与 3D 按压 -->
+    <button
       ref="trigger"
+      type="button"
       class="select-trigger"
-      variant="field"
-      :emphasis="hasValue || open"
       :disabled="disabled"
       role="combobox"
       aria-haspopup="listbox"
@@ -99,7 +98,7 @@ onBeforeUnmount(() => {
       <AppIcon :name="icon" :size="15" :stroke="1.9" class="trigger-icon" />
       <span class="trigger-value">{{ current?.label }}</span>
       <AppIcon name="chevronDown" :size="14" :stroke="2" class="trigger-arrow" />
-    </PressButton>
+    </button>
 
     <Transition name="pop">
       <div v-if="open" class="select-menu" role="listbox" :aria-label="ariaLabel">
@@ -130,22 +129,50 @@ onBeforeUnmount(() => {
 }
 
 .select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 34px;
+  padding: 0 9px 0 10px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+  box-shadow: var(--shadow-control);
+  color: var(--text-1);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    box-shadow 140ms ease-out;
 }
 
-.select-trigger :deep(.press-face) {
-  padding: 0 9px 0 10px;
-  gap: 6px;
+.select-trigger:hover:not(:disabled) {
+  border-color: var(--border-pink-strong);
 }
 
-.select.has-value .select-trigger :deep(.press-face) {
+.select-trigger:focus-visible,
+.select.is-open .select-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--pink-tint-soft);
+}
+
+.select.has-value .select-trigger {
+  background: var(--accent-soft);
+  border-color: var(--border-pink-strong);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
-.select.is-open .select-trigger :deep(.press-face) {
-  border-color: var(--accent);
+.select.is-open .select-trigger {
+  color: var(--primary-text);
+}
+
+.select-trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .trigger-icon {
@@ -172,7 +199,7 @@ onBeforeUnmount(() => {
   max-height: 304px;
   overflow: auto;
   padding: 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-elevated);
   border: 1px solid var(--border-pink);
   box-shadow: var(--shadow-pop);
@@ -186,24 +213,19 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 32px;
   padding: 0 10px 0 7px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   color: var(--text-2);
   text-align: left;
   white-space: nowrap;
   transition:
     background var(--dur-fast) ease-out,
-    color var(--dur-fast) ease-out,
-    transform var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) ease-out;
 }
 
 .select-option.is-active {
   background: var(--primary-wash);
   color: var(--text-1);
-}
-
-.select-option:active {
-  transform: translateY(1px);
 }
 
 .select-option.is-selected {

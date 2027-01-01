@@ -261,7 +261,7 @@ const rows = computed(() => {
   display: grid;
   place-items: center;
   padding: 7px;
-  border-radius: 16px;
+  border-radius: var(--radius-window);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow), var(--shadow-card);
@@ -320,7 +320,7 @@ const rows = computed(() => {
   background: var(--accent-soft);
   border: 1px solid var(--border-pink-strong);
   color: var(--primary-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -336,15 +336,15 @@ const rows = computed(() => {
   flex-direction: column;
   gap: 3px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   min-width: 0;
 }
 
 .stat-tile span {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -360,7 +360,7 @@ const rows = computed(() => {
 }
 
 .stat-tile b small {
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 1px;
   color: var(--text-3);
   font-weight: 600;
@@ -421,7 +421,7 @@ const rows = computed(() => {
 }
 
 .hc-title span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -445,7 +445,7 @@ const rows = computed(() => {
 .pair-thead {
   height: 32px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   letter-spacing: 0.02em;
@@ -472,7 +472,7 @@ const rows = computed(() => {
   height: 44px;
   padding: 0 8px;
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border-bottom: 1px solid var(--divider);
   transition:
     background var(--dur-fast) ease-out,
@@ -501,7 +501,7 @@ const rows = computed(() => {
   min-width: 24px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-3);
@@ -524,7 +524,7 @@ const rows = computed(() => {
   width: 30px;
   height: 30px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   object-fit: cover;
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
@@ -548,8 +548,8 @@ const rows = computed(() => {
 }
 
 .hero-sub {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -572,7 +572,7 @@ const rows = computed(() => {
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -588,7 +588,7 @@ const rows = computed(() => {
   color: var(--text-1);
 }
 .wr small {
-  font-size: 10px;
+  font-size: 12px;
   margin-left: 1px;
   font-weight: 600;
   color: var(--text-3);
@@ -628,7 +628,7 @@ const rows = computed(() => {
   white-space: nowrap;
 }
 .num small {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-3);
   font-weight: 500;
   margin-left: 1px;
@@ -691,7 +691,7 @@ const rows = computed(() => {
 .sk-avatar {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg-subtle);
   flex: none;
 }
@@ -707,7 +707,7 @@ const rows = computed(() => {
 .sk-num {
   display: block;
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
 }
 
@@ -754,7 +754,7 @@ const rows = computed(() => {
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: 15px;
+  border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
   color: var(--primary-text);

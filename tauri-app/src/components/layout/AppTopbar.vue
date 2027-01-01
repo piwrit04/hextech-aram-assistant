@@ -66,7 +66,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <button v-if="keyword" type="button" class="search-clear" title="清空搜索" aria-label="清空搜索" @click.prevent="clearKeyword">
         <AppIcon name="x" :size="13" :stroke="2.1" />
       </button>
-      <kbd v-else class="search-kbd" aria-hidden="true">Ctrl K</kbd>
+      <kbd v-else class="kbd search-kbd" aria-hidden="true">Ctrl K</kbd>
     </label>
 
     <div class="topbar-right">
@@ -95,7 +95,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 10px 0 24px;
+  padding: 0 14px 0 var(--space-page);
 }
 
 .search {
@@ -152,16 +152,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .search-kbd {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--border-pink);
-  background: var(--bg-subtle);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 14px;
-  letter-spacing: 0.02em;
+  height: 22px;
+  font-size: 12px;
   transition: opacity var(--dur-fast) ease-out;
 }
 .search:focus-within .search-kbd {
@@ -174,7 +166,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 22px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   transition:
     background var(--dur-fast) ease-out,

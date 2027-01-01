@@ -186,11 +186,11 @@ watch(dataVersion, () => {
                 <p class="aug-desc">{{ aug.desc }}</p>
               </div>
             </div>
-            <PressButton class="data-cta" variant="field" @click="navigate('augment', { id: aug.id })">
+            <button type="button" class="flat-btn data-cta" @click="navigate('augment', { id: aug.id })">
               <AppIcon name="database" :size="14" :stroke="1.9" />
               海克斯数据
               <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
-            </PressButton>
+            </button>
           </div>
 
           <div class="head-stats">
@@ -268,7 +268,7 @@ watch(dataVersion, () => {
               <div v-else-if="!fitList.length" class="fit-empty">
                 <strong>没有找到匹配的英雄</strong>
                 <p>换一个关键词试试。</p>
-                <PressButton variant="field" class="mini-btn" @click="fitQuery = ''">清除搜索</PressButton>
+                <button type="button" class="flat-btn mini-btn" @click="fitQuery = ''">清除搜索</button>
               </div>
 
               <div v-else role="list">
@@ -314,10 +314,10 @@ watch(dataVersion, () => {
                     <strong>{{ selectedPair.hero.name }}</strong>
                     <small>{{ selectedPair.hero.title }} · {{ selectedPair.hero.roles.join(' / ') }}</small>
                   </div>
-                  <PressButton class="hero-link" variant="field" @click="navigate('hero', { id: selectedPair.id })">
+                  <button type="button" class="flat-btn hero-link" @click="navigate('hero', { id: selectedPair.id })">
                     查看英雄详情
                     <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
-                  </PressButton>
+                  </button>
                 </div>
                 <div class="hero-stats">
                   <div class="stat-tile small">
@@ -429,7 +429,7 @@ watch(dataVersion, () => {
   display: grid;
   place-items: center;
   padding: 7px;
-  border-radius: 15px;
+  border-radius: var(--radius-window);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow), var(--shadow-card);
@@ -448,7 +448,7 @@ watch(dataVersion, () => {
 
 .kicker {
   margin: 0 0 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--primary-text);
   letter-spacing: 0.02em;
@@ -479,13 +479,10 @@ watch(dataVersion, () => {
 
 .data-cta {
   height: 32px;
-  font-size: 12.5px;
-  flex: none;
-}
-
-.data-cta :deep(.press-face) {
   padding: 0 11px 0 9px;
   gap: 5px;
+  font-size: 12.5px;
+  flex: none;
 }
 
 .head-stats {
@@ -500,15 +497,15 @@ watch(dataVersion, () => {
   flex-direction: column;
   gap: 3px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   min-width: 0;
 }
 
 .stat-tile span {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -524,7 +521,7 @@ watch(dataVersion, () => {
 }
 
 .stat-tile b small {
-  font-size: 11px;
+  font-size: 12px;
   margin-left: 1px;
   color: var(--text-3);
   font-weight: 600;
@@ -606,7 +603,7 @@ watch(dataVersion, () => {
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -622,7 +619,7 @@ watch(dataVersion, () => {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   flex: none;
 }
@@ -633,8 +630,8 @@ watch(dataVersion, () => {
 
 .fit-hint {
   margin: 7px 0 0;
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
 }
 
@@ -649,7 +646,7 @@ watch(dataVersion, () => {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   border-bottom: 1px solid var(--divider);
   transition: background var(--dur-fast) ease-out;
 }
@@ -669,7 +666,7 @@ watch(dataVersion, () => {
   height: 46px;
   padding: 0 2px 0 6px;
   text-align: left;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
 }
 
 .fit-select:focus-visible {
@@ -685,7 +682,7 @@ watch(dataVersion, () => {
   width: 30px;
   height: 30px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   object-fit: cover;
   border: 1px solid var(--border-pink);
   background: var(--bg-subtle);
@@ -714,8 +711,8 @@ watch(dataVersion, () => {
 }
 
 .fit-copy small {
-  font-size: 10.5px;
-  line-height: 13px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -745,8 +742,8 @@ watch(dataVersion, () => {
 }
 
 .fit-metrics small {
-  font-size: 10.5px;
-  line-height: 12px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
   color: var(--text-3);
 }
@@ -763,7 +760,7 @@ watch(dataVersion, () => {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   opacity: 0.65;
   transition:
@@ -797,7 +794,8 @@ watch(dataVersion, () => {
 
 .mini-btn {
   margin-top: 8px;
-  height: 30px;
+  height: 30px !important;
+  padding: 0 10px;
   font-size: 12px;
 }
 
@@ -816,7 +814,7 @@ watch(dataVersion, () => {
 .sk-avatar {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg-subtle);
   flex: none;
 }
@@ -832,7 +830,7 @@ watch(dataVersion, () => {
   display: block;
   width: 46%;
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
 }
 .sk-lines i.short {
@@ -843,7 +841,7 @@ watch(dataVersion, () => {
 .sk-num {
   width: 42px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
 }
 
@@ -870,7 +868,7 @@ watch(dataVersion, () => {
   width: 42px;
   height: 42px;
   flex: none;
-  border-radius: 11px;
+  border-radius: var(--radius-inner);
   object-fit: cover;
   border: 2px solid var(--border-pink-strong);
 }
@@ -893,7 +891,7 @@ watch(dataVersion, () => {
 }
 
 .hero-copy small {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
@@ -903,13 +901,10 @@ watch(dataVersion, () => {
 
 .hero-link {
   height: 30px;
-  font-size: 12px;
-  flex: none;
-}
-
-.hero-link :deep(.press-face) {
   padding: 0 9px 0 11px;
   gap: 3px;
+  font-size: 12px;
+  flex: none;
 }
 
 .hero-stats {
@@ -940,14 +935,14 @@ watch(dataVersion, () => {
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .build-note {
   margin: -4px 2px 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   color: var(--text-3);
 }
@@ -1016,7 +1011,7 @@ watch(dataVersion, () => {
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: 15px;
+  border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
   color: var(--primary-text);

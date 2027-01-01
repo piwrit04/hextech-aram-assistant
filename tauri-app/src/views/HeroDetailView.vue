@@ -4,6 +4,7 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import TierBadge from '../components/ui/TierBadge.vue'
 import PressButton from '../components/ui/PressButton.vue'
+import PillSegmented from '../components/ui/PillSegmented.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import BuildSection from '../components/detail/BuildSection.vue'
 import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
@@ -37,6 +38,9 @@ const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
 const levelFilter = ref('all')
+const qualityItems = computed(() =>
+  QUALITY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.value === 'all' ? '全部' : opt.label })),
+)
 let requestSeq = 0
 
 async function load() {
@@ -182,19 +186,14 @@ function qualityDesc(level) {
               <h2>推荐海克斯</h2>
               <span>共 {{ extra.augments.length }} 个 · 按该英雄搭配表现排序</span>
             </div>
-            <div class="quality-filter" role="group" aria-label="按品质筛选推荐海克斯">
-              <PressButton
-                v-for="opt in QUALITY_OPTIONS"
-                :key="opt.value"
-                class="qf-btn"
-                variant="ghost"
-                :active="levelFilter === opt.value"
-                :aria-pressed="levelFilter === opt.value"
-                @click="levelFilter = opt.value"
-              >
-                {{ opt.value === 'all' ? '全部' : opt.label }}
-              </PressButton>
-            </div>
+            <PillSegmented
+              class="quality-filter"
+              item-class="qf-btn"
+              :model-value="levelFilter"
+              :options="qualityItems"
+              aria-label="按品质筛选推荐海克斯"
+              @update:model-value="levelFilter = $event"
+            />
           </header>
 
           <div class="pair-table" role="table" aria-label="推荐海克斯列表">
@@ -278,7 +277,7 @@ function qualityDesc(level) {
   width: 68px;
   height: 68px;
   flex: none;
-  border-radius: 16px;
+  border-radius: var(--radius-window);
   object-fit: cover;
   border: 2px solid var(--border-pink-strong);
   box-shadow: var(--shadow-card);
@@ -331,12 +330,12 @@ function qualityDesc(level) {
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
 .hero-mode {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   margin-left: 2px;
 }
@@ -355,14 +354,14 @@ function qualityDesc(level) {
   gap: 3px;
   min-width: 88px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
 }
 
 .stat-tile span {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
 }
 
@@ -375,7 +374,7 @@ function qualityDesc(level) {
 }
 
 .stat-tile b small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   margin-left: 1px;
   color: var(--text-3);
@@ -455,7 +454,7 @@ function qualityDesc(level) {
 .aug-mini {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   object-fit: contain;
   padding: 2px;
   background: var(--aug-tile-bg);
@@ -501,7 +500,7 @@ function qualityDesc(level) {
 }
 
 .pairs-title span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -510,22 +509,13 @@ function qualityDesc(level) {
 
 .quality-filter {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--bg-subtle);
+  border-radius: var(--radius-control);
 }
 
-.qf-btn {
+.quality-filter :deep(.qf-btn) {
   height: 26px;
-  font-size: 11.5px;
-}
-
-.qf-btn :deep(.press-face) {
-  padding: 0 9px;
-  border-radius: 7px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .pair-table {
@@ -544,7 +534,7 @@ function qualityDesc(level) {
 .pair-thead {
   height: 32px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   letter-spacing: 0.02em;
@@ -556,7 +546,7 @@ function qualityDesc(level) {
   height: 42px;
   padding: 0 8px;
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border-bottom: 1px solid var(--divider);
   transition:
     background var(--dur-fast) ease-out,
@@ -585,7 +575,7 @@ function qualityDesc(level) {
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 2px;
   object-fit: contain;
   background: var(--aug-tile-bg);
@@ -620,7 +610,7 @@ function qualityDesc(level) {
   color: var(--text-1);
 }
 .p-wr small {
-  font-size: 10px;
+  font-size: 12px;
   margin-left: 1px;
   color: var(--text-3);
   font-weight: 600;
@@ -722,7 +712,7 @@ function qualityDesc(level) {
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: 15px;
+  border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
   color: var(--primary-text);

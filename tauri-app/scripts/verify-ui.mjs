@@ -150,8 +150,8 @@ check('默认动效为「完整动效」（不写 motion 偏好，系统减少�
 const defaultDurs = await evaluate(`getComputedStyle(document.querySelector('.ranking-view .rank-row')).transitionDuration.split(',').map((s) => parseFloat(s))`)
 checkTrue('默认动效下排行行过渡时长 > 0（0.15~0.35s）', defaultDurs.some((d) => d >= 0.05 && d <= 0.4), JSON.stringify(defaultDurs))
 
-const visRows = await evaluate(`(() => { const vh = window.innerHeight; return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= vh }).length })()`)
-checkTrue('一屏完整可见行数 ≥ 12', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
+const visRows = await evaluate(`(() => { const card = document.querySelector('.ranking-view .table-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= card.top - 0.5 && b.bottom <= card.bottom + 0.5 }).length })()`)
+checkTrue('一屏完整可见行数 ≥ 12（按列表容器可视区计）', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
 
 const versionCard = await evaluate(`document.querySelector('.version-card')?.innerText.replace(/\\s+/g, ' ').trim()`)
 check('侧边栏底部版本小卡', versionCard, `数据更新于 ${DS.meta.date} ${DS.meta.region} · 版本 ${DS.meta.patch}`)
@@ -189,6 +189,29 @@ const pillHero = await evaluate(`(() => {
 checkTrue('标签胶囊贴合当前激活标签（±1px）', pillHero.tab.every((d) => d <= 1), JSON.stringify(pillHero.tab))
 checkTrue('侧边栏胶囊贴合当前激活导航（±1px）', pillHero.nav.every((d) => d <= 1) && pillHero.navActive === '强度排行', JSON.stringify(pillHero.nav))
 
+// L1：排序分段是滑动胶囊（与标签 / 侧栏 / 分区导航同语言），与激活项贴合
+const segPill = await evaluate(`(() => {
+  const seg = document.querySelector('.ranking-view .segmented')
+  const thumb = seg?.querySelector('.pill-seg-thumb')
+  const active = seg?.querySelector('.seg-btn.is-active')
+  if (!seg || !thumb || !active) return null
+  const t = thumb.getBoundingClientRect()
+  const a = active.getBoundingClientRect()
+  return { fit: [Math.abs(t.left - a.left), Math.abs(t.top - a.top), Math.abs(t.width - a.width)], active: active.innerText.trim(), dur: getComputedStyle(thumb).transitionDuration, hasPress: !!seg.querySelector('.press-btn') }
+})()`)
+checkTrue('排序分段为滑动胶囊（贴合激活项 ±1px，280ms 弹性，无 3D 按压壳）', !!segPill && segPill.fit.every((d) => d <= 1) && segPill.active === '胜率' && segPill.dur.split(',')[0].trim() === '0.28s' && !segPill.hasPress, JSON.stringify(segPill))
+
+// 三级文字对比度（浅色）：--text-3 在 bg-subtle / row-selected 上 ≥ 4.5
+const contrastLight = await evaluate(`(() => {
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:var(' + v + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+  const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) }
+  const t3 = probe('--text-3')
+  return { bgSubtle: Number(ratio(t3, probe('--bg-subtle')).toFixed(2)), rowSelected: Number(ratio(t3, probe('--row-selected')).toFixed(2)), surface: Number(ratio(t3, probe('--bg-surface')).toFixed(2)) }
+})()`)
+checkTrue('浅色三级文字对比度 ≥ 4.5（bg-subtle / row-selected / surface）', ['bgSubtle', 'rowSelected', 'surface'].every((k) => contrastLight[k] >= 4.5), JSON.stringify(contrastLight))
+
 /* ============ 2. 搜索 / 筛选 / 排序（排行页原有交互回归） ============ */
 section('2. 搜索 / 筛选 / 排序回归')
 await setInput('.search-input', '亚索')
@@ -198,9 +221,31 @@ check('搜索后计数显示', await evaluate(`document.querySelector('.count-ch
 await setInput('.search-input', '不存在的英雄xyz')
 await sleep(250)
 check('空状态文案', await evaluate(`document.querySelector('.state-box strong')?.innerText`), '没有找到匹配的英雄')
-await clickText('.ranking-view', '.state-btn', '清除筛选')
-await sleep(250)
-check(`清除筛选后恢复 ${HERO_N}`, await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), HERO_N)
+
+// L2：空状态主行动是 PressButton（唯一 3D 按压家族）：多层阴影、悬停下沉 1px、按住 2px，松开点击生效
+const pressBtn = await evaluate(`(() => {
+  const b = document.querySelector('.ranking-view .state-btn')
+  if (!b) return null
+  const f = b.querySelector('.press-face')
+  if (!f) return null
+  const cs = getComputedStyle(f)
+  const r = b.getBoundingClientRect()
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, cls: b.className, shadow: cs.boxShadow, layers: (cs.boxShadow.match(/px/g) || []).length }
+})()`)
+checkTrue('立体按压按钮存在（PressButton 多层阴影）', !!pressBtn && pressBtn.cls.includes('press-btn') && pressBtn.layers >= 4 && pressBtn.shadow !== 'none', pressBtn ? pressBtn.cls + ' | ' + pressBtn.shadow.slice(0, 80) : 'not found')
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pressBtn.x, y: pressBtn.y, button: 'none' })
+await sleep(320)
+const hoverState = await evaluate(`(() => { const f = document.querySelector('.ranking-view .state-btn .press-face'); const cs = getComputedStyle(f); return [cs.transform, cs.transitionDuration] })()`)
+check('悬停时按钮面下沉 1px（过渡 140ms）', hoverState, ['matrix(1, 0, 0, 1, 0, 1)', '0.14s, 0.14s, 0.14s, 0.14s, 0.14s'])
+await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+await sleep(280)
+const pressTransform = await evaluate(`(() => { const f = document.querySelector('.ranking-view .state-btn .press-face'); return getComputedStyle(f).transform })()`)
+check('按住时按钮面下沉 2px', pressTransform, 'matrix(1, 0, 0, 1, 0, 2)')
+await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+await sleep(450)
+check(`按压释放后点击生效：清除筛选恢复 ${HERO_N} 行`, await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), HERO_N)
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 600, button: 'none' })
+await sleep(200)
 
 await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
 await sleep(180)
@@ -286,6 +331,22 @@ await navTo('设置')
 await waitFor(`document.querySelector('.settings-view')`, 5000)
 await sleep(500)
 check('设置页：主题 2 项 / 强调色 3 项 / 动效 3 项', await evaluate(`[document.querySelectorAll('.theme-option').length, document.querySelectorAll('.accent-option').length, document.querySelectorAll('.motion-btn').length]`), [2, 3, 3])
+const motionPill = await evaluate(`(() => {
+  const wrap = document.querySelector('.motion-choices')
+  const thumb = wrap?.querySelector('.pill-seg-thumb')
+  const active = wrap?.querySelector('.motion-btn.is-active')
+  if (!wrap || !thumb || !active) return null
+  const t = thumb.getBoundingClientRect()
+  const a = active.getBoundingClientRect()
+  return { fit: [Math.abs(t.left - a.left), Math.abs(t.top - a.top), Math.abs(t.width - a.width)], active: active.innerText.trim(), press: !!wrap.querySelector('.press-btn') }
+})()`)
+checkTrue('动效三选项为滑动胶囊（默认选中「完整动效」，胶囊贴合 ±1px）', !!motionPill && motionPill.fit.every((d) => d <= 1) && motionPill.active === '完整动效' && !motionPill.press, JSON.stringify(motionPill))
+const flatCards = await evaluate(`(() => {
+  const t = getComputedStyle(document.querySelector('.theme-option'))
+  const a = getComputedStyle(document.querySelector('.accent-option'))
+  return { radius: [t.borderRadius, a.borderRadius], border: [t.borderTopWidth, a.borderTopWidth], transition: [t.transitionProperty, a.transitionProperty] }
+})()`)
+checkTrue('L3 主题卡与强调色卡同款平面描边（圆角 / 边框 / 过渡一致）', flatCards.radius[0] === flatCards.radius[1] && flatCards.border[0] === flatCards.border[1] && flatCards.transition[0] === flatCards.transition[1], JSON.stringify(flatCards))
 const settingsText = await evaluate(`document.querySelector('.settings-view').innerText.replace(/\\s+/g, ' ')`)
 checkTrue('设置页包含版本 / 统计日期 / 应用版本', [DS.meta.patch, DS.meta.date, `v${PKG_VERSION}`].every((t) => settingsText.includes(t)), settingsText.slice(0, 100))
 checkTrue('重复信息已移除（数据来源 / 服务器 / 内容规模 / 技术栈不再出现在设置页）', !['数据来源', '服务器', '内容规模', 'Tauri 2 + Vue 3'].some((t) => settingsText.includes(t)), '来源与规模只在顶栏 / 侧边栏展示')
@@ -318,30 +379,19 @@ await sleep(650)
 const fullDurs = await evaluate(`getComputedStyle(document.querySelector('.ranking-view .rank-row')).transitionDuration.split(',').map((s) => parseFloat(s))`)
 checkTrue('完整动效下排行行动画时长 > 0（0.15~0.35s 区间内的过渡）', fullDurs.some((d) => d >= 0.05 && d <= 0.4), JSON.stringify(fullDurs))
 
-// 立体按压：真实鼠标悬停下沉 1px、按住下沉 2px
-const pressBtn = await evaluate(`(() => {
-  const b = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率')
-  if (!b) return null
-  const f = b.querySelector('.press-face')
-  if (!f) return null
-  const cs = getComputedStyle(f)
-  const r = b.getBoundingClientRect()
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, cls: b.className, shadow: cs.boxShadow, layers: (cs.boxShadow.match(/px/g) || []).length }
+// 排序分段：滑动胶囊在点击后跟随激活项（位置 / 宽度重新贴合），排序同时生效
+await clickText('.ranking-view', '.seg-btn', '胜率')
+await sleep(450)
+const segAfter = await evaluate(`(() => {
+  const seg = document.querySelector('.ranking-view .segmented')
+  const thumb = seg?.querySelector('.pill-seg-thumb')
+  const active = seg?.querySelector('.seg-btn.is-active')
+  if (!seg || !thumb || !active) return null
+  const t = thumb.getBoundingClientRect()
+  const a = active.getBoundingClientRect()
+  return { fit: [Math.abs(t.left - a.left), Math.abs(t.top - a.top), Math.abs(t.width - a.width)], active: active.innerText.trim(), first: document.querySelector('.rank-row .name')?.innerText }
 })()`)
-checkTrue('立体按压按钮存在（PressButton 多层阴影）', !!pressBtn && pressBtn.cls.includes('press-btn') && pressBtn.layers >= 4 && pressBtn.shadow !== 'none', pressBtn ? pressBtn.cls + ' | ' + pressBtn.shadow.slice(0, 80) : 'not found')
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pressBtn.x, y: pressBtn.y, button: 'none' })
-await sleep(320)
-const hoverState = await evaluate(`(() => { const f = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率').querySelector('.press-face'); const cs = getComputedStyle(f); return [cs.transform, cs.transitionDuration] })()`)
-check('悬停时按钮面下沉 1px（过渡 140ms）', hoverState, ['matrix(1, 0, 0, 1, 0, 1)', '0.14s, 0.14s, 0.14s, 0.14s, 0.14s'])
-await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
-await sleep(280)
-const pressTransform = await evaluate(`(() => { const f = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率').querySelector('.press-face'); return getComputedStyle(f).transform })()`)
-check('按住时按钮面下沉 2px', pressTransform, 'matrix(1, 0, 0, 1, 0, 2)')
-await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
-await sleep(350)
-check('按压释放后点击生效：排序切到「登场率」', await evaluate(`[...document.querySelectorAll('.seg-btn')].find((b) => b.classList.contains('is-active'))?.innerText.trim()`), '登场率')
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 600, button: 'none' })
-await sleep(200)
+check(`点排序「胜率」：胶囊跟随且排序生效（海克斯首位 ${topWrAug.name}）`, [segAfter?.active, segAfter?.first, segAfter ? segAfter.fit.every((d) => d <= 1) : false], ['胜率', topWrAug.name, true])
 await clickText('.ranking-view', '.seg-btn', '胜率变化')
 await sleep(350)
 check('切回「胜率变化」', await evaluate(`[...document.querySelectorAll('.seg-btn')].find((b) => b.classList.contains('is-active'))?.innerText.trim()`), '胜率变化')
@@ -427,11 +477,21 @@ const coreFirst = await evaluate(`(() => { const s = document.querySelector('.he
 checkTrue('核心三件套按登场率列出（含组合名称与胜率）', coreFirst.title === '核心三件套' && coreFirst.rows.length === 2 && coreFirst.rows.every((t) => t && t.includes('胜率')), JSON.stringify(coreFirst.rows))
 await shot('02-hero-light-top.png')
 
-await clickText('.hero-detail', '.press-btn', '棱彩')
+await clickText('.hero-detail', '.qf-btn', '棱彩')
 await sleep(450)
+const qfPill = await evaluate(`(() => {
+  const wrap = document.querySelector('.hero-detail .quality-filter')
+  const thumb = wrap?.querySelector('.pill-seg-thumb')
+  const active = wrap?.querySelector('.qf-btn.is-active')
+  if (!wrap || !thumb || !active) return null
+  const t = thumb.getBoundingClientRect()
+  const a = active.getBoundingClientRect()
+  return { fit: [Math.abs(t.left - a.left), Math.abs(t.top - a.top), Math.abs(t.width - a.width)], active: active.innerText.trim(), press: !!wrap.querySelector('.press-btn') }
+})()`)
+checkTrue('品质筛选为滑动胶囊（点「棱彩」后胶囊贴合 ±1px，无 3D 按压壳）', !!qfPill && qfPill.fit.every((d) => d <= 1) && qfPill.active === '棱彩' && !qfPill.press, JSON.stringify(qfPill))
 const prismRows = await evaluate(`(() => { const rows = [...document.querySelectorAll('.hero-detail .pair-row')]; return { n: rows.length, all: rows.every((r) => r.querySelector('.quality-pill')?.innerText.trim() === '棱彩') } })()`)
 checkTrue('推荐海克斯按品质筛选（棱彩）生效', prismRows.n > 0 && prismRows.all, JSON.stringify(prismRows))
-await clickText('.hero-detail', '.press-btn', '全部')
+await clickText('.hero-detail', '.qf-btn', '全部')
 await sleep(350)
 await evaluate(`(() => { const s = document.querySelector('.hero-detail'); s.scrollTop = s.scrollHeight; return true })()`)
 await sleep(500)
@@ -529,6 +589,17 @@ await clickText('.settings-view', '.accent-option', '莓紫')
 await sleep(350)
 check('点「莓紫」强调色：data-accent=violet 并写入 localStorage', await evaluate(`[document.documentElement.dataset.accent, localStorage.getItem('hexarchive.accent'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()]`), ['violet', 'violet', '#9333ea'])
 check('强调色同时作用于组件令牌（--glow-1 随强调色变化）', await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--glow-1').trim()`).then((v) => v.length > 0), true)
+const violetFollow = await evaluate(`(() => {
+  const line = getComputedStyle(document.querySelector('.theme-preview.light .tp-line')).backgroundColor
+  const label = document.querySelector('.theme-option').innerText.replace(/\\s+/g, ' ').trim()
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:var(' + v + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+  const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)) }
+  return { line, label, darkText3: ratio(probe('--text-3'), probe('--bg-surface')) }
+})()`)
+check('莓紫强调色下：主题预览线条与「浅色 · 莓紫」标签跟随强调色', [violetFollow.line, violetFollow.label.includes('浅色 · 莓紫')], ['rgb(147, 51, 234)', true])
+checkTrue('深色三级文字对比度 ≥ 4.5（bg-surface）', violetFollow.darkText3 >= 4.5, JSON.stringify(violetFollow.darkText3))
 await clickText('.settings-view', '.motion-btn', '减少动效')
 await sleep(200)
 check('选「减少动效」：data-motion=reduce', await evaluate(`[document.documentElement.dataset.motion, localStorage.getItem('hexarchive.motion')]`), ['reduce', 'reduce'])

@@ -72,7 +72,7 @@ defineProps({
 
 .bs-meta {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -89,7 +89,7 @@ defineProps({
   min-height: 42px;
   padding: 5px 2px;
   border-bottom: 1px solid var(--divider);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   transition: background var(--dur-fast) ease-out;
 }
 
@@ -111,7 +111,7 @@ defineProps({
 .bs-icon {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
@@ -120,7 +120,7 @@ defineProps({
 .bs-fallback {
   display: inline-grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--primary-text);
 }
@@ -147,8 +147,8 @@ defineProps({
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
 }

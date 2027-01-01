@@ -170,8 +170,9 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 2px var(--space-page) var(--space-page);
+  gap: 10px;
+  /* 与其它页面统一：顶栏下 16px 起排，标题区上下都留白 */
+  padding: var(--space-page-top) var(--space-page) var(--space-page);
 }
 
 .page-head {
@@ -180,6 +181,7 @@ watch(
   align-items: center;
   gap: 16px;
   min-height: 42px;
+  margin-bottom: 6px;
 }
 
 .head-titles {

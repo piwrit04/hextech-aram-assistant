@@ -73,7 +73,8 @@
   --bg-hover: #fff5f9;
   --text-1: #1e293b;
   --text-2: #475569;
-  --text-3: #64748b;
+  /* 三级文字：#5b6678 在 bg-subtle / row-selected / canvas / 纯白上均 ≥ 4.9:1（WCAG AA） */
+  --text-3: #5b6678;
   --border-pink: #fce7f3;
   --border-pink-strong: #fbcfe8;
   --border-neutral: #e2e8f0;
@@ -122,6 +123,7 @@
   --shadow-control: 0 1px 2px rgba(30, 41, 59, 0.05);
   --shadow-brand: 0 6px 14px -4px rgba(219, 39, 119, 0.5);
   --shadow-card-hover: 0 2px 4px rgba(30, 41, 59, 0.04), 0 16px 36px -18px rgba(219, 39, 119, 0.34);
+  --shadow-modal: 0 24px 60px -18px rgba(0, 0, 0, 0.35);
 
   /* ---- 海克斯图标底衬：图标多为浅色线稿，加暗紫底保证浅色模式清晰 ---- */
   --aug-tile-bg: linear-gradient(145deg, #32243a 0%, #1b1422 100%);
@@ -150,14 +152,17 @@
   --dur-slow: 280ms;
   --dur-enter: 260ms;
 
-  /* ---- 圆角（规范） ---- */
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-window: 16px;
+  /* ---- 圆角（一套令牌，组件里不再写像素字面量） ---- */
+  --radius-xs: 6px; /* 键帽、内嵌小块、菜单项 */
+  --radius-control: 8px; /* 按钮、输入框、胶囊内选中块 */
+  --radius-inner: 10px; /* 卡片内嵌块、分段槽、选项卡 */
+  --radius-card: 12px; /* 卡片、面板 */
+  --radius-window: 16px; /* 大图标、头像、弹窗 */
   --radius-pill: 9999px;
 
   /* ---- 间距（规范） ---- */
   --space-page: 24px;
+  --space-page-top: 16px; /* 页面顶部留白（顶栏之下、标题之上） */
   --space-section: 20px;
   --space-card: 16px;
   --space-grid: 12px;
@@ -184,8 +189,9 @@
 
   /* ---- 壳层尺寸（一屏至少 12 行） ---- */
   --sidebar-w: 196px;
-  --topbar-h: 58px;
-  --row-h: 46px;
+  --topbar-h: 62px;
+  /* 标题区加上下留白后，行高收到 44px，1280×800 仍保证一屏 12 行完整可见 */
+  --row-h: 44px;
   --head-h: 38px;
 }
 
@@ -229,7 +235,8 @@
   --bg-hover: #1d2130;
   --text-1: #f1f5f9;
   --text-2: #94a3b8;
-  --text-3: #7c8ba1;
+  /* 三级文字：深色底上 ≥ 5.3:1（WCAG AA） */
+  --text-3: #8b99ae;
   --border-pink: #3b2335;
   --border-pink-strong: #5b2f4d;
   --border-neutral: #2a2f3d;
@@ -274,6 +281,7 @@
   --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-brand: 0 6px 16px -4px rgba(219, 39, 119, 0.55);
   --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 42px -18px rgba(219, 39, 119, 0.4);
+  --shadow-modal: 0 24px 60px -18px rgba(0, 0, 0, 0.6);
 
   --aug-tile-bg: linear-gradient(145deg, #3d2e47 0%, #221a2b 100%);
   --aug-tile-border: #5f456b;

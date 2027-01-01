@@ -62,7 +62,7 @@ defineProps({
 
 .sk-scope {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -71,7 +71,7 @@ defineProps({
 
 .sk-note {
   margin: 8px 2px 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   color: var(--text-3);
 }
@@ -104,7 +104,7 @@ defineProps({
 
 .sk-summary span {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -142,8 +142,8 @@ defineProps({
 }
 
 .sk-step small {
-  font-size: 9.5px;
-  line-height: 11px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-3);
 }
 
@@ -152,11 +152,11 @@ defineProps({
   place-items: center;
   width: 100%;
   height: 20px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
 }

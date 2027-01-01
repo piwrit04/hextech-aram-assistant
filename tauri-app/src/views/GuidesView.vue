@@ -117,10 +117,10 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
   gap: 8px;
   margin: 0;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-surface) 28%);
   border: 1px solid var(--border-pink);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 17px;
   color: var(--text-2);
 }
@@ -131,7 +131,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
   width: 20px;
   height: 20px;
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   color: var(--primary);
   background: var(--bg-surface);
   border: 1px solid var(--border-pink);
@@ -181,10 +181,10 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
   place-items: center;
   height: 22px;
   padding: 0 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: 0 2px 5px -1px var(--primary-shadow);
 }
@@ -214,7 +214,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
   border: 1px solid var(--border-pink);
   background: var(--bg-subtle);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -262,7 +262,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
   display: grid;
   place-items: center;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
@@ -306,7 +306,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
 }
 
 .cf-stat {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
