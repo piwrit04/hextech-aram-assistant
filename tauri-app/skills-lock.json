@@ -6,6 +6,13 @@
       "sourceType": "well-known",
       "sourceUrl": "https://leibox.pantoria.cn",
       "wellKnownDigest": "sha256:3c69cb1e63d24f76e1e2723cbb76fa908482ff6cf78af2ad179736fec646245a"
+    },
+    "oil-ui": {
+      "commit": "30bcf5dffb403fcc18e5de041d1d76974d5b4f44",
+      "computedHash": "49529f37a4e10262c87a302d031215438b37420546f4aa837ee522d84233b3dd",
+      "skillPath": "SKILL.md",
+      "source": "oil-oil/oil-ui",
+      "sourceType": "github"
     }
   },
   "version": 2
