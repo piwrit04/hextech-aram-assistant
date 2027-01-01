@@ -1,4 +1,6 @@
 // 出装 / 加点数据的整理函数（规则与旧版 details.js 一致）
+import { iconSrc } from '../services/icons'
+
 export function equipmentRows(rows, key, limit = 4) {
   if (!Array.isArray(rows)) return []
   return rows
@@ -16,5 +18,5 @@ export function equipmentRows(rows, key, limit = 4) {
 export function iconUrl(entity, kind) {
   if (!entity || entity.hasIcon === false) return ''
   const file = kind === 'spell' ? entity.iconAlias || entity.id : entity.id
-  return `/assets/${kind}/${file}.png`
+  return iconSrc(kind, file)
 }

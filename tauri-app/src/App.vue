@@ -12,14 +12,16 @@ import SettingsView from './views/SettingsView.vue'
 import { useTheme } from './composables/useTheme'
 import { useRankingData } from './services/rankingData'
 import { useRoute } from './composables/useRoute'
-import { notifyAppReady } from './platform/runtime'
+import { notifyAppReady, isTauri } from './platform/runtime'
+import { initDesktopService } from './services/desktopService'
+import { initUpdateService, checkForUpdate } from './services/updateService'
 
 // 初始化主题（浅色默认，读取本地保存的深浅色与强调色偏好）
 useTheme()
 // 触发排行榜数据异步加载（不阻塞首屏壳层）
 useRankingData()
 
-const { route, back } = useRoute()
+const { route, back, goRoot } = useRoute()
 
 const VIEWS = {
   ranking: RankingView,
@@ -55,15 +57,37 @@ function onKeydown(event) {
   back(route.name === 'guide' ? 'guides' : 'ranking')
 }
 
+let unlistenTray = null
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
+  // 桌面体验与数据更新：读取托盘/快捷键偏好，注册更新进度事件
+  initDesktopService()
+  initUpdateService()
+  // 托盘菜单「检查数据更新」：切到设置页并立即检查 101 最新数据
+  if (isTauri) {
+    import('@tauri-apps/api/event')
+      .then(({ listen }) =>
+        listen('tray-check-update', () => {
+          goRoot('settings')
+          setTimeout(() => checkForUpdate(), 280)
+        })
+      )
+      .then((fn) => {
+        unlistenTray = fn
+      })
+      .catch(() => {})
+  }
   // 等首帧绘制完成后再上报就绪，仅用于观察启动耗时
   requestAnimationFrame(() => {
     setTimeout(() => notifyAppReady(), 0)
   })
 })
 
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (typeof unlistenTray === 'function') unlistenTray()
+})
 </script>
 
 <template>

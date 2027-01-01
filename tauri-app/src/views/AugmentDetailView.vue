@@ -5,8 +5,9 @@ import QualityPill from '../components/ui/QualityPill.vue'
 import PressButton from '../components/ui/PressButton.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import { useRoute } from '../composables/useRoute'
-import { useRankingData } from '../services/rankingData'
+import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra } from '../services/extrasData'
+import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import { guideGroupOf } from '../constants/guides'
 
@@ -55,6 +56,8 @@ async function load() {
 }
 
 watch(augId, load, { immediate: true })
+// 数据更新后自动重新读取当前海克斯的详情
+watch(dataVersion, () => load())
 
 const guideGroup = computed(() => (aug.value ? guideGroupOf(aug.value.id) : null))
 
@@ -101,7 +104,7 @@ const rows = computed(() => {
         <section class="aug-head panel-card enter-up" style="--i: 0">
           <div class="aug-main">
             <span class="aug-tile">
-              <img :src="`/assets/aug/${aug.id}.png`" alt="" draggable="false" />
+              <img :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
             </span>
             <div class="aug-copy">
               <div class="title-row">
@@ -199,7 +202,7 @@ const rows = computed(() => {
                   <span class="rank-num tnum" :class="{ 'is-top': row.rank <= 3 }">{{ row.rank }}</span>
                 </span>
                 <span class="hero-cell">
-                  <img class="avatar" :src="`/assets/champ/${row.id}.png`" alt="" loading="lazy" decoding="async" draggable="false" />
+                  <img class="avatar" :src="iconSrc('champ', row.id)" alt="" loading="lazy" decoding="async" draggable="false" />
                   <span class="hero-lines">
                     <span class="hero-name">{{ row.hero.name }}</span>
                     <span class="hero-sub">{{ row.hero.title }}</span>

@@ -1,4 +1,4 @@
-// 开发期全量冒烟：通过 CDP 逐个打开 173 个英雄详情、240 个海克斯详情、13 篇攻略详情，
+// 开发期全量冒烟：通过 CDP 逐个打开 全部英雄详情、全部海克斯详情、13 篇攻略详情，
 // 检查标题、内容行、错误态与控制台异常。需要应用带 --remote-debugging-port 启动。
 // 用法：node scripts/sweep-details.mjs [--port 9222] [--only heroes|augments|guides]
 import fs from 'node:fs'
@@ -16,7 +16,10 @@ const port = getArg('--port', '9222')
 const only = getArg('--only')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const rankings = JSON.parse(fs.readFileSync(path.join(root, 'src/data/rankings.json'), 'utf8'))
+// 与 verify-ui 一致：优先读取运行时更新后的 active 数据，未更新过用安装包内置数据
+import os from 'node:os'
+const ACTIVE_DIR = path.join(os.homedir(), 'AppData', 'Roaming', 'com.hextech.archive', 'data', 'active')
+const rankings = JSON.parse(fs.readFileSync(fs.existsSync(path.join(ACTIVE_DIR, 'rankings.json')) ? path.join(ACTIVE_DIR, 'rankings.json') : path.join(root, 'src/data/rankings.json'), 'utf8'))
 const heroes = rankings.heroes
 const augments = rankings.augments
 

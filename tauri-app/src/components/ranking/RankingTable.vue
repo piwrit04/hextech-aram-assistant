@@ -4,6 +4,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import QualityPill from '../ui/QualityPill.vue'
 import TierBadge from '../ui/TierBadge.vue'
 import { WIN_HIGH, WIN_LOW } from '../../constants/ranking'
+import { iconSrc } from '../../services/icons'
 
 const props = defineProps({
   tab: { type: String, required: true },
@@ -171,7 +172,7 @@ watch(
             <span class="cell cell-main">
               <img
                 class="avatar"
-                :src="`/assets/champ/${row.id}.png`"
+                :src="iconSrc('champ', row.id)"
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -196,7 +197,7 @@ watch(
               <span v-if="row.aug" class="best-aug">
                 <img
                   class="aug-icon sm"
-                  :src="`/assets/aug/${row.aug.id}.png`"
+                  :src="iconSrc('aug', row.aug.id)"
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -216,7 +217,7 @@ watch(
             <span class="cell cell-main">
               <img
                 class="aug-icon md"
-                :src="`/assets/aug/${row.id}.png`"
+                :src="iconSrc('aug', row.id)"
                 alt=""
                 loading="lazy"
                 decoding="async"

@@ -7,8 +7,9 @@ import BackButton from '../components/detail/BackButton.vue'
 import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
 import BuildSection from '../components/detail/BuildSection.vue'
 import { useRoute } from '../composables/useRoute'
-import { useRankingData } from '../services/rankingData'
+import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra, loadHeroExtra } from '../services/extrasData'
+import { iconSrc } from '../services/icons'
 import { guideGroupOf } from '../constants/guides'
 import { equipmentRows } from '../utils/build'
 import { fmt2, fmtPct, fmtDelta, fmtDeltaNum, fmtInt, winClass, deltaClass } from '../utils/format'
@@ -139,6 +140,12 @@ watch(
   },
   { immediate: true },
 )
+
+// 数据更新后自动刷新当前攻略的适配英雄与选中英雄的出装
+watch(dataVersion, () => {
+  loadPairs()
+  if (selectedId.value) loadExtra(selectedId.value)
+})
 </script>
 
 <template>
@@ -168,7 +175,7 @@ watch(
           <div class="head-top">
             <div class="head-main">
               <span class="aug-tile">
-                <img :src="`/assets/aug/${aug.id}.png`" alt="" draggable="false" />
+                <img :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
               </span>
               <div class="head-copy">
                 <p class="kicker">特殊玩法 · {{ group.title }}</p>
@@ -273,7 +280,7 @@ watch(
                     :title="`查看 ${pair.hero.name} 的攻略加点`"
                     @click="selectHero(pair.id)"
                   >
-                    <img class="avatar" :src="`/assets/champ/${pair.id}.png`" alt="" loading="lazy" decoding="async" draggable="false" />
+                    <img class="avatar" :src="iconSrc('champ', pair.id)" alt="" loading="lazy" decoding="async" draggable="false" />
                     <span class="fit-copy">
                       <strong>{{ pair.hero.name }}</strong>
                       <small>{{ pair.hero.title }}</small>
@@ -302,7 +309,7 @@ watch(
               <!-- 选中英雄 -->
               <div class="hero-head panel-card enter-up" style="--i: 1">
                 <div class="hero-id">
-                  <img class="hero-avatar" :src="`/assets/champ/${selectedPair.id}.png`" alt="" draggable="false" />
+                  <img class="hero-avatar" :src="iconSrc('champ', selectedPair.id)" alt="" draggable="false" />
                   <div class="hero-copy">
                     <strong>{{ selectedPair.hero.name }}</strong>
                     <small>{{ selectedPair.hero.title }} · {{ selectedPair.hero.roles.join(' / ') }}</small>

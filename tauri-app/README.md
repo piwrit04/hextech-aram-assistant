@@ -3,9 +3,9 @@
 英雄联盟海克斯大乱斗助手（Windows 优先，代码结构为后续 Android 预留）。
 旧版 Electron 程序在 `../app/`，设计稿与数据在 `../design-hex-archive/`，二者均只读、不改动。
 
-## 当前进度（第二阶段 · v0.2.0）
+## 当前进度（第三阶段 · v0.3.0）
 
-第一阶段：应用外壳、数据迁移、强度排行页（已验收）。第二阶段：
+第一、二阶段（应用外壳 / 数据迁移 / 排行页 / 动效体系 / 详情与攻略 / 深浅色主题）已验收。第三阶段：
 
 - [x] 排行页修正：海克斯图标加暗紫底衬（浅色下不再发白）、行高压缩到一屏 12 行、删除左下角数据源卡并改为侧边栏底部版本小卡、胜率按 ≥52% 绿 / 48~52% 中性 / <48% 红着色（胜率变化正绿负红）、侧边栏导航间距与字号重排
 - [x] 动效体系：胶囊滑动指示器（侧边栏 + 英雄/海克斯标签）、行与统计卡悬停倾斜 + 高光、立体按压按钮、数字滚动、行逐条入场、页面转场、深浅色 / 强调色切换过渡
@@ -14,9 +14,15 @@
 - [x] 英雄详情：核心三件套 / 鞋子 / 单件装备 / 出门装备 / 技能加点 / 召唤师技能 / 推荐海克斯（品质筛选 + 搭配胜率）/ 特殊玩法入口
 - [x] 海克斯详情：品质、海克斯排名、胜率、胜率变化、登场率、对局数、适配英雄（按搭配胜率排序 + 搜索）
 - [x] 攻略：13 篇特殊玩法攻略（4 个分组）列表与详情；适配英雄选择、整体加点与出装展示（明确标注未按海克斯区分）
-- [x] 设置：深浅色、强调色（樱粉 / 莓紫 / 雾蓝）、动效偏好、数据信息（版本 / 日期 / 来源 / 内容规模 / 应用版本）、后续功能占位
-- [x] 导航：轻量状态路由 + 返回栈，详情页明确「返回」按钮，`Esc` 返回（输入框聚焦时优先清空搜索词），顶栏全局搜索在任意页面输入即回排行筛选
-- [ ] 数据自动更新 / 读取客户端 / 全局快捷键与托盘 / 关于与更新（占位，见设置页「更多设置」）
+- [x] 设置：深浅色、强调色（樱粉 / 莓紫 / 雾蓝）、动效偏好；一页到底 + 吸顶分区导航（外观 / 数据 / 桌面 / 关于），不再重复展示顶栏已有的来源、规模与技术栈
+- [x] 数据自动更新：一键检查 101 最新数据（版本 + 统计日期对比）→ 后台断点续采 → 组装校验（数量 / 字段 / 交叉引用 / 图标清单）→ 原子替换，校验不过自动回滚；更新完成后排行 / 详情 / 攻略 / 侧边栏版本卡 / 顶栏标签热刷新
+- [x] 更新口径与限流沿用旧版脚本：约每秒 1 次请求，101 限流（501 等）按 45s→120s→300s→600s→1200s 递增冷却重试；启动时自动检查（6 小时节流）并缓存结果，过时快照与抓取残留自动清理
+- [ ] **101 数据抓取暂停中（开发阶段）**：`src/services/updateService.js` 的 `DATA_FETCH_ENABLED = false` 与 `src-tauri/src/updater.rs` 的 `FETCH_PAUSED = true` 双开关已关闭，启动自动检查、手动检查/同步与托盘「检查数据更新」均不发起 101 请求，界面显示「已暂停抓取」并使用内置数据；恢复时两处同时改回 `true` / `false`
+- [x] 桌面体验：全局快捷键呼出 / 隐藏窗口（默认 Ctrl+Alt+H，可修改 / 停用）、关闭窗口最小化到系统托盘（托盘菜单：显示主窗口 / 检查数据更新 / 退出）、单实例运行
+- [x] 动效默认改为「完整动效」（不再跟随系统「减少动态效果」降级），设置里仍可切换
+- [x] 关于卡片：应用版本、检查应用更新（GitHub Releases，无发布时优雅提示）、完整版本更新日志弹窗（`src/data/changelog.js`）
+- [x] 顺手修：深色下「数据口径」提示条对比度提升；排行页「上次查看」高亮在切换标签 / 离开页面后清除
+- [ ] 读取客户端战绩 / 对局（下一阶段，见设置页「关于 → 计划中」）
 
 ## 常用命令
 
@@ -38,7 +44,7 @@ npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 240 海�
 ```bash
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*" npm run tauri dev
 node scripts/shot.mjs out.png --theme dark --eval "document.querySelector('.tab').click()"   # 通过 CDP 操作并截图
-node scripts/verify-ui.mjs                                                                  # 86 项交互自检
+node scripts/verify-ui.mjs                                                                  # 98 项交互自检
 node scripts/sweep-details.mjs                                                              # 全部详情页冒烟
 ```
 
@@ -57,9 +63,13 @@ src/
   data/rankings.json     排行数据（meta + 173 英雄 + 240 海克斯，首屏异步加载）
   data/guides.json       攻略分组索引（4 组 / 13 篇 / 各海克斯适配英雄数）
   constants/ranking.js   品质 / 定位 / 排序选项与胜率阈值（WIN_HIGH=52 / WIN_LOW=48）
-  constants/guides.js    攻略分组、攻略 id 集合、英雄 → 攻略反查
-  services/rankingData.js 排行数据加载（缓存 + inflight 去重）
-  services/extrasData.js  英雄 / 海克斯详情数据按需 fetch（内存缓存 + inflight 去重）
+  constants/guides.js    攻略分组、攻略 id 集合、英雄 → 攻略反查（运行时数据热刷新）
+  data/changelog.js      应用本体版本更新日志（「关于」弹窗读取）
+  services/rankingData.js 排行数据加载（优先运行时更新数据，缓存 + inflight 去重 + 热刷新）
+  services/extrasData.js  英雄 / 海克斯详情按需加载（优先 Tauri active 数据，内存缓存 + 图标 data URL 覆盖）
+  services/updateService.js 数据更新：检查 / 更新 / 进度事件 / 失败提示 / 启动自动检查 / 应用更新检查
+  services/desktopService.js 托盘与全局快捷键偏好（localStorage 持久化 + 后端即时生效）
+  services/icons.js      统一图标来源：内置资源 → active 覆盖（data URL）
   composables/           useTheme（深浅色 + 强调色 + 切换过渡）、useMotion（动效偏好）
                          useRoute（页面状态机 + 返回栈）、useRankingStore（排行页状态 + 滚动位置）
                          useSlidingPill（胶囊滑动指示器）
@@ -76,8 +86,8 @@ public/
   data/hero-extras/{id}.json     英雄详情数据（出装、加点、召唤师技能、推荐海克斯）
   data/augment-extras/{id}.json  海克斯适配英雄详情
 scripts/                 convert-data（数据迁移）、clean-dist、shot、verify-ui、sweep-details
-src-tauri/               Rust 宿主（lib + main，标准 Tauri 2 移动端兼容结构）
-screenshots/             第二阶段验收截图
+src-tauri/               Rust 宿主（lib + main + dataset/builder/updater 数据更新管线 + 托盘 / 快捷键 / 单实例）
+screenshots/             最新一版验收截图
 .agents/skills/leibox/   LeiBox 官方 Skill（检索组件用，开发期工具，不进入安装包）
 ```
 
@@ -100,17 +110,17 @@ screenshots/             第二阶段验收截图
 
 ## 动效偏好与 prefers-reduced-motion
 
-- 默认「跟随系统」：当系统开启「减少动态效果」（`prefers-reduced-motion: reduce`）时，CSS 过渡 / 动画压到 0.01ms，`v-tilt` 跳过，主题切换直接生效。
-- 设置 → 外观 → 动效 可选「完整动效」「减少动效」；「完整动效」会写入 `html[data-motion="full"]`，即使系统关闭动画也强制播放，方便查看全部动效。
-- 说明：当前开发机（Windows 服务器/虚拟机默认设置）系统报告 `prefers-reduced-motion: reduce`，所以默认打开时动效会自动降级；在设置里选「完整动效」即可看到全部动效。
+- 默认「完整动效」：无论系统是否开启「减少动态效果」，入场、倾斜高光与过渡都正常播放。
+- 设置 → 外观 → 动效 可改「跟随系统」（系统开启 reduce 时压到 0.01ms）或「减少动效」；偏好写入 `html[data-motion]` 并在首帧前应用，避免闪烁。
 
 ## 功能与数据口径
 
-- 数据来自 `design-hex-archive/data.js`（国服 101 数据站，统计日期 2026-12-23，版本 16.24，173 英雄 / 240 海克斯），`scripts/convert-data.mjs` 原样转换并断言完整性，不虚构任何数字。
+- 内置数据来自 `design-hex-archive/data.js`（国服 101 数据站，2026-12-23 / 16.24，173 英雄 / 240 海克斯），`scripts/convert-data.mjs` 原样转换并断言完整性，不虚构任何数字。
+- 应用内「检查更新」从 101 接口实时抓取（与旧版 Python 脚本同口径）：排行快照 → 英雄详情 6 接口 → 海克斯适配 → 官方清单（英雄 / 海克斯 / 装备 / 召唤师技能）→ 组装校验 → 原子替换 `app_data_dir/data/active`；更新数据优先于内置数据，缺失图标列出清单。**当前开发阶段已通过双开关整体暂停抓取，避免触发 101 风控。**
 - 英雄详情的「英雄排名」与排行页胜率榜同口径（胜率降序、同胜率按原始排名）；海克斯 / 攻略的「海克斯排名」按胜率变化降序。
 - 推荐海克斯列表展示该英雄的整体适配数据（品质筛选在前端过滤）；技能加点与出装标注「该英雄整体加点 / 出装 · 未按海克斯区分」，与旧版及 101 原始口径一致。
 - 胜率着色：≥52% 绿、<48% 红、其余中性；胜率变化正绿负红。
-- 主题与偏好存储键：`hexarchive.theme`、`hexarchive.accent`、`hexarchive.motion`（localStorage）。
+- 主题与偏好存储键：`hexarchive.theme`、`hexarchive.accent`、`hexarchive.motion`、`hexarchive.dataCheck`（数据更新检查缓存）、`hexarchive.desktop`（托盘 / 快捷键偏好）（localStorage）。
 
 ## 为 Android 预留的做法
 
@@ -121,7 +131,7 @@ screenshots/             第二阶段验收截图
 ## 截图与推送约定
 
 - `screenshots/` 只保留**最新一版**验收截图：每次推送 / 更新前先清空该目录，用最新正式包重新截取（浅色 / 深色 / 详情页），再 `git add -A screenshots` 提交，旧截图会随提交从仓库移除，仓库里永远只有当前这一套。
-- 验收截图由 0.2.0 正式包在 1280×800 窗口截取，共 16 张；概念参考图 `../stitch_league_akari_profile_dashboard/`、`.cache/`、`.workbuddy/` 不进入仓库。
+- 验收截图由最新正式包在 1280×800 窗口截取；概念参考图 `../stitch_league_akari_profile_dashboard/`、`.cache/`、`.workbuddy/` 不进入仓库。
 - 推送前先跑 `npm run verify` 与 `npm run sweep`，通过后再提交。
 
 ## 设计还原要点

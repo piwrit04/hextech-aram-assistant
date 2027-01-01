@@ -103,6 +103,8 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   if (tableRef.value) rankingStore.rankingScroll = tableRef.value.getScrollTop()
+  // 离开排行页（进入详情或切到其它页面）就清掉「上次查看」高亮，返回后不再残留
+  rankingStore.selectedKey = null
 })
 
 // 切换标签 / 改变筛选条件时，清掉选中态

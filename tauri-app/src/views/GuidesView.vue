@@ -4,7 +4,8 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import { useRankingData } from '../services/rankingData'
 import { useRoute } from '../composables/useRoute'
-import { GUIDE_GROUPS, GUIDE_META } from '../constants/guides'
+import { guidesState } from '../constants/guides'
+import { iconSrc } from '../services/icons'
 import { fmt2, winClass } from '../utils/format'
 
 const { data, status } = useRankingData()
@@ -15,13 +16,13 @@ const loading = computed(() => status.value === 'idle' || status.value === 'load
 // 分组内按登场率降序（与旧版攻略页一致）
 const groups = computed(() => {
   if (!data.value) return []
-  return GUIDE_GROUPS.map((group) => ({
+  return guidesState.groups.map((group) => ({
     ...group,
     items: group.ids
       .map((id) => data.value.augById.get(id))
       .filter(Boolean)
       .sort((a, b) => b.pick - a.pick)
-      .map((aug) => ({ ...aug, heroCount: GUIDE_META[aug.id]?.heroCount || 0 })),
+      .map((aug) => ({ ...aug, heroCount: guidesState.meta[aug.id]?.heroCount || 0 })),
   }))
 })
 
@@ -80,7 +81,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
             >
               <span class="card-top">
                 <span class="card-tile">
-                  <img :src="`/assets/aug/${aug.id}.png`" alt="" loading="lazy" decoding="async" draggable="false" />
+                  <img :src="iconSrc('aug', aug.id)" alt="" loading="lazy" decoding="async" draggable="false" />
                 </span>
                 <span class="card-name">{{ aug.name }}</span>
                 <QualityPill :level="aug.level" />
@@ -139,6 +140,21 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
 .scope-note strong {
   color: var(--text-1);
   font-weight: 700;
+}
+
+/* 深色下再提一档对比度：正文提亮到 slate-300，底色减弱粉调，避免提示条发灰看不清 */
+[data-theme='dark'] .scope-note {
+  color: #d3dce9;
+  background: color-mix(in srgb, var(--accent-soft) 46%, var(--bg-surface) 54%);
+  border-color: var(--border-pink-strong);
+}
+
+[data-theme='dark'] .scope-note strong {
+  color: #ffffff;
+}
+
+[data-theme='dark'] .scope-icon {
+  color: var(--primary-text);
 }
 
 .guide-groups {

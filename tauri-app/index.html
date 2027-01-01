@@ -7,10 +7,18 @@
     <title>海克斯档案</title>
     <script>
       // 首帧前先应用已保存的主题，避免浅色闪一下再切深色
+      // 动效默认「完整动效」：提前写入 data-motion，避免首帧被系统「减少动态效果」降级后闪一下
       try {
         var saved = localStorage.getItem('hexarchive.theme')
         if (saved === 'dark') document.documentElement.dataset.theme = 'dark'
       } catch (e) {}
+      try {
+        var motion = localStorage.getItem('hexarchive.motion')
+        if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce'
+        else if (motion !== 'system') document.documentElement.dataset.motion = 'full'
+      } catch (e) {
+        document.documentElement.dataset.motion = 'full'
+      }
     </script>
   </head>
   <body>

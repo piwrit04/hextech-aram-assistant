@@ -8,8 +8,9 @@ import BackButton from '../components/detail/BackButton.vue'
 import BuildSection from '../components/detail/BuildSection.vue'
 import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
 import { useRoute } from '../composables/useRoute'
-import { useRankingData } from '../services/rankingData'
+import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadHeroExtra } from '../services/extrasData'
+import { iconSrc } from '../services/icons'
 import { equipmentRows } from '../utils/build'
 import { fmt2, fmtPct, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import { guideIdsForHero } from '../constants/guides'
@@ -57,6 +58,8 @@ async function load() {
 }
 
 watch(heroId, load, { immediate: true })
+// 数据更新后自动重新读取当前英雄的详情
+watch(dataVersion, () => load())
 
 const cores = computed(() => equipmentRows(extra.value?.cores, 'items', 4))
 const shoes = computed(() => equipmentRows(extra.value?.shoes, null, 4))
@@ -112,7 +115,7 @@ function qualityDesc(level) {
         <!-- 英雄头部 -->
         <section class="hero-head panel-card enter-up" style="--i: 0">
           <div class="hero-id">
-            <img class="hero-avatar" :src="`/assets/champ/${hero.id}.png`" alt="" draggable="false" />
+            <img class="hero-avatar" :src="iconSrc('champ', hero.id)" alt="" draggable="false" />
             <div class="hero-copy">
               <div class="title-row">
                 <TierBadge :tier="hero.tier" />
@@ -156,7 +159,7 @@ function qualityDesc(level) {
             class="guide-chip"
             @click="navigate('guide', { augId: aug.id, hero: hero.id })"
           >
-            <img class="aug-mini" :src="`/assets/aug/${aug.id}.png`" alt="" draggable="false" />
+            <img class="aug-mini" :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
             <span>{{ aug.name }}</span>
             <AppIcon name="chevronRight" :size="13" :stroke="2.1" />
           </button>
@@ -212,7 +215,7 @@ function qualityDesc(level) {
               @click="navigate('augment', { id: pair.id })"
             >
               <span class="p-aug">
-                <img class="aug-icon" :src="`/assets/aug/${pair.id}.png`" alt="" loading="lazy" draggable="false" />
+                <img class="aug-icon" :src="iconSrc('aug', pair.id)" alt="" loading="lazy" draggable="false" />
                 <span class="p-name">{{ pair.name }}</span>
               </span>
               <span class="p-center"><QualityPill :level="pair.level" /></span>
