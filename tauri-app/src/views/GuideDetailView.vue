@@ -1,0 +1,1081 @@
+<script setup>
+import { computed, ref, shallowRef, watch, nextTick } from 'vue'
+import AppIcon from '../components/ui/AppIcon.vue'
+import QualityPill from '../components/ui/QualityPill.vue'
+import PressButton from '../components/ui/PressButton.vue'
+import BackButton from '../components/detail/BackButton.vue'
+import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
+import BuildSection from '../components/detail/BuildSection.vue'
+import { useRoute } from '../composables/useRoute'
+import { useRankingData } from '../services/rankingData'
+import { loadAugmentExtra, loadHeroExtra } from '../services/extrasData'
+import { guideGroupOf } from '../constants/guides'
+import { equipmentRows } from '../utils/build'
+import { fmt2, fmtPct, fmtDelta, fmtDeltaNum, fmtInt, winClass, deltaClass } from '../utils/format'
+
+const { route, navigate } = useRoute()
+const { data, status: rankingStatus } = useRankingData()
+
+const augId = computed(() => Number(route.params.augId))
+const aug = computed(() => (data.value ? data.value.augById.get(augId.value) || null : null))
+const group = computed(() => (aug.value ? guideGroupOf(augId.value) : null))
+
+const rankingLoading = computed(() => rankingStatus.value === 'idle' || rankingStatus.value === 'loading')
+
+// 海克斯排名：按胜率变化（delta）降序，与旧版详情一致
+const rankByDelta = computed(() => {
+  if (!data.value) return 0
+  return (
+    data.value.augments
+      .slice()
+      .sort((a, b) => b.delta - a.delta || a.rank - b.rank)
+      .findIndex((a) => a.id === augId.value) + 1
+  )
+})
+
+/* ---------- 适配英雄（101 适配榜顺序：rank 升序，其次可靠度降序） ---------- */
+const pairsExtra = shallowRef(null)
+const pairsLoading = ref(true)
+const pairsError = ref('')
+const fitQuery = ref('')
+const selectedId = ref(null)
+let wantedHero = Number(route.params.hero) || null
+let pairSeq = 0
+
+async function loadPairs() {
+  const seq = ++pairSeq
+  pairsLoading.value = true
+  pairsError.value = ''
+  pairsExtra.value = null
+  fitQuery.value = ''
+  try {
+    const res = await loadAugmentExtra(augId.value)
+    if (seq !== pairSeq) return
+    pairsExtra.value = res
+  } catch (err) {
+    if (seq !== pairSeq) return
+    pairsError.value = err && err.message ? err.message : '加载失败'
+  } finally {
+    if (seq === pairSeq) pairsLoading.value = false
+  }
+}
+
+const sortedPairs = computed(() => {
+  if (!pairsExtra.value || !data.value) return []
+  return (pairsExtra.value.heroes || [])
+    .map((pair) => ({ ...pair, hero: data.value.heroById.get(pair.id) }))
+    .filter((pair) => pair.hero)
+    .sort((a, b) => Number(a.rank || 9999) - Number(b.rank || 9999) || Number(b.reliable || 0) - Number(a.reliable || 0))
+})
+
+watch(
+  sortedPairs,
+  (list) => {
+    if (!list.length) {
+      selectedId.value = null
+      return
+    }
+    if (selectedId.value && list.some((p) => p.id === selectedId.value)) return
+    const wanted = wantedHero && list.find((p) => p.id === wantedHero)
+    selectedId.value = wanted ? wanted.id : list[0].id
+    wantedHero = null
+  },
+  { immediate: true },
+)
+
+const fitList = computed(() => {
+  const q = fitQuery.value.trim().toLowerCase()
+  if (!q) return sortedPairs.value
+  return sortedPairs.value.filter((p) => (p.hero.name + ' ' + (p.hero.title || '')).toLowerCase().includes(q))
+})
+
+const selectedPair = computed(() => sortedPairs.value.find((p) => p.id === selectedId.value) || null)
+
+function selectHero(id) {
+  if (id === selectedId.value) return
+  selectedId.value = id
+}
+
+/* ---------- 选中英雄的整体加点与出装 ---------- */
+const heroExtra = shallowRef(null)
+const heroExtraLoading = ref(false)
+const heroExtraError = ref('')
+let extraSeq = 0
+
+async function loadExtra(id) {
+  const seq = ++extraSeq
+  heroExtraLoading.value = true
+  heroExtraError.value = ''
+  heroExtra.value = null
+  if (!id) {
+    heroExtraLoading.value = false
+    return
+  }
+  try {
+    const res = await loadHeroExtra(id)
+    if (seq !== extraSeq) return
+    heroExtra.value = res
+  } catch (err) {
+    if (seq !== extraSeq) return
+    heroExtraError.value = err && err.message ? err.message : '加载失败'
+  } finally {
+    if (seq === extraSeq) heroExtraLoading.value = false
+  }
+}
+
+watch(selectedId, (id) => loadExtra(id), { immediate: true })
+
+const cores = computed(() => equipmentRows(heroExtra.value?.cores, 'items', 3))
+const shoes = computed(() => equipmentRows(heroExtra.value?.shoes, null, 3))
+const items = computed(() => equipmentRows(heroExtra.value?.items, null, 3))
+const starting = computed(() => equipmentRows(heroExtra.value?.starting, 'items', 3))
+const spells = computed(() => equipmentRows(heroExtra.value?.spells, 'spells', 3))
+
+// 初始进入与切换攻略时加载适配列表
+watch(
+  augId,
+  () => {
+    loadPairs()
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <main class="page-view scroll-area guide-detail">
+    <div class="detail-wrap">
+      <BackButton label="返回攻略" fallback="guides" />
+
+      <!-- 基础数据加载中 -->
+      <div v-if="rankingLoading" class="detail-loading" aria-busy="true">
+        <div class="skeleton-panel sk-head"></div>
+        <div class="sk-work">
+          <div class="skeleton-panel sk-fit"></div>
+          <div class="skeleton-panel sk-build"></div>
+        </div>
+      </div>
+
+      <div v-else-if="!aug || !group" class="detail-state panel-card">
+        <span class="state-icon"><AppIcon name="info" :size="22" /></span>
+        <strong>没有找到这篇攻略</strong>
+        <p>攻略编号 #{{ augId }}，可能已调整或数据未包含。</p>
+        <PressButton variant="solid" class="state-btn" @click="navigate('guides')">回到攻略列表</PressButton>
+      </div>
+
+      <template v-else>
+        <!-- 攻略头部 -->
+        <section class="guide-head panel-card enter-up" style="--i: 0">
+          <div class="head-top">
+            <div class="head-main">
+              <span class="aug-tile">
+                <img :src="`/assets/aug/${aug.id}.png`" alt="" draggable="false" />
+              </span>
+              <div class="head-copy">
+                <p class="kicker">特殊玩法 · {{ group.title }}</p>
+                <div class="title-row">
+                  <h1>{{ aug.name }}</h1>
+                  <QualityPill :level="aug.level" />
+                </div>
+                <p class="aug-desc">{{ aug.desc }}</p>
+              </div>
+            </div>
+            <PressButton class="data-cta" variant="field" @click="navigate('augment', { id: aug.id })">
+              <AppIcon name="database" :size="14" :stroke="1.9" />
+              海克斯数据
+              <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
+            </PressButton>
+          </div>
+
+          <div class="head-stats">
+            <div class="stat-tile">
+              <span>海克斯排名</span>
+              <b class="tnum">{{ rankByDelta ? `第 ${rankByDelta} 名` : '—' }}</b>
+            </div>
+            <div class="stat-tile">
+              <span>胜率</span>
+              <b class="tnum" :class="winClass(aug.wr)">{{ fmt2(aug.wr) }}<small>%</small></b>
+            </div>
+            <div class="stat-tile">
+              <span>胜率变化</span>
+              <b class="tnum" :class="deltaClass(aug.delta)">{{ fmtDelta(aug.delta) }}</b>
+            </div>
+            <div class="stat-tile">
+              <span>登场率</span>
+              <b class="tnum">{{ fmt2(aug.pick) }}<small>%</small></b>
+            </div>
+            <div class="stat-tile">
+              <span>对局数</span>
+              <b class="tnum">{{ fmtInt(aug.games) }}</b>
+            </div>
+          </div>
+        </section>
+
+        <!-- 工作区：左适配英雄 / 右加点出装 -->
+        <div class="workbench">
+          <section class="fit-panel panel-card" aria-label="适配英雄">
+            <header class="fit-head">
+              <div class="fit-title-row">
+                <h2>适配英雄</h2>
+                <span class="count-chip tnum" aria-live="polite">
+                  {{ sortedPairs.length ? `共 ${fitList.length} 位` : '暂无数据' }}
+                </span>
+              </div>
+              <label class="search-field fit-search">
+                <AppIcon name="search" :size="14" :stroke="2" />
+                <input
+                  v-model="fitQuery"
+                  type="text"
+                  placeholder="搜索适配英雄"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="搜索适配英雄"
+                  @keydown.esc.stop="fitQuery ? (fitQuery = '') : $event.target.blur()"
+                />
+                <button v-if="fitQuery" type="button" class="fit-clear" aria-label="清空搜索" @click="fitQuery = ''">
+                  <AppIcon name="x" :size="12" :stroke="2.2" />
+                </button>
+              </label>
+              <p class="fit-hint">按 101 适配榜排序，数字为搭配胜率与胜率变化（百分点）。</p>
+            </header>
+
+            <div class="fit-list scroll-area">
+              <div v-if="pairsLoading" class="fit-skeleton" aria-hidden="true">
+                <div v-for="n in 8" :key="n" class="sk-fit-row">
+                  <span class="sk-avatar"></span>
+                  <span class="sk-lines"><i></i><i class="short"></i></span>
+                  <span class="sk-num"></span>
+                </div>
+              </div>
+
+              <div v-else-if="pairsError" class="fit-empty">
+                <strong>适配英雄加载失败</strong>
+                <p>{{ pairsError }}</p>
+                <PressButton variant="solid" class="mini-btn" @click="loadPairs">重新加载</PressButton>
+              </div>
+
+              <div v-else-if="!sortedPairs.length" class="fit-empty">
+                <strong>暂无适配数据</strong>
+                <p>这个海克斯暂时没有适配英雄数据。</p>
+              </div>
+
+              <div v-else-if="!fitList.length" class="fit-empty">
+                <strong>没有找到匹配的英雄</strong>
+                <p>换一个关键词试试。</p>
+                <PressButton variant="field" class="mini-btn" @click="fitQuery = ''">清除搜索</PressButton>
+              </div>
+
+              <div v-else role="list">
+                <div v-for="pair in fitList" :key="pair.id" class="fit-row" :class="{ 'is-selected': pair.id === selectedId }" role="listitem">
+                  <button
+                    type="button"
+                    class="fit-select"
+                    :aria-pressed="pair.id === selectedId"
+                    :title="`查看 ${pair.hero.name} 的攻略加点`"
+                    @click="selectHero(pair.id)"
+                  >
+                    <img class="avatar" :src="`/assets/champ/${pair.id}.png`" alt="" loading="lazy" decoding="async" draggable="false" />
+                    <span class="fit-copy">
+                      <strong>{{ pair.hero.name }}</strong>
+                      <small>{{ pair.hero.title }}</small>
+                    </span>
+                    <span class="fit-metrics">
+                      <b class="tnum" :class="winClass(pair.wr)">{{ fmtPct(pair.wr) }}</b>
+                      <small class="tnum" :class="deltaClass(pair.delta)">{{ fmtDeltaNum(pair.delta) }}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="fit-link"
+                    :aria-label="`查看 ${pair.hero.name} 的英雄详情`"
+                    title="查看英雄详情"
+                    @click="navigate('hero', { id: pair.id })"
+                  >
+                    <AppIcon name="chevronRight" :size="14" :stroke="2.1" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="build-col" aria-label="加点与出装">
+            <template v-if="selectedPair">
+              <!-- 选中英雄 -->
+              <div class="hero-head panel-card enter-up" style="--i: 1">
+                <div class="hero-id">
+                  <img class="hero-avatar" :src="`/assets/champ/${selectedPair.id}.png`" alt="" draggable="false" />
+                  <div class="hero-copy">
+                    <strong>{{ selectedPair.hero.name }}</strong>
+                    <small>{{ selectedPair.hero.title }} · {{ selectedPair.hero.roles.join(' / ') }}</small>
+                  </div>
+                  <PressButton class="hero-link" variant="field" @click="navigate('hero', { id: selectedPair.id })">
+                    查看英雄详情
+                    <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
+                  </PressButton>
+                </div>
+                <div class="hero-stats">
+                  <div class="stat-tile small">
+                    <span>搭配胜率</span>
+                    <b class="tnum" :class="winClass(selectedPair.wr)">{{ fmt2(selectedPair.wr) }}<small>%</small></b>
+                  </div>
+                  <div class="stat-tile small">
+                    <span>胜率变化</span>
+                    <b class="tnum" :class="deltaClass(selectedPair.delta)">{{ fmtDelta(selectedPair.delta) }}</b>
+                  </div>
+                  <div class="stat-tile small">
+                    <span>登场率</span>
+                    <b class="tnum">{{ fmt2(selectedPair.pick) }}<small>%</small></b>
+                  </div>
+                  <div class="stat-tile small">
+                    <span>对局数</span>
+                    <b class="tnum">{{ fmtInt(selectedPair.games) }}</b>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 加点与出装读取中 -->
+              <template v-if="heroExtraLoading">
+                <div class="skeleton-panel sk-line-card"></div>
+                <div class="skeleton-panel sk-line-card tall"></div>
+              </template>
+
+              <div v-else-if="heroExtraError" class="detail-state panel-card small">
+                <strong>加点与出装加载失败</strong>
+                <p>{{ heroExtraError }}</p>
+                <PressButton variant="solid" class="state-btn" @click="loadExtra(selectedId)">重新加载</PressButton>
+              </div>
+
+              <template v-else-if="heroExtra">
+                <SkillPlanCard
+                  class="enter-up"
+                  style="--i: 2"
+                  :plans="heroExtra.skills"
+                  :limit="2"
+                  note="101 暂无按海克斯区分的技能加点。以下为 101 该英雄的整体加点。"
+                />
+
+                <div class="build-head enter-up" style="--i: 3">
+                  <h2>出装推荐</h2>
+                  <span class="scope-tag">整体出装 · 未按海克斯区分</span>
+                </div>
+                <p class="build-note enter-up" style="--i: 3">
+                  本页暂无按海克斯区分的出装。以下为 101 该英雄的整体出装；完整列表可查看
+                  <button type="button" class="link-btn" @click="navigate('hero', { id: selectedPair.id })">英雄详情</button>。
+                </p>
+
+                <div class="build-grid">
+                  <BuildSection class="enter-up" style="--i: 4" title="核心三件套" :rows="cores" />
+                  <BuildSection class="enter-up" style="--i: 4" title="鞋子" :rows="shoes" />
+                  <BuildSection class="enter-up" style="--i: 5" title="单件装备" :rows="items" />
+                  <BuildSection class="enter-up" style="--i: 5" title="出门装备" :rows="starting" />
+                  <BuildSection class="wide enter-up" style="--i: 6" title="召唤师技能" kind="spell" :rows="spells" />
+                </div>
+              </template>
+            </template>
+
+            <div v-else-if="!pairsLoading" class="detail-state panel-card">
+              <strong>暂无可用英雄</strong>
+              <p>这个海克斯没有可用的适配英雄数据。</p>
+            </div>
+          </section>
+        </div>
+      </template>
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.detail-wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+/* ---- 头部 ---- */
+.guide-head {
+  padding: 15px 18px 13px;
+  background:
+    radial-gradient(460px 180px at 0% 0%, var(--accent-soft), transparent 78%),
+    var(--bg-surface);
+}
+
+.head-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.aug-tile {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  border-radius: 15px;
+  background: var(--aug-tile-bg);
+  border: 1px solid var(--aug-tile-border);
+  box-shadow: var(--aug-tile-shadow), var(--shadow-card);
+}
+
+.aug-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.head-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.kicker {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--primary-text);
+  letter-spacing: 0.02em;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.title-row h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--text-1);
+}
+
+.aug-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+.data-cta {
+  height: 32px;
+  font-size: 12.5px;
+  flex: none;
+}
+
+.data-cta :deep(.press-face) {
+  padding: 0 11px 0 9px;
+  gap: 5px;
+}
+
+.head-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-pink);
+  min-width: 0;
+}
+
+.stat-tile span {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.stat-tile b {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-tile b small {
+  font-size: 11px;
+  margin-left: 1px;
+  color: var(--text-3);
+  font-weight: 600;
+}
+
+.stat-tile.small {
+  padding: 6px 11px;
+}
+
+.stat-tile.small b {
+  font-size: 15px;
+}
+
+.stat-tile b.is-high {
+  color: var(--win-text);
+}
+.stat-tile b.is-high small {
+  color: inherit;
+  opacity: 0.72;
+}
+.stat-tile b.is-low {
+  color: var(--loss-text);
+}
+.stat-tile b.is-low small {
+  color: inherit;
+  opacity: 0.72;
+}
+.stat-tile b.is-pos {
+  color: var(--win-text);
+}
+.stat-tile b.is-neg {
+  color: var(--loss-text);
+}
+.stat-tile b.is-zero {
+  color: var(--text-3);
+}
+
+/* ---- 工作区 ---- */
+.workbench {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.fit-panel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 24px);
+  padding: 13px 8px 8px 12px;
+  overflow: hidden;
+}
+
+.fit-head {
+  padding-right: 4px;
+  flex: none;
+}
+
+.fit-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fit-title-row h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.count-chip {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-pink);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.fit-search {
+  width: 100%;
+  height: 32px;
+  margin-top: 9px;
+}
+
+.fit-clear {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: var(--text-3);
+  flex: none;
+}
+.fit-clear:hover {
+  background: var(--pink-tint);
+  color: var(--primary-text);
+}
+
+.fit-hint {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-3);
+}
+
+.fit-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  padding-right: 4px;
+}
+
+.fit-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 9px;
+  border-bottom: 1px solid var(--divider);
+  transition: background var(--dur-fast) ease-out;
+}
+
+.fit-row.is-selected {
+  background: var(--row-selected);
+  box-shadow: inset 0 0 0 1px var(--border-pink-strong);
+  border-bottom-color: transparent;
+}
+
+.fit-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 2px 0 6px;
+  text-align: left;
+  border-radius: 9px;
+}
+
+.fit-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.fit-row:hover .fit-select .fit-copy strong {
+  color: var(--primary-text);
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-pink);
+  background: var(--bg-subtle);
+}
+
+.fit-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.fit-copy strong {
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) ease-out;
+}
+
+.fit-row.is-selected .fit-copy strong {
+  color: var(--primary-text);
+}
+
+.fit-copy small {
+  font-size: 10.5px;
+  line-height: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fit-metrics {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: none;
+}
+
+.fit-metrics b {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-1);
+  line-height: 15px;
+}
+
+.fit-metrics b.is-high {
+  color: var(--win-text);
+}
+.fit-metrics b.is-low {
+  color: var(--loss-text);
+}
+
+.fit-metrics small {
+  font-size: 10.5px;
+  line-height: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.fit-metrics small.is-pos {
+  color: var(--win-text);
+}
+.fit-metrics small.is-neg {
+  color: var(--loss-text);
+}
+
+.fit-link {
+  width: 26px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--text-3);
+  opacity: 0.65;
+  transition:
+    background var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out;
+}
+
+.fit-link:hover {
+  background: var(--pink-tint);
+  color: var(--primary-text);
+  opacity: 1;
+}
+
+.fit-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 30px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.fit-empty strong {
+  font-size: 13px;
+  color: var(--text-1);
+}
+.fit-empty p {
+  margin: 0;
+}
+
+.mini-btn {
+  margin-top: 8px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.fit-skeleton {
+  padding: 0 4px 0 6px;
+}
+
+.sk-fit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.sk-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  flex: none;
+}
+
+.sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.sk-lines i {
+  display: block;
+  width: 46%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+}
+.sk-lines i.short {
+  width: 30%;
+  height: 8px;
+}
+
+.sk-num {
+  width: 42px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+}
+
+/* ---- 右侧：选中英雄 + 加点出装 ---- */
+.build-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-head {
+  padding: 12px 14px;
+}
+
+.hero-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hero-avatar {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 2px solid var(--border-pink-strong);
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.hero-copy strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-copy small {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-link {
+  height: 30px;
+  font-size: 12px;
+  flex: none;
+}
+
+.hero-link :deep(.press-face) {
+  padding: 0 9px 0 11px;
+  gap: 3px;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.build-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.build-head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.scope-tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-pink);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.build-note {
+  margin: -4px 2px 0;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--text-3);
+}
+
+.link-btn {
+  color: var(--primary-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.build-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.build-grid .wide {
+  grid-column: 1 / -1;
+}
+
+/* ---- 加载 / 错误 ---- */
+.detail-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-head {
+  height: 166px;
+}
+.sk-work {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 12px;
+}
+.sk-fit {
+  height: 460px;
+}
+.sk-build {
+  height: 460px;
+}
+.sk-line-card {
+  height: 150px;
+}
+.sk-line-card.tall {
+  height: 360px;
+}
+
+.detail-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 50px 16px;
+  text-align: center;
+}
+
+.detail-state.small {
+  padding: 34px 16px;
+}
+
+.state-icon {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  border-radius: 15px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-pink);
+  color: var(--primary-text);
+}
+
+.detail-state strong {
+  font-size: 15px;
+  color: var(--text-1);
+}
+
+.detail-state p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.state-btn {
+  margin-top: 10px;
+  height: 34px;
+  font-size: 13px;
+}
+
+@media (max-width: 1040px) {
+  .workbench {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .head-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .build-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .build-grid .wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .workbench,
+  .sk-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fit-panel {
+    position: static;
+    max-height: 360px;
+  }
+  .head-top {
+    flex-wrap: wrap;
+  }
+  .data-cta {
+    margin-left: 78px;
+  }
+}
+
+@media (max-width: 680px) {
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .head-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-id {
+    flex-wrap: wrap;
+  }
+  .hero-link {
+    margin-left: 52px;
+  }
+}
+</style>

@@ -1,0 +1,493 @@
+/* ============================================================
+   海克斯档案 · 基础样式与共享布局
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+html {
+  background: var(--bg-canvas);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-1);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+input,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  -webkit-user-drag: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--primary-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---- 应用外壳 ---- */
+.app-shell {
+  position: relative;
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 背景：暖粉画布 + 柔和光晕 + 轻微点阵，避免大面积纯色发闷 */
+.app-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 420px at 88% -12%, var(--glow-1), transparent 70%),
+    radial-gradient(560px 420px at 4% 108%, var(--glow-2), transparent 72%),
+    radial-gradient(420px 300px at 52% 0%, var(--glow-3), transparent 75%),
+    var(--bg-canvas);
+}
+
+.app-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(160deg, rgba(0, 0, 0, 0.55), transparent 46%);
+  -webkit-mask-image: linear-gradient(160deg, rgba(0, 0, 0, 0.55), transparent 46%);
+}
+
+[data-theme='dark'] .app-backdrop::after {
+  opacity: 0.35;
+}
+
+/* 装饰性小星光（对应概念图角落里的樱花与星点，不抢内容） */
+.backdrop-spark {
+  position: absolute;
+  color: var(--accent);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: spark-float 7s ease-in-out infinite;
+}
+
+@keyframes spark-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(-4px) scale(1.06);
+    opacity: 0.5;
+  }
+}
+
+/* ---- 滚动条 ---- */
+/* ============================================================
+   页面容器 / 通用卡片 / 标题（排行、详情、攻略、设置共用）
+   ============================================================ */
+.page-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 2px var(--space-page) var(--space-page);
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  flex: none;
+}
+
+.view-titles {
+  min-width: 0;
+}
+
+.view-titles h1 {
+  margin: 0;
+  font-size: var(--fs-headline-lg);
+  line-height: var(--lh-headline-lg);
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text-1);
+}
+
+.view-titles p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.view-head-extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.panel-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+  box-shadow: var(--shadow-card);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-pink);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip b {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+/* 加载中的轻骨架（详情页按需读取 JSON 时显示） */
+.skeleton-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+}
+
+.skeleton-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, var(--bg-subtle) 50%, transparent 80%);
+  background-size: 220% 100%;
+  animation: shimmer-panel 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer-panel {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+/* 轻提示（右下角） */
+.app-toast {
+  position: absolute;
+  right: var(--space-page);
+  bottom: 28px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 460px;
+  padding: 8px 14px 8px 9px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-pink-strong);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.app-toast-icon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--primary-text);
+  flex: none;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    opacity 180ms ease-out,
+    transform 200ms var(--ease-out);
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+}
+
+/* ============================================================
+   动效原语
+   ============================================================ */
+
+/* 悬停倾斜 + 跟随指针的高光（v-tilt 指令写入 --tilt-rx / --tilt-ry / --mx / --my） */
+.tilt-card {
+  --tilt-rx: 0deg;
+  --tilt-ry: 0deg;
+  position: relative;
+  transform: perspective(900px) rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry)) translateZ(0);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+  will-change: transform;
+}
+
+.tilt-card.is-tilting {
+  transition:
+    transform 70ms linear,
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.tilt-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    var(--card-glare),
+    var(--card-glare-tint) 38%,
+    transparent 68%
+  );
+  transition: opacity var(--dur-base) ease-out;
+}
+
+.tilt-card:hover::after,
+.tilt-card.is-tilting::after {
+  opacity: 1;
+}
+
+.tilt-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 逐条上浮入场（--i 为序号，最多错开 10 档） */
+.enter-up {
+  animation: enter-up var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 20ms);
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 页面级转场：前进 / 后退 / 根切换（时长 160–200ms） */
+.page-forward-enter-active,
+.page-back-enter-active,
+.page-fade-enter-active {
+  transition:
+    opacity 170ms ease-out,
+    transform 200ms var(--ease-out);
+}
+.page-forward-leave-active,
+.page-back-leave-active,
+.page-fade-leave-active {
+  transition:
+    opacity 140ms ease-in,
+    transform 140ms ease-in;
+}
+.page-forward-enter-from {
+  opacity: 0;
+  transform: translateX(18px);
+}
+.page-forward-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+.page-back-enter-from {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+.page-back-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* 深浅色切换兜底：不支持 View Transitions 时走 280ms 颜色过渡 */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 280ms ease,
+    color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    fill 280ms ease,
+    stroke 280ms ease !important;
+}
+
+/* 系统开启 View Transitions 时统一时长与缓动 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* 通用输入框（攻略搜索等） */
+.search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+  color: var(--text-3);
+  transition:
+    border-color var(--dur-fast) ease-out,
+    box-shadow var(--dur-fast) ease-out;
+}
+
+.search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--pink-tint-soft);
+  color: var(--primary);
+}
+
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--text-1);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.search-field input::placeholder {
+  color: var(--text-3);
+}
+
+/* 滚动条 */
+.scroll-area {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+.scroll-area::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-area::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.scroll-area::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+/* ---- 页面切换动画 ---- */
+.fade-up-enter-active {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+.fade-up-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* 减少动效：系统开启「减少动态效果」时默认降级；设置里选「完整动效」(data-motion="full") 可强制开启 */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) *,
+  html:not([data-motion='full']) *::before,
+  html:not([data-motion='full']) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* 设置里显式选「减少动效」时，即使系统允许动画也全部关闭 */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

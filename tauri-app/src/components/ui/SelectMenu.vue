@@ -1,0 +1,234 @@
+<script setup>
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import AppIcon from './AppIcon.vue'
+import PressButton from './PressButton.vue'
+
+const props = defineProps({
+  modelValue: { type: String, required: true },
+  options: { type: Array, required: true },
+  icon: { type: String, default: 'filter' },
+  ariaLabel: { type: String, default: '筛选' },
+  disabled: { type: Boolean, default: false },
+})
+const emit = defineEmits(['update:modelValue'])
+
+const root = ref(null)
+const trigger = ref(null)
+const open = ref(false)
+const activeIndex = ref(0)
+
+const current = computed(() => props.options.find((o) => o.value === props.modelValue) || props.options[0])
+const hasValue = computed(() => props.modelValue !== 'all')
+
+function toggle() {
+  if (props.disabled) return
+  open.value ? close(false) : show()
+}
+
+function show() {
+  activeIndex.value = Math.max(0, props.options.findIndex((o) => o.value === props.modelValue))
+  open.value = true
+  document.addEventListener('pointerdown', onOutside, true)
+}
+
+function close(refocus = true) {
+  if (!open.value) return
+  open.value = false
+  document.removeEventListener('pointerdown', onOutside, true)
+  if (refocus && trigger.value) trigger.value.focus()
+}
+
+function choose(option) {
+  emit('update:modelValue', option.value)
+  close()
+}
+
+function onOutside(event) {
+  if (root.value && !root.value.contains(event.target)) close(false)
+}
+
+function onTriggerKeydown(event) {
+  if (props.disabled) return
+  const count = props.options.length
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (!open.value) {
+      show()
+      return
+    }
+    activeIndex.value = (activeIndex.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    if (open.value) choose(props.options[activeIndex.value])
+    else show()
+  } else if (event.key === 'Escape') {
+    if (open.value) {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
+  }
+}
+
+function onBlur() {
+  close(false)
+}
+
+onMounted(() => window.addEventListener('blur', onBlur))
+onBeforeUnmount(() => {
+  window.removeEventListener('blur', onBlur)
+  document.removeEventListener('pointerdown', onOutside, true)
+})
+</script>
+
+<template>
+  <div ref="root" class="select" :class="{ 'is-open': open, 'has-value': hasValue, 'is-disabled': disabled }">
+    <PressButton
+      ref="trigger"
+      class="select-trigger"
+      variant="field"
+      :emphasis="hasValue || open"
+      :disabled="disabled"
+      role="combobox"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      :aria-label="ariaLabel"
+      @click="toggle"
+      @keydown="onTriggerKeydown"
+    >
+      <AppIcon :name="icon" :size="15" :stroke="1.9" class="trigger-icon" />
+      <span class="trigger-value">{{ current?.label }}</span>
+      <AppIcon name="chevronDown" :size="14" :stroke="2" class="trigger-arrow" />
+    </PressButton>
+
+    <Transition name="pop">
+      <div v-if="open" class="select-menu" role="listbox" :aria-label="ariaLabel">
+        <button
+          v-for="(opt, i) in options"
+          :key="opt.value"
+          type="button"
+          class="select-option"
+          :class="{ 'is-selected': opt.value === modelValue, 'is-active': i === activeIndex }"
+          role="option"
+          :aria-selected="opt.value === modelValue"
+          @mouseenter="activeIndex = i"
+          @click="choose(opt)"
+        >
+          <span class="option-check"><AppIcon v-if="opt.value === modelValue" name="check" :size="14" :stroke="2.4" /></span>
+          <span>{{ opt.label }}</span>
+        </button>
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.select {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.select-trigger {
+  height: 34px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.select-trigger :deep(.press-face) {
+  padding: 0 9px 0 10px;
+  gap: 6px;
+}
+
+.select.has-value .select-trigger :deep(.press-face) {
+  font-weight: 600;
+}
+
+.select.is-open .select-trigger :deep(.press-face) {
+  border-color: var(--accent);
+}
+
+.trigger-icon {
+  color: inherit;
+  opacity: 0.72;
+}
+
+.trigger-arrow {
+  color: inherit;
+  opacity: 0.7;
+  transition: transform var(--dur-fast) ease-out;
+}
+.select.is-open .trigger-arrow {
+  transform: rotate(180deg);
+}
+
+.select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  min-width: 100%;
+  width: max-content;
+  max-height: 304px;
+  overflow: auto;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-pink);
+  box-shadow: var(--shadow-pop);
+  transform-origin: top left;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 7px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.select-option.is-active {
+  background: var(--primary-wash);
+  color: var(--text-1);
+}
+
+.select-option:active {
+  transform: translateY(1px);
+}
+
+.select-option.is-selected {
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.option-check {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  flex: none;
+}
+
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity 130ms ease-out,
+    transform 150ms var(--ease-out);
+}
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.97);
+}
+</style>

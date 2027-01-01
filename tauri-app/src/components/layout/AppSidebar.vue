@@ -1,0 +1,403 @@
+<script setup>
+import { computed, ref, watch, nextTick } from 'vue'
+import AppIcon from '../ui/AppIcon.vue'
+import { useRankingData } from '../../services/rankingData'
+import { useRoute } from '../../composables/useRoute'
+import { useSlidingPill } from '../../composables/useSlidingPill'
+
+// 导航配置：ready 为 false 的入口置灰并标注「即将推出」
+const NAV_ITEMS = [
+  { id: 'profile', label: '资料', icon: 'user', ready: false },
+  { id: 'live', label: '对局中', icon: 'activity', ready: false },
+  { id: 'ranking', label: '强度排行', icon: 'trophy', ready: true },
+  { id: 'guides', label: '攻略', icon: 'book', ready: true },
+  { id: 'settings', label: '设置', icon: 'settings', ready: true },
+]
+
+const { data } = useRankingData()
+const { route, goRoot } = useRoute()
+
+// 详情页（英雄 / 海克斯）高亮「强度排行」，攻略详情高亮「攻略」
+const activeId = computed(() => {
+  switch (route.name) {
+    case 'ranking':
+    case 'hero':
+    case 'augment':
+      return 'ranking'
+    case 'guides':
+    case 'guide':
+      return 'guides'
+    case 'settings':
+      return 'settings'
+    default:
+      return ''
+  }
+})
+
+const navEl = ref(null)
+const { pillStyle, ready, measure } = useSlidingPill(navEl, '.nav-item.is-active', {
+  enabled: () => !!activeId.value,
+})
+
+watch(activeId, () => nextTick(measure))
+
+function go(item) {
+  if (!item.ready) return
+  goRoot(item.id)
+}
+</script>
+
+<template>
+  <aside class="sidebar">
+    <div class="brand" data-tauri-drag-region>
+      <span class="brand-mark" aria-hidden="true">
+        <AppIcon name="sparkles" :size="18" :stroke="2" />
+      </span>
+      <span class="brand-text" data-tauri-drag-region>
+        <strong data-tauri-drag-region>海克斯档案</strong>
+        <small data-tauri-drag-region>大乱斗数据助手</small>
+      </span>
+    </div>
+
+    <div class="nav-label">导航</div>
+    <nav ref="navEl" class="nav" aria-label="主导航">
+      <span class="nav-pill" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
+      <button
+        v-for="item in NAV_ITEMS"
+        :key="item.id"
+        type="button"
+        class="nav-item"
+        :class="{ 'is-active': item.ready && item.id === activeId, 'is-soon': !item.ready }"
+        :aria-current="item.ready && item.id === activeId ? 'page' : undefined"
+        :disabled="!item.ready"
+        :title="item.ready ? item.label : item.label + ' · 即将推出'"
+        @click="go(item)"
+      >
+        <AppIcon :name="item.icon" :size="18" :stroke="item.ready ? 1.9 : 1.7" class="nav-icon" />
+        <span class="nav-text">{{ item.label }}</span>
+        <span v-if="!item.ready" class="nav-tag">即将推出</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="version-card">
+        <template v-if="data">
+          <div class="version-row">
+            <AppIcon name="clock" :size="13" :stroke="1.9" />
+            <span>数据更新于 <b class="tnum">{{ data.meta.date }}</b></span>
+          </div>
+          <div class="version-sub">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>{{ data.meta.region }} · 版本 <b class="tnum">{{ data.meta.patch }}</b></span>
+          </div>
+        </template>
+        <div v-else class="version-skeleton" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.sidebar {
+  position: relative;
+  z-index: 3;
+  width: var(--sidebar-w);
+  flex: none;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 14px;
+  background: var(--bg-window-glass);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  border-right: 1px solid var(--border-pink);
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.brand {
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  flex: none;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  box-shadow:
+    var(--shadow-brand),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1;
+}
+
+.brand-text strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.brand-text small {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.nav-label {
+  padding: 12px 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+  flex: none;
+}
+
+.nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+
+/* 流体胶囊选中底：位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
+.nav-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--radius-control);
+  background: linear-gradient(90deg, var(--pink-tint) 0%, var(--pink-tint-soft) 100%);
+  box-shadow: inset 0 0 0 1px var(--border-pink);
+  pointer-events: none;
+  will-change: transform, width, height;
+}
+
+.nav-pill.is-ready {
+  transition:
+    transform 280ms var(--ease-spring),
+    width 280ms var(--ease-spring),
+    height 280ms var(--ease-spring),
+    opacity 160ms ease;
+}
+
+.nav-pill::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-control);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out;
+}
+
+.nav-item:not(:disabled):not(.is-active):hover {
+  background: var(--primary-wash);
+  color: var(--text-1);
+}
+
+.nav-item:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.nav-item.is-active {
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.nav-icon {
+  flex: none;
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.nav-item.is-active .nav-icon {
+  transform: scale(1.06);
+}
+
+.nav-text {
+  flex: none;
+}
+
+.nav-tag {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-neutral);
+  background: var(--bg-subtle);
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.nav-item.is-soon {
+  color: var(--text-3);
+  cursor: default;
+}
+.nav-item.is-soon .nav-icon {
+  opacity: 0.72;
+}
+
+/* ---- 底部版本小卡（只保留更新日期与版本，不再重复顶部统计） ---- */
+.sidebar-foot {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.version-card {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, var(--bg-subtle) 0%, var(--bg-surface) 100%);
+  border: 1px solid var(--border-pink);
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-3);
+}
+
+.version-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.version-row b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.version-row .app-icon {
+  color: var(--primary);
+  opacity: 0.8;
+  flex: none;
+}
+
+.version-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding-left: 1px;
+  white-space: nowrap;
+}
+
+.version-sub b {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--win);
+  box-shadow: 0 0 0 3px var(--win-soft);
+  flex: none;
+}
+
+.version-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.version-skeleton span {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.version-skeleton span:last-child {
+  width: 62%;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---- 窄窗口：收成图标栏（参考概念图的 Slim Rail） ---- */
+@media (max-width: 1120px) {
+  .sidebar {
+    width: 76px;
+    padding: 0 8px 12px;
+    align-items: stretch;
+  }
+  .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .brand-text,
+  .nav-label,
+  .nav-tag,
+  .sidebar-foot {
+    display: none;
+  }
+  .nav {
+    margin-top: 8px;
+    gap: 6px;
+  }
+  .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 56px;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .nav-pill::before {
+    left: -8px;
+    top: 12px;
+    bottom: 12px;
+  }
+  .nav-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+</style>

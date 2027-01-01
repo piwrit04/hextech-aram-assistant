@@ -1,0 +1,100 @@
+<script setup>
+import { computed, onMounted, onBeforeUnmount } from 'vue'
+import AppBackdrop from './components/layout/AppBackdrop.vue'
+import AppSidebar from './components/layout/AppSidebar.vue'
+import AppTopbar from './components/layout/AppTopbar.vue'
+import RankingView from './views/RankingView.vue'
+import HeroDetailView from './views/HeroDetailView.vue'
+import AugmentDetailView from './views/AugmentDetailView.vue'
+import GuidesView from './views/GuidesView.vue'
+import GuideDetailView from './views/GuideDetailView.vue'
+import SettingsView from './views/SettingsView.vue'
+import { useTheme } from './composables/useTheme'
+import { useRankingData } from './services/rankingData'
+import { useRoute } from './composables/useRoute'
+import { notifyAppReady } from './platform/runtime'
+
+// 初始化主题（浅色默认，读取本地保存的深浅色与强调色偏好）
+useTheme()
+// 触发排行榜数据异步加载（不阻塞首屏壳层）
+useRankingData()
+
+const { route, back } = useRoute()
+
+const VIEWS = {
+  ranking: RankingView,
+  hero: HeroDetailView,
+  augment: AugmentDetailView,
+  guides: GuidesView,
+  guide: GuideDetailView,
+  settings: SettingsView,
+}
+
+const DETAIL_ROUTES = new Set(['hero', 'augment', 'guide'])
+
+const view = computed(() => VIEWS[route.name] || RankingView)
+const viewKey = computed(() => {
+  switch (route.name) {
+    case 'hero':
+      return `hero-${route.params.id}`
+    case 'augment':
+      return `augment-${route.params.id}`
+    case 'guide':
+      return `guide-${route.params.augId}`
+    default:
+      return route.name
+  }
+})
+
+// Esc 返回上一页：输入框 / 下拉内部会自行处理并阻止冒泡
+function onKeydown(event) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  if (!DETAIL_ROUTES.has(route.name)) return
+  const target = event.target
+  if (target && target.closest && target.closest('input, textarea, [role="combobox"], [role="listbox"]')) return
+  back(route.name === 'guide' ? 'guides' : 'ranking')
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  // 等首帧绘制完成后再上报就绪，仅用于观察启动耗时
+  requestAnimationFrame(() => {
+    setTimeout(() => notifyAppReady(), 0)
+  })
+})
+
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+</script>
+
+<template>
+  <div class="app-shell">
+    <AppBackdrop />
+    <AppSidebar />
+    <div class="app-main">
+      <AppTopbar />
+      <div class="view-host">
+        <Transition :name="'page-' + route.direction" mode="out-in">
+          <component :is="view" :key="viewKey" />
+        </Transition>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.app-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+</style>

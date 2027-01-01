@@ -1,0 +1,28 @@
+[package]
+name = "hextech-archive"
+version = "0.2.0"
+description = "海克斯档案 · 英雄联盟海克斯大乱斗助手"
+authors = ["Hextech Archive"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+# 采用 lib + main 结构：后续接入 Android 时可直接复用该 lib 作为 mobile entry
+name = "hextech_archive_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

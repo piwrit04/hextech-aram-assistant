@@ -1,0 +1,541 @@
+// 验收自检（第二阶段）：通过 CDP 在真实 WebView2 里走一遍排行页、详情页、攻略、设置与动效交互。
+// 需要应用带 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*" 启动（仅验证用，不影响正式包）。
+// 用法：node scripts/verify-ui.mjs   （可选环境变量 CDP_PORT=9222）
+// 说明：脚本会先把主题/强调色/动效重置为默认（浅色 + 樱粉 + 跟随系统）再开始，结束时也恢复默认。
+import fs from 'node:fs'
+import path from 'node:path'
+
+const port = process.env.CDP_PORT || '9222'
+const shotDir = path.resolve(process.cwd(), '.cache/verify')
+fs.mkdirSync(shotDir, { recursive: true })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
+const target = targets.find((t) => t.type === 'page')
+if (!target) throw new Error('no page target（请确认应用带远程调试端口启动）')
+const ws = new WebSocket(target.webSocketDebuggerUrl)
+await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = rej)))
+let seq = 0
+const pending = new Map()
+const consoleIssues = []
+ws.onmessage = (ev) => {
+  const msg = JSON.parse(ev.data)
+  if (msg.id && pending.has(msg.id)) {
+    const p = pending.get(msg.id)
+    pending.delete(msg.id)
+    msg.error ? p.reject(new Error(JSON.stringify(msg.error))) : p.resolve(msg.result)
+  } else if (msg.method === 'Runtime.exceptionThrown') {
+    consoleIssues.push('exception: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text))
+  } else if (msg.method === 'Runtime.consoleAPICalled' && (msg.params.type === 'error' || msg.params.type === 'warning')) {
+    const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300)
+    if (!text.includes('[vite]') && !text.includes('DevTools')) consoleIssues.push(msg.params.type + ': ' + text)
+  }
+}
+const send = (method, params = {}) =>
+  new Promise((resolve, reject) => {
+    const id = ++seq
+    pending.set(id, { resolve, reject })
+    ws.send(JSON.stringify({ id, method, params }))
+  })
+const evaluate = async (expression) => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text)
+  return r.result.value
+}
+async function shot(name) {
+  const s = await send('Page.captureScreenshot', { format: 'png' })
+  fs.writeFileSync(path.join(shotDir, name), Buffer.from(s.data, 'base64'))
+}
+async function waitFor(expr, timeout = 7000) {
+  const start = Date.now()
+  while (Date.now() - start < timeout) {
+    try {
+      if (await evaluate(`Boolean(${expr})`)) return true
+    } catch {
+      /* 切换瞬间重试 */
+    }
+    await sleep(60)
+  }
+  return false
+}
+
+await send('Runtime.enable')
+await send('Page.enable')
+
+const results = []
+const check = (name, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected)
+  results.push({ name, ok, actual, expected })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} :: ${JSON.stringify(actual)}${ok ? '' : ' != ' + JSON.stringify(expected)}`)
+}
+const checkTrue = (name, ok, info = '') => {
+  results.push({ name, ok: Boolean(ok), actual: info })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? ' :: ' + info : ''}`)
+}
+const section = (title) => console.log(`\n—— ${title} ——`)
+
+// 页面内小工具：按文本找按钮并点击（返回是否点到）
+const clickText = (scope, selector, text) =>
+  evaluate(`(() => {
+    const root = document.querySelector(${JSON.stringify(scope)}) || document
+    const label = ${JSON.stringify(text)}
+    const all = [...root.querySelectorAll(${JSON.stringify(selector)})]
+    const el = all.find((b) => b.innerText.trim() === label) || all.find((b) => b.innerText.trim().includes(label))
+    if (!el) return false
+    el.click()
+    return true
+  })()`)
+const setInput = (selector, value) =>
+  evaluate(`(() => {
+    const input = document.querySelector(${JSON.stringify(selector)})
+    if (!input) return false
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    setter.call(input, ${JSON.stringify(value)})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+const pressEsc = () =>
+  evaluate(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true)`)
+const navTo = async (label) => {
+  await evaluate(`(() => { const nav = [...document.querySelectorAll('.nav-item')].find((n) => n.innerText.includes(${JSON.stringify(label)})); nav && nav.click(); return true })()`)
+}
+
+// 0) 重置到默认状态
+await evaluate(`(() => {
+  localStorage.setItem('hexarchive.theme', 'light')
+  localStorage.setItem('hexarchive.accent', 'pink')
+  localStorage.removeItem('hexarchive.motion')
+  return true
+})()`)
+await send('Page.reload', { ignoreCache: true })
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length === 173 && document.querySelector('.tab-pill') && document.querySelector('.nav-pill')`, 12000)
+await sleep(700)
+
+/* ============ 1. 排行页（小修项核对） ============ */
+section('1. 排行页基础 + 五项小修')
+check('英雄排行行数 = 173', await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), 173)
+const heroFirst = await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.wr').innerText, r.querySelector('.num').innerText, r.querySelector('.best-name')?.innerText] })()`)
+check('默认按胜率降序，首行亚索 58.89% / 1.16% / 弹跳蜜蜂', heroFirst, ['亚索', '58.89%', '1.16%', '弹跳蜜蜂'])
+
+const visRows = await evaluate(`(() => { const vh = window.innerHeight; return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= vh }).length })()`)
+checkTrue('一屏完整可见行数 ≥ 12', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
+
+const versionCard = await evaluate(`document.querySelector('.version-card')?.innerText.replace(/\\s+/g, ' ').trim()`)
+check('侧边栏底部版本小卡', versionCard, '数据更新于 2026-12-23 国服 · 版本 16.24')
+check('统计数字为滚动数字组件（173 / 240）', await evaluate(`[...document.querySelectorAll('.stat-chip .rolling-num')].map((e) => e.getAttribute('aria-label'))`), ['173', '240'])
+
+const wrInfo = await evaluate(`(() => {
+  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
+  const buckets = { high: { n: 0 }, mid: { n: 0 }, low: { n: 0 } }
+  let mismatch = 0
+  for (const r of rows) {
+    const el = r.querySelector('.wr')
+    const v = parseFloat(el.innerText)
+    const c = el.className
+    const k = v >= 52 ? 'high' : v < 48 ? 'low' : 'mid'
+    buckets[k].n++
+    buckets[k].color = getComputedStyle(el).color
+    const hasHigh = /(^|\\s)is-high(\\s|$)/.test(c)
+    const hasLow = /(^|\\s)is-low(\\s|$)/.test(c)
+    const ok = k === 'high' ? hasHigh && !hasLow : k === 'low' ? hasLow && !hasHigh : !hasHigh && !hasLow
+    if (!ok) mismatch++
+  }
+  return { high: buckets.high.n, mid: buckets.mid.n, low: buckets.low.n, colors: [buckets.high.color, buckets.mid.color, buckets.low.color], mismatch }
+})()`)
+check('胜率分档数量（≥52 / 48~52 / <48）= 32 / 84 / 57', [wrInfo.high, wrInfo.mid, wrInfo.low], [32, 84, 57])
+check('胜率着色与阈值规则不符的行数', wrInfo.mismatch, 0)
+checkTrue('三档胜率颜色互不相同', new Set(wrInfo.colors).size === 3, wrInfo.colors.join(' | '))
+
+const pillHero = await evaluate(`(() => {
+  const p = document.querySelector('.tab-pill').getBoundingClientRect()
+  const a = document.querySelector('.tab.is-active').getBoundingClientRect()
+  const np = document.querySelector('.nav-pill').getBoundingClientRect()
+  const na = document.querySelector('.nav-item.is-active').getBoundingClientRect()
+  return { tab: [Math.abs(p.left - a.left), Math.abs(p.top - a.top), Math.abs(p.width - a.width)], nav: [Math.abs(np.left - na.left), Math.abs(np.top - na.top), Math.abs(np.width - na.width)], navActive: document.querySelector('.nav-item.is-active').innerText.trim() }
+})()`)
+checkTrue('标签胶囊贴合当前激活标签（±1px）', pillHero.tab.every((d) => d <= 1), JSON.stringify(pillHero.tab))
+checkTrue('侧边栏胶囊贴合当前激活导航（±1px）', pillHero.nav.every((d) => d <= 1) && pillHero.navActive === '强度排行', JSON.stringify(pillHero.nav))
+
+/* ============ 2. 搜索 / 筛选 / 排序（排行页原有交互回归） ============ */
+section('2. 搜索 / 筛选 / 排序回归')
+await setInput('.search-input', '亚索')
+await sleep(250)
+check('搜索「亚索」', await evaluate(`[...document.querySelectorAll('.ranking-view .rank-row .name')].map((e) => e.innerText)`), ['亚索'])
+check('搜索后计数显示', await evaluate(`document.querySelector('.count-chip').innerText.replace(/\\s+/g, ' ').trim()`), '1 / 173 位')
+await setInput('.search-input', '不存在的英雄xyz')
+await sleep(250)
+check('空状态文案', await evaluate(`document.querySelector('.state-box strong')?.innerText`), '没有找到匹配的英雄')
+await clickText('.ranking-view', '.state-btn', '清除筛选')
+await sleep(250)
+check('清除筛选后恢复 173', await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), 173)
+
+await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
+await sleep(180)
+check('定位选项', await evaluate(`[...document.querySelectorAll('.select-option')].map((e) => e.innerText.trim())`), ['全部定位', '战士', '法师', '刺客', '射手', '坦克', '辅助'])
+await evaluate(`(document.querySelectorAll('.select-option')[1].click(), true)`)
+await sleep(250)
+check('筛选「战士」数量 = 61（与旧版一致）', await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), 61)
+check('筛选后全部为战士', await evaluate(`[...document.querySelectorAll('.ranking-view .rank-row')].every((r) => r.innerText.includes('战士'))`), true)
+await clickText('.ranking-view', '.seg-btn', '登场率')
+await sleep(250)
+check('按登场率（战士）首位', await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.num').innerText] })()`), ['亚索', '1.16%'])
+await clickText('.ranking-view', '.th-sort', '胜率')
+await sleep(250)
+check('点表头「胜率」切回降序首位', await evaluate(`document.querySelector('.rank-row .name').innerText`), '亚索')
+await clickText('.ranking-view', '.th-sort', '胜率')
+await sleep(250)
+check('再点表头变升序，最低胜率战士', await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.wr').innerText] })()`), ['奎桑提', '44.90%'])
+await clickText('.ranking-view', '.th-sort', '胜率')
+await sleep(200)
+await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
+await sleep(180)
+await evaluate(`(document.querySelectorAll('.select-option')[0].click(), true)`)
+await sleep(250)
+
+/* ============ 3. 海克斯排行 ============ */
+section('3. 海克斯排行 + 图标底衬')
+await evaluate(`(document.querySelectorAll('.tab')[1].click(), true)`)
+await sleep(600)
+check('海克斯排行行数 = 240', await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), 240)
+check('默认按胜率变化降序，首行亮出你的剑', await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.quality-pill').innerText.trim(), r.querySelector('.wr').innerText, r.querySelector('.delta').innerText.trim(), r.querySelector('.num').innerText] })()`), ['亮出你的剑', '棱彩', '57.88%', '+8.36%', '1.47%'])
+const augTile = await evaluate(`(() => { const el = document.querySelector('.rank-row .aug-icon'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, border: cs.borderTopColor, radius: cs.borderRadius, fit: cs.objectFit } })()`)
+checkTrue('海克斯图标有深色渐变底衬 + 描边（浅色下不发白）', augTile.bg.includes('gradient') && augTile.border !== 'rgba(0, 0, 0, 0)' && augTile.border !== 'rgb(0, 0, 0)', JSON.stringify({ bg: augTile.bg.slice(0, 48), border: augTile.border }))
+check('海克斯图标 object-fit 保持比例', augTile.fit, 'contain')
+const pillAug = await evaluate(`(() => { const p = document.querySelector('.tab-pill').getBoundingClientRect(); const a = document.querySelector('.tab.is-active').getBoundingClientRect(); return [Math.abs(p.left - a.left), Math.abs(p.width - a.width)] })()`)
+checkTrue('切到海克斯排行后标签胶囊滑到新标签（±1px）', pillAug.every((d) => d <= 1), JSON.stringify(pillAug))
+
+const deltaInfo = await evaluate(`(() => {
+  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
+  let pos = 0, neg = 0, wrong = 0
+  const colors = {}
+  for (const r of rows) {
+    const el = r.querySelector('.delta')
+    const v = parseFloat(el.innerText)
+    const c = el.className
+    const isPos = /(^|\\s)is-pos(\\s|$)/.test(c)
+    const isNeg = /(^|\\s)is-neg(\\s|$)/.test(c)
+    if (v > 0) { pos++; colors.pos = getComputedStyle(el).color; if (!isPos) wrong++ }
+    else if (v < 0) { neg++; colors.neg = getComputedStyle(el).color; if (!isNeg) wrong++ }
+  }
+  return { pos, neg, wrong, colors }
+})()`)
+checkTrue('胜率变化正负着色：正为绿/负为红且与符号一致', deltaInfo.wrong === 0 && deltaInfo.pos > 0 && deltaInfo.neg > 0 && deltaInfo.colors.pos !== deltaInfo.colors.neg, JSON.stringify(deltaInfo))
+
+await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
+await sleep(180)
+check('品质选项', await evaluate(`[...document.querySelectorAll('.select-option')].map((e) => e.innerText.trim())`), ['全部品质', '棱彩', '黄金', '白银', '特殊'])
+await evaluate(`(document.querySelectorAll('.select-option')[2].click(), true)`)
+await sleep(250)
+check('筛选「黄金」数量 = 92', await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), 92)
+check('筛选后品质全部为黄金', await evaluate(`[...document.querySelectorAll('.ranking-view .rank-row .quality-pill')].every((e) => e.innerText.trim() === '黄金')`), true)
+await setInput('.search-input', '暴击')
+await sleep(250)
+checkTrue('黄金 + 搜索「暴击」有匹配结果', (await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`)) > 0)
+await evaluate(`(document.querySelector('.search-clear')?.click(), true)`)
+await sleep(200)
+await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
+await sleep(180)
+await evaluate(`(document.querySelectorAll('.select-option')[0].click(), true)`)
+await sleep(250)
+await clickText('.ranking-view', '.seg-btn', '胜率')
+await sleep(250)
+check('海克斯按胜率降序首位', await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.wr').innerText] })()`), ['风语者的祝福', '58.24%'])
+await clickText('.ranking-view', '.seg-btn', '登场率')
+await sleep(250)
+check('海克斯按登场率首位', await evaluate(`(() => { const r = document.querySelector('.rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.num').innerText] })()`), ['质变：棱彩阶', '7.81%'])
+await clickText('.ranking-view', '.seg-btn', '胜率变化')
+await sleep(250)
+await shot('01-augments-light.png')
+
+/* ============ 4. 动效：完整动效 / 跟随系统降级 / 减少动效 ============ */
+section('4. 动效（按压 / 倾斜高光 / 数字滚动 / 动效偏好）')
+await navTo('设置')
+await waitFor(`document.querySelector('.settings-view')`, 5000)
+await sleep(500)
+check('设置页：主题 2 项 / 强调色 3 项 / 动效 3 项', await evaluate(`[document.querySelectorAll('.theme-option').length, document.querySelectorAll('.accent-option').length, document.querySelectorAll('.motion-btn').length]`), [2, 3, 3])
+const settingsText = await evaluate(`document.querySelector('.settings-view').innerText.replace(/\\s+/g, ' ')`)
+checkTrue('设置页包含版本 / 统计日期 / 来源 / 应用版本', ['16.24', '2026-12-23', '国服 · 101 数据站', 'v0.2.0'].every((t) => settingsText.includes(t)), settingsText.slice(0, 100))
+check('更多设置占位 4 项', await evaluate(`document.querySelectorAll('.soon-row').length`), 4)
+
+await clickText('.settings-view', '.motion-btn', '完整动效')
+await sleep(250)
+check('选「完整动效」：data-motion=full 且写入 localStorage', await evaluate(`[document.documentElement.dataset.motion, localStorage.getItem('hexarchive.motion')]`), ['full', 'full'])
+await navTo('强度排行')
+await waitFor(`document.querySelector('.ranking-view .rank-row')`, 5000)
+await sleep(650)
+const fullDurs = await evaluate(`getComputedStyle(document.querySelector('.ranking-view .rank-row')).transitionDuration.split(',').map((s) => parseFloat(s))`)
+checkTrue('完整动效下排行行动画时长 > 0（0.15~0.35s 区间内的过渡）', fullDurs.some((d) => d >= 0.05 && d <= 0.4), JSON.stringify(fullDurs))
+
+// 立体按压：真实鼠标悬停下沉 1px、按住下沉 2px
+const pressBtn = await evaluate(`(() => {
+  const b = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率')
+  if (!b) return null
+  const f = b.querySelector('.press-face')
+  if (!f) return null
+  const cs = getComputedStyle(f)
+  const r = b.getBoundingClientRect()
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, cls: b.className, shadow: cs.boxShadow, layers: (cs.boxShadow.match(/px/g) || []).length }
+})()`)
+checkTrue('立体按压按钮存在（PressButton 多层阴影）', !!pressBtn && pressBtn.cls.includes('press-btn') && pressBtn.layers >= 4 && pressBtn.shadow !== 'none', pressBtn ? pressBtn.cls + ' | ' + pressBtn.shadow.slice(0, 80) : 'not found')
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pressBtn.x, y: pressBtn.y, button: 'none' })
+await sleep(320)
+const hoverState = await evaluate(`(() => { const f = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率').querySelector('.press-face'); const cs = getComputedStyle(f); return [cs.transform, cs.transitionDuration] })()`)
+check('悬停时按钮面下沉 1px（过渡 140ms）', hoverState, ['matrix(1, 0, 0, 1, 0, 1)', '0.14s, 0.14s, 0.14s, 0.14s, 0.14s'])
+await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+await sleep(280)
+const pressTransform = await evaluate(`(() => { const f = [...document.querySelectorAll('.press-btn')].find((x) => x.innerText.trim() === '登场率').querySelector('.press-face'); return getComputedStyle(f).transform })()`)
+check('按住时按钮面下沉 2px', pressTransform, 'matrix(1, 0, 0, 1, 0, 2)')
+await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+await sleep(350)
+check('按压释放后点击生效：排序切到「登场率」', await evaluate(`[...document.querySelectorAll('.seg-btn')].find((b) => b.classList.contains('is-active'))?.innerText.trim()`), '登场率')
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 600, button: 'none' })
+await sleep(200)
+await clickText('.ranking-view', '.seg-btn', '胜率变化')
+await sleep(350)
+check('切回「胜率变化」', await evaluate(`[...document.querySelectorAll('.seg-btn')].find((b) => b.classList.contains('is-active'))?.innerText.trim()`), '胜率变化')
+
+// 行 / 统计卡悬停倾斜 + 高光
+const tilt = await evaluate(`(async () => {
+  const row = document.querySelectorAll('.ranking-view .rank-row')[3]
+  const r = row.getBoundingClientRect()
+  row.dispatchEvent(new PointerEvent('pointerenter', { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.3 }))
+  row.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.3 }))
+  await new Promise((res) => setTimeout(res, 180))
+  const out = { rx: row.style.getPropertyValue('--tilt-rx'), ry: row.style.getPropertyValue('--tilt-ry'), mx: row.style.getPropertyValue('--mx'), my: row.style.getPropertyValue('--my'), cls: row.classList.contains('is-tilting'), rowDur: getComputedStyle(row).transitionDuration }
+  row.dispatchEvent(new PointerEvent('pointerleave'))
+  const row2 = document.querySelectorAll('.ranking-view .rank-row')[4]
+  const r2 = row2.getBoundingClientRect()
+  row2.dispatchEvent(new PointerEvent('pointerenter', { clientX: r2.left + r2.width * 0.25, clientY: r2.top + r2.height * 0.7 }))
+  row2.dispatchEvent(new PointerEvent('pointermove', { clientX: r2.left + r2.width * 0.25, clientY: r2.top + r2.height * 0.7 }))
+  await new Promise((res) => setTimeout(res, 180))
+  out.row2rx = row2.style.getPropertyValue('--tilt-rx')
+  out.row2ry = row2.style.getPropertyValue('--tilt-ry')
+  row2.dispatchEvent(new PointerEvent('pointerleave'))
+  const chip = document.querySelector('.stat-chip')
+  const c = chip.getBoundingClientRect()
+  chip.dispatchEvent(new PointerEvent('pointerenter', { clientX: c.left + c.width * 0.2, clientY: c.top + c.height * 0.7 }))
+  chip.dispatchEvent(new PointerEvent('pointermove', { clientX: c.left + c.width * 0.2, clientY: c.top + c.height * 0.7 }))
+  await new Promise((res) => setTimeout(res, 180))
+  out.chip = [chip.style.getPropertyValue('--tilt-rx'), chip.style.getPropertyValue('--tilt-ry')]
+  out.statNum = document.querySelector('.stat-chip .rolling-num')?.getAttribute('aria-label')
+  out.rollDur = document.querySelector('.stat-chip .roll-strip')?.style.transitionDuration
+  return out
+})()`)
+checkTrue('行悬停倾斜 + 高光定位（指针 80% / 30%）', tilt.cls && tilt.rx === '0.48deg' && tilt.ry === '0.72deg' && tilt.mx === '80.0%' && tilt.my === '30.0%', JSON.stringify({ rx: tilt.rx, ry: tilt.ry, mx: tilt.mx, my: tilt.my, rowDur: tilt.rowDur }))
+checkTrue('行悬停倾斜方向随指针位置变化', tilt.row2rx !== '' && tilt.row2rx !== tilt.rx && tilt.row2ry !== tilt.ry, `${tilt.row2rx} / ${tilt.row2ry}`)
+checkTrue('统计卡片悬停倾斜（更大角度）', tilt.chip[0] === '-2.40deg' && tilt.chip[1] === '-3.60deg', JSON.stringify(tilt.chip))
+checkTrue('统计数字使用数字滚动条（340ms 逐位错开）', tilt.rollDur === '340ms' && tilt.statNum === '173', JSON.stringify({ rollDur: tilt.rollDur, statNum: tilt.statNum }))
+
+// 标签胶囊：切换后逐帧采样，应出现中间位置；最终贴合目标，切回后回位
+const pillMove = await evaluate(`(async () => {
+  const pill = document.querySelector('.tab-pill')
+  const tabs = [...document.querySelectorAll('.tab')]
+  const active = tabs.findIndex((t) => t.classList.contains('is-active'))
+  const other = active === 0 ? 1 : 0
+  const from = tabs[active].getBoundingClientRect().left
+  const to = tabs[other].getBoundingClientRect().left
+  const dur = getComputedStyle(pill).transitionDuration
+  tabs[other].click()
+  const samples = []
+  const t0 = performance.now()
+  while (performance.now() - t0 < 950) {
+    await new Promise((res) => setTimeout(res, 14))
+    samples.push(pill.getBoundingClientRect().left)
+  }
+  const end = pill.getBoundingClientRect().left
+  const lo = Math.min(from, to)
+  const hi = Math.max(from, to)
+  const between = samples.filter((x) => x > lo + 1 && x < hi - 1)
+  tabs[active].click()
+  await new Promise((res) => setTimeout(res, 800))
+  return { active, from, to, end, back: pill.getBoundingClientRect().left, dur, samples: samples.length, betweenN: between.length, between: between.slice(0, 5).map((v) => Math.round(v)) }
+})()`)
+checkTrue('标签胶囊弹性滑动（采样到中间帧，最终贴合目标并回位）', pillMove.from !== pillMove.to && pillMove.betweenN > 0 && Math.abs(pillMove.end - pillMove.to) <= 1 && Math.abs(pillMove.back - pillMove.from) <= 1, JSON.stringify(pillMove))
+checkTrue('标签胶囊过渡 280ms 弹性曲线', pillMove.dur.split(',')[0].trim() === '0.28s', pillMove.dur)
+
+/* ============ 5. 英雄详情 ============ */
+section('5. 英雄详情（从行点击进入）')
+await sleep(300)
+const tabNow = await evaluate(`[...document.querySelectorAll('.tab')].findIndex((t) => t.classList.contains('is-active'))`)
+if (tabNow !== 0) {
+  await evaluate(`(document.querySelectorAll('.tab')[0].click(), true)`)
+  await sleep(700)
+}
+await evaluate(`(document.querySelectorAll('.ranking-view .rank-row')[2].click(), true)`)
+const heroOk = await waitFor(`document.querySelector('.hero-detail') && document.querySelectorAll('.hero-detail .pair-row').length > 0`, 8000)
+checkTrue('点击英雄行进入详情并加载推荐海克斯', heroOk)
+await sleep(350)
+check('英雄详情标题 = 菲奥娜', await evaluate(`document.querySelector('.hero-detail h1')?.innerText.trim()`), '菲奥娜')
+const heroHeadText = await evaluate(`document.querySelector('.hero-detail').innerText.replace(/\\s+/g, ' ')`)
+checkTrue('英雄头部统计：胜率 / 登场率 / 对局数 / 英雄排名 第 3 名', ['胜率', '登场率', '对局数', '英雄排名', '第 3 名', '55.92%'].every((t) => heroHeadText.includes(t)), '')
+const heroTitles = await evaluate(`[...document.querySelectorAll('.hero-detail h2, .hero-detail h3')].map((e) => e.innerText.trim()).filter((t) => t.length < 12)`)
+checkTrue('区块齐全：核心三件套 / 鞋子 / 单件装备 / 出门装备 / 技能加点 / 召唤师技能 / 推荐海克斯', ['核心三件套', '鞋子', '单件装备', '出门装备', '技能加点', '召唤师技能', '推荐海克斯'].every((t) => heroTitles.includes(t)), JSON.stringify(heroTitles))
+check('技能加点每套 15 步', await evaluate(`[...document.querySelectorAll('.hero-detail .sk-seq')].slice(0, 2).map((el) => el.children.length)`), [15, 15])
+const coreFirst = await evaluate(`(() => { const s = document.querySelector('.hero-detail .build-section'); return { title: s.querySelector('h3').innerText.trim(), rows: [...s.querySelectorAll('.bs-row')].slice(0, 2).map((r) => r.querySelector('.bs-copy')?.innerText.replace(/\\s+/g, ' ').trim()) } })()`)
+checkTrue('核心三件套按登场率列出（含组合名称与胜率）', coreFirst.title === '核心三件套' && coreFirst.rows.length === 2 && coreFirst.rows.every((t) => t && t.includes('胜率')), JSON.stringify(coreFirst.rows))
+await shot('02-hero-light-top.png')
+
+await clickText('.hero-detail', '.press-btn', '棱彩')
+await sleep(450)
+const prismRows = await evaluate(`(() => { const rows = [...document.querySelectorAll('.hero-detail .pair-row')]; return { n: rows.length, all: rows.every((r) => r.querySelector('.quality-pill')?.innerText.trim() === '棱彩') } })()`)
+checkTrue('推荐海克斯按品质筛选（棱彩）生效', prismRows.n > 0 && prismRows.all, JSON.stringify(prismRows))
+await clickText('.hero-detail', '.press-btn', '全部')
+await sleep(350)
+await evaluate(`(() => { const s = document.querySelector('.hero-detail'); s.scrollTop = s.scrollHeight; return true })()`)
+await sleep(500)
+await shot('03-hero-light-bottom.png')
+await evaluate(`(() => { const s = document.querySelector('.hero-detail'); s.scrollTop = 0; return true })()`)
+await sleep(200)
+
+/* ============ 6. 海克斯详情 ============ */
+section('6. 海克斯详情（从推荐列表进入）')
+const recAugName = await evaluate(`document.querySelector('.hero-detail .pair-row .p-name')?.innerText.trim()`)
+await evaluate(`(document.querySelector('.hero-detail .pair-row').click(), true)`)
+const augOk = await waitFor(`document.querySelector('.augment-detail') && document.querySelectorAll('.augment-detail .pair-row').length > 0`, 8000)
+checkTrue('点击推荐海克斯行进入海克斯详情', augOk)
+await sleep(350)
+check('海克斯详情标题与所点行一致', await evaluate(`document.querySelector('.augment-detail h1')?.innerText.trim()`), recAugName)
+const augHead = await evaluate(`document.querySelector('.augment-detail').innerText.replace(/\\s+/g, ' ')`)
+checkTrue('海克斯头部：品质 / 排名 / 胜率 / 胜率变化 / 登场率 / 对局数', ['海克斯排名', '胜率', '胜率变化', '登场率', '对局数', '适配英雄'].every((t) => augHead.includes(t)), '')
+const pairSorted = await evaluate(`(() => { const rows = [...document.querySelectorAll('.augment-detail .pair-row')]; const wrs = rows.map((r) => parseFloat(r.querySelector('.wr').innerText)); return { n: rows.length, sorted: wrs.every((v, i) => i === 0 || wrs[i - 1] >= v) } })()`)
+checkTrue('适配英雄按搭配胜率降序', pairSorted.n > 0 && pairSorted.sorted, JSON.stringify(pairSorted))
+await setInput('.hero-search input', '亚索')
+await sleep(350)
+check('海克斯详情内搜索「亚索」', await evaluate(`(() => { const rows = [...document.querySelectorAll('.augment-detail .pair-row')]; return { n: rows.length, first: rows[0]?.querySelector('.hero-cell')?.innerText.replace(/\\s+/g, ' ').trim() } })()`), { n: 1, first: '亚索 疾风剑豪' })
+await shot('04-augment-light.png')
+await setInput('.hero-search input', '')
+await sleep(300)
+await pressEsc()
+await sleep(600)
+check('Esc 从海克斯详情返回英雄详情', await evaluate(`[!!document.querySelector('.hero-detail'), document.querySelector('.hero-detail h1')?.innerText.trim()]`), [true, '菲奥娜'])
+await pressEsc()
+await sleep(650)
+check('Esc 从英雄详情返回排行页', await evaluate(`[!!document.querySelector('.ranking-view'), document.querySelectorAll('.ranking-view .rank-row').length, document.querySelector('.tab.is-active')?.innerText.trim()]`), [true, 173, '英雄排行'])
+
+/* ============ 7. 攻略（列表 / 详情 / 特殊玩法 chip / 跨页跳转） ============ */
+section('7. 攻略列表与详情')
+await navTo('攻略')
+await waitFor(`document.querySelectorAll('.guide-card').length === 13`, 6000)
+await sleep(550)
+check('攻略卡片 13 篇 / 4 个分组', await evaluate(`[document.querySelectorAll('.guide-card').length, document.querySelectorAll('.guide-group').length]`), [13, 4])
+checkTrue('攻略分组齐全（技能循环 / 属性转换 / 形态改变 / 伤害结构）', await evaluate(`(() => { const t = document.querySelector('.guides-view').innerText; return ['技能循环', '属性转换', '形态改变', '伤害结构'].every((k) => t.includes(k)) })()`))
+await shot('05-guides-light.png')
+const firstGuideName = await evaluate(`document.querySelector('.guide-card .card-name').innerText.trim()`)
+await evaluate(`(document.querySelector('.guide-card').click(), true)`)
+await waitFor(`document.querySelector('.guide-detail') && document.querySelectorAll('.guide-detail .fit-row').length > 0 && document.querySelector('.guide-detail .hero-head')`, 8000)
+await sleep(650)
+check('攻略详情标题 = 所点卡片', await evaluate(`document.querySelector('.guide-detail h1')?.innerText.trim()`), firstGuideName)
+const guideText = await evaluate(`document.querySelector('.guide-detail').innerText.replace(/\\s+/g, ' ')`)
+checkTrue('攻略详情标注「整体加点 / 出装 · 未按海克斯区分」口径', guideText.includes('未按海克斯区分') && guideText.includes('整体加点') && guideText.includes('海克斯排名'))
+await shot('06-guide-detail-light.png')
+await evaluate(`(document.querySelectorAll('.guide-detail .fit-select')[2].click(), true)`)
+await sleep(700)
+const pickedHero = await evaluate(`document.querySelector('.guide-detail .fit-row.is-selected .fit-copy strong')?.innerText.trim()`)
+check('攻略详情点击适配英雄切换右侧英雄卡', await evaluate(`document.querySelector('.guide-detail .hero-head .hero-copy strong')?.innerText.trim()`), pickedHero)
+await evaluate(`(document.querySelector('.guide-detail .hero-link').click(), true)`)
+await waitFor(`document.querySelector('.hero-detail') && document.querySelectorAll('.hero-detail .pair-row').length > 0`, 8000)
+await sleep(350)
+check('攻略详情「查看英雄详情」跳到对应英雄', await evaluate(`document.querySelector('.hero-detail h1')?.innerText.trim()`), pickedHero)
+await pressEsc()
+await waitFor(`document.querySelector('.guide-detail') && document.querySelectorAll('.guide-detail .fit-row').length > 0`, 7000)
+await sleep(300)
+check('Esc 从英雄详情回到原攻略', await evaluate(`document.querySelector('.guide-detail h1')?.innerText.trim()`), firstGuideName)
+await pressEsc()
+await sleep(650)
+check('Esc 从攻略详情回到攻略列表', await evaluate(`[!!document.querySelector('.guides-view'), document.querySelectorAll('.guide-card').length]`), [true, 13])
+
+section('7b. 英雄详情 → 特殊玩法攻略 → 返回')
+await navTo('强度排行')
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length > 0`, 6000)
+await sleep(500)
+await evaluate(`(document.querySelectorAll('.ranking-view .rank-row')[0].click(), true)`)
+await waitFor(`document.querySelector('.hero-detail') && document.querySelectorAll('.hero-detail .pair-row').length > 0`, 8000)
+await sleep(300)
+const chipCount = await evaluate(`document.querySelectorAll('.hero-detail .guide-chip').length`)
+check('亚索英雄详情显示 6 个「特殊玩法」入口', chipCount, 6)
+const chipName = await evaluate(`document.querySelector('.hero-detail .guide-chip').innerText.trim()`)
+await evaluate(`(document.querySelector('.hero-detail .guide-chip').click(), true)`)
+await waitFor(`document.querySelector('.guide-detail') && document.querySelectorAll('.guide-detail .fit-row').length > 0`, 8000)
+await sleep(400)
+check('点击特殊玩法 chip 进入对应攻略', await evaluate(`document.querySelector('.guide-detail h1')?.innerText.trim()`), chipName)
+await pressEsc()
+await sleep(650)
+check('Esc 返回英雄详情（亚索）', await evaluate(`[!!document.querySelector('.hero-detail'), document.querySelector('.hero-detail h1')?.innerText.trim()]`), [true, '亚索'])
+await pressEsc()
+await sleep(650)
+
+/* ============ 8. 设置：外观 / 强调色 / 动效 / 持久化 / 全局搜索 ============ */
+section('8. 设置页与持久化')
+await navTo('设置')
+await waitFor(`document.querySelector('.settings-view')`, 5000)
+await sleep(500)
+await clickText('.settings-view', '.theme-option', '深色')
+await sleep(650)
+check('点「深色」主题：data-theme=dark 并写入 localStorage', await evaluate(`[document.documentElement.dataset.theme, localStorage.getItem('hexarchive.theme')]`), ['dark', 'dark'])
+await clickText('.settings-view', '.accent-option', '莓紫')
+await sleep(350)
+check('点「莓紫」强调色：data-accent=violet 并写入 localStorage', await evaluate(`[document.documentElement.dataset.accent, localStorage.getItem('hexarchive.accent'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()]`), ['violet', 'violet', '#9333ea'])
+check('强调色同时作用于组件令牌（--glow-1 随强调色变化）', await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--glow-1').trim()`).then((v) => v.length > 0), true)
+await clickText('.settings-view', '.motion-btn', '减少动效')
+await sleep(200)
+check('选「减少动效」：data-motion=reduce', await evaluate(`[document.documentElement.dataset.motion, localStorage.getItem('hexarchive.motion')]`), ['reduce', 'reduce'])
+await shot('07-settings-dark-violet.png')
+
+// 刷新后持久化
+await send('Page.reload', { ignoreCache: true })
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length === 173`, 12000)
+await sleep(600)
+check('刷新后恢复：深色 + 莓紫 + 减少动效', await evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.accent, document.documentElement.dataset.motion]`), ['dark', 'violet', 'reduce'])
+const reducedDurs = await evaluate(`getComputedStyle(document.querySelector('.ranking-view .rank-row')).transitionDuration.split(',').map((s) => parseFloat(s))`)
+checkTrue('减少动效下行过渡时长被压到 ~0', reducedDurs.every((d) => d <= 0.001), JSON.stringify(reducedDurs))
+const tiltOff = await evaluate(`(async () => {
+  const row = document.querySelectorAll('.ranking-view .rank-row')[2]
+  const r = row.getBoundingClientRect()
+  row.dispatchEvent(new PointerEvent('pointerenter', { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.3 }))
+  row.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + r.width * 0.8, clientY: r.top + r.height * 0.3 }))
+  await new Promise((res) => setTimeout(res, 160))
+  return [row.classList.contains('is-tilting'), row.style.getPropertyValue('--tilt-rx')]
+})()`)
+check('减少动效下悬停倾斜被禁用', tiltOff, [false, ''])
+
+// 恢复默认 + 系统降级校验
+await navTo('设置')
+await waitFor(`document.querySelector('.settings-view')`, 5000)
+await sleep(500)
+await clickText('.settings-view', '.theme-option', '浅色')
+await sleep(650)
+await clickText('.settings-view', '.accent-option', '樱粉')
+await sleep(350)
+await clickText('.settings-view', '.motion-btn', '跟随系统')
+await sleep(250)
+check('恢复默认：浅色 + 樱粉 + 跟随系统（不写 accent / motion 属性）', await evaluate(`[document.documentElement.dataset.theme, document.documentElement.dataset.accent ?? null, document.documentElement.dataset.motion ?? null, localStorage.getItem('hexarchive.accent'), localStorage.getItem('hexarchive.motion')]`), ['light', null, null, 'pink', null])
+const sysReduce = await evaluate(`matchMedia('(prefers-reduced-motion: reduce)').matches`)
+await navTo('强度排行')
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length > 0`, 6000)
+await sleep(500)
+const sysDurs = await evaluate(`getComputedStyle(document.querySelector('.ranking-view .rank-row')).transitionDuration.split(',').map((s) => parseFloat(s))`)
+if (sysReduce) checkTrue('系统开启「减少动态效果」时默认自动降级（过渡 ≈ 0）', sysDurs.every((d) => d <= 0.001), JSON.stringify(sysDurs))
+else checkTrue('系统未开启「减少动态效果」时默认播放动效', sysDurs.some((d) => d > 0.05), JSON.stringify(sysDurs))
+
+// 顶栏全局搜索：从设置页直接回排行并筛选
+await navTo('设置')
+await sleep(450)
+await setInput('.search-input', '派克')
+await waitFor(`!!document.querySelector('.ranking-view')`, 5000)
+await sleep(450)
+check('设置页顶栏搜索「派克」→ 自动回排行页并筛选', await evaluate(`(() => { const rows = [...document.querySelectorAll('.ranking-view .rank-row')]; return { n: rows.length, name: rows[0]?.querySelector('.name').innerText, wr: rows[0]?.querySelector('.wr').innerText, cls: rows[0]?.querySelector('.wr').className, count: document.querySelector('.count-chip').innerText.replace(/\\s+/g, ' ').trim() } })()`), { n: 1, name: '派克', wr: '47.34%', cls: 'wr tnum is-low', count: '1 / 173 位' })
+await evaluate(`(document.querySelector('.search-clear').click(), true)`)
+await sleep(350)
+check('点清空按钮恢复 173 行', await evaluate(`[document.querySelectorAll('.ranking-view .rank-row').length, document.querySelector('.search-input').value]`), [173, ''])
+check('窗口按钮存在（最小化 / 最大化 / 关闭）', await evaluate(`document.querySelectorAll('.window-controls .win-btn').length`), 3)
+
+// 收尾：恢复浅色 + 默认页面，方便人工查看
+await pressEsc()
+await sleep(200)
+const failed = results.filter((r) => !r.ok)
+check('运行期间无控制台错误 / 异常', [...new Set(consoleIssues)].length, 0)
+if (consoleIssues.length) console.log('控制台输出:', [...new Set(consoleIssues)].slice(0, 10))
+console.log(`\n共 ${results.length} 项，通过 ${results.length - failed.length} 项，失败 ${failed.length} 项`)
+if (failed.length) console.log('失败项：\n' + failed.map((f) => '  - ' + f.name + ' :: ' + JSON.stringify(f.actual)).join('\n'))
+ws.close()
+process.exit(failed.length ? 1 : 0)
