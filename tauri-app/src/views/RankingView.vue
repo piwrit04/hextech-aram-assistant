@@ -179,8 +179,8 @@ watch(
   flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 42px;
+  gap: 14px;
+  min-height: 44px;
   margin-bottom: 6px;
 }
 

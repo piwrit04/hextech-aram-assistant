@@ -4,20 +4,24 @@ import AppIcon from '../ui/AppIcon.vue'
 import { useRankingData } from '../../services/rankingData'
 import { useRoute } from '../../composables/useRoute'
 import { useSlidingPill } from '../../composables/useSlidingPill'
+import { showToast } from '../../composables/useToast'
+import { LINKS, openExternal } from '../../services/externalLinks'
 
-// 导航配置：ready 为 false 的入口置灰并标注「即将推出」
+// 导航配置：查分为外部入口（HexData 海斗查分页，系统浏览器打开），其余为应用内页面
 const NAV_ITEMS = [
-  { id: 'profile', label: '资料', icon: 'user', ready: false },
-  { id: 'live', label: '对局中', icon: 'activity', ready: false },
+  { id: 'profile', label: '资料', icon: 'user', ready: true },
+  { id: 'live', label: '对局中', icon: 'activity', ready: true },
   { id: 'ranking', label: '强度排行', icon: 'trophy', ready: true },
   { id: 'guides', label: '攻略', icon: 'book', ready: true },
+  { id: 'score', label: '查分', icon: 'chart', ready: true, external: true },
+  { id: 'tools', label: '工具集', icon: 'tools', ready: true },
   { id: 'settings', label: '设置', icon: 'settings', ready: true },
 ]
 
 const { data } = useRankingData()
 const { route, goRoot } = useRoute()
 
-// 详情页（英雄 / 海克斯）高亮「强度排行」，攻略详情高亮「攻略」
+// 详情页（英雄 / 海克斯）高亮「强度排行」，攻略详情高亮「攻略」，关于页归在「设置」下
 const activeId = computed(() => {
   switch (route.name) {
     case 'ranking':
@@ -28,7 +32,12 @@ const activeId = computed(() => {
     case 'guide':
       return 'guides'
     case 'settings':
+    case 'about':
       return 'settings'
+    case 'profile':
+    case 'live':
+    case 'tools':
+      return route.name
     default:
       return ''
   }
@@ -39,10 +48,17 @@ const { pillStyle, ready, measure } = useSlidingPill(navEl, '.nav-item.is-active
   enabled: () => !!activeId.value,
 })
 
+// 滑块在 7 项导航里上下移动时同时过渡高度，切换页面后重新量一次
 watch(activeId, () => nextTick(measure))
 
-function go(item) {
+async function go(item) {
   if (!item.ready) return
+  if (item.external) {
+    const res = await openExternal(LINKS.hexdata)
+    if (res.ok) showToast('已在默认浏览器打开 HexData 海斗查分页', 'ok')
+    else showToast(res.message || '无法打开查分页', 'error')
+    return
+  }
   goRoot(item.id)
 }
 </script>
@@ -68,19 +84,21 @@ function go(item) {
         type="button"
         class="nav-item"
         :class="{ 'is-active': item.ready && item.id === activeId, 'is-soon': !item.ready }"
-        :aria-current="item.ready && item.id === activeId ? 'page' : undefined"
+        :aria-current="item.ready && !item.external && item.id === activeId ? 'page' : undefined"
         :disabled="!item.ready"
-        :title="item.ready ? item.label : item.label + ' · 即将推出'"
+        :title="item.ready ? (item.external ? item.label + ' · 在浏览器打开 HexData 海斗查分页' : item.label) : item.label + ' · 即将推出'"
+        :data-nav="item.id"
         @click="go(item)"
       >
         <AppIcon :name="item.icon" :size="18" :stroke="item.ready ? 1.9 : 1.7" class="nav-icon" />
         <span class="nav-text">{{ item.label }}</span>
+        <AppIcon v-if="item.external" name="external" :size="13" :stroke="1.9" class="nav-ext" />
         <span v-if="!item.ready" class="nav-tag">即将推出</span>
       </button>
     </nav>
 
     <div class="sidebar-foot">
-      <div class="version-card">
+      <button type="button" class="version-card" title="关于海克斯档案" @click="goRoot('about')">
         <template v-if="data">
           <div class="version-row">
             <AppIcon name="clock" :size="13" :stroke="1.9" />
@@ -95,7 +113,7 @@ function go(item) {
           <span></span>
           <span></span>
         </div>
-      </div>
+      </button>
     </div>
   </aside>
 </template>
@@ -275,6 +293,18 @@ function go(item) {
   flex: none;
 }
 
+.nav-ext {
+  margin-left: auto;
+  color: var(--text-3);
+  opacity: 0.7;
+  flex: none;
+}
+
+.nav-item.is-active .nav-ext {
+  color: inherit;
+  opacity: 0.85;
+}
+
 .nav-item.is-soon {
   color: var(--text-3);
   cursor: default;
@@ -290,6 +320,8 @@ function go(item) {
 }
 
 .version-card {
+  display: block;
+  width: 100%;
   padding: 10px 11px;
   border-radius: var(--radius-inner);
   background: linear-gradient(160deg, var(--bg-subtle) 0%, var(--bg-surface) 100%);
@@ -297,6 +329,14 @@ function go(item) {
   font-size: 12px;
   line-height: 17px;
   color: var(--text-3);
+  text-align: left;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out;
+}
+
+.version-card:hover {
+  border-color: var(--border-pink-strong);
 }
 
 .version-row {

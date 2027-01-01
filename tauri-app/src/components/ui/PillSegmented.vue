@@ -1,7 +1,8 @@
 <script setup>
-// L1 导航 / 切换控件：滑动胶囊分段。
-// 与页签（tab-pill）、侧边栏（nav-pill）、设置分区（sec-nav-pill）共用同一套视觉语言：
-// 凹槽底色 + 渐变高亮块 + 1.5px 内描边 + 280ms 弹性滑动（位置由 useSlidingPill 量出）。
+// L1 导航 / 切换控件：平面滑动胶囊。
+// 规范（全站统一）：平面凹槽（浅灰粉底，无内阴影 / 无描边）+ 实心主色选中块（白字，无渐变 / 无外阴影 / 无硬底边）
+// + 280ms 弹性滑动（位置与尺寸由 useSlidingPill 量出）。
+// 同一套规范用于：排行页签、排序分段、品质筛选、设置动效三选项、设置分区导航。
 import { ref } from 'vue'
 import { useSlidingPill } from '../../composables/useSlidingPill'
 
@@ -11,7 +12,7 @@ const props = defineProps({
   options: { type: Array, required: true },
   ariaLabel: { type: String, default: '切换选项' },
   disabled: { type: Boolean, default: false },
-  // 等宽铺满（如设置页动效三选项）
+  // 等宽铺满（备用；动效三选项默认改为紧凑分段）
   fill: { type: Boolean, default: false },
   // 每个选项按钮附带的类名（兼容既有样式 / 自检选择器）
   itemClass: { type: [String, Array, Object], default: '' },
@@ -48,14 +49,15 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
 </template>
 
 <style scoped>
+/* 凹槽：纯平面浅色底，无边框、无内阴影、无凹陷感 */
 .pill-seg {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: var(--seg-pad);
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
+  background: var(--seg-track);
   flex: none;
 }
 
@@ -66,39 +68,40 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   width: 100%;
 }
 
-/* 流体胶囊选中底：位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
+/* 选中块：实心主色平面色块，无渐变 / 无描边 / 无阴影 */
 .pill-seg-thumb {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: var(--radius-control);
-  background: linear-gradient(100deg, var(--bg-surface) 0%, var(--bg-surface) 55%, var(--accent-soft) 100%);
-  box-shadow:
-    inset 0 0 0 1.5px var(--border-pink-strong),
-    0 2px 6px -2px var(--primary-shadow);
+  border-radius: var(--seg-radius);
+  background: var(--primary);
+  box-shadow: none;
   pointer-events: none;
-  will-change: transform, width;
+  will-change: transform, width, height;
 }
 
 .pill-seg-thumb.is-ready {
   transition:
     transform 280ms var(--ease-spring),
     width 280ms var(--ease-spring),
+    height 280ms var(--ease-spring),
     opacity 160ms ease;
 }
 
+/* 分段项：统一高度 / 圆角 / 字号（全站所有滑块共用） */
 .pill-item {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  height: var(--seg-h);
+  padding: 0 var(--seg-px);
+  border-radius: var(--seg-radius);
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--seg-font);
+  line-height: 1;
   font-weight: 600;
   white-space: nowrap;
   transition: color var(--dur-fast) ease-out;
@@ -109,7 +112,8 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
 }
 
 .pill-item.is-active {
-  color: var(--primary-text);
+  color: var(--on-primary);
+  font-weight: 700;
 }
 
 .pill-item:disabled {

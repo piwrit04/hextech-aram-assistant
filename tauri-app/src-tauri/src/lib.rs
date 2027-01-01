@@ -301,6 +301,37 @@ fn set_shortcut(app: AppHandle, shortcut: String, state: State<'_, DesktopState>
     }
 }
 
+/// 在系统默认浏览器打开外部链接（仅允许 http / https）。
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("只支持打开 http / https 链接".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", trimmed])
+            .spawn()
+            .map_err(|e| format!("无法打开系统浏览器：{e}"))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("无法打开系统浏览器：{e}"))?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| format!("无法打开系统浏览器：{e}"))?;
+    }
+    Ok(())
+}
+
 /// 把窗口从托盘/后台唤回前台。
 #[tauri::command]
 fn show_window(app: AppHandle) {
@@ -400,7 +431,8 @@ pub fn run() {
             get_desktop_prefs,
             set_close_to_tray,
             set_shortcut,
-            show_window
+            show_window,
+            open_external
         ])
         .setup(|app| {
             let handle = app.handle().clone();

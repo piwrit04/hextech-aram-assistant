@@ -9,6 +9,12 @@ import AugmentDetailView from './views/AugmentDetailView.vue'
 import GuidesView from './views/GuidesView.vue'
 import GuideDetailView from './views/GuideDetailView.vue'
 import SettingsView from './views/SettingsView.vue'
+import ProfileView from './views/ProfileView.vue'
+import LiveView from './views/LiveView.vue'
+import ToolsView from './views/ToolsView.vue'
+import AboutView from './views/AboutView.vue'
+import AppIcon from './components/ui/AppIcon.vue'
+import { toastState } from './composables/useToast'
 import { useTheme } from './composables/useTheme'
 import { useRankingData } from './services/rankingData'
 import { useRoute } from './composables/useRoute'
@@ -30,9 +36,18 @@ const VIEWS = {
   guides: GuidesView,
   guide: GuideDetailView,
   settings: SettingsView,
+  profile: ProfileView,
+  live: LiveView,
+  tools: ToolsView,
+  about: AboutView,
 }
 
-const DETAIL_ROUTES = new Set(['hero', 'augment', 'guide'])
+const DETAIL_FALLBACK = {
+  hero: 'ranking',
+  augment: 'ranking',
+  guide: 'guides',
+  about: 'settings',
+}
 
 const view = computed(() => VIEWS[route.name] || RankingView)
 const viewKey = computed(() => {
@@ -51,10 +66,10 @@ const viewKey = computed(() => {
 // Esc 返回上一页：输入框 / 下拉内部会自行处理并阻止冒泡
 function onKeydown(event) {
   if (event.key !== 'Escape' || event.defaultPrevented) return
-  if (!DETAIL_ROUTES.has(route.name)) return
+  if (!(route.name in DETAIL_FALLBACK)) return
   const target = event.target
   if (target && target.closest && target.closest('input, textarea, [role="combobox"], [role="listbox"]')) return
-  back(route.name === 'guide' ? 'guides' : 'ranking')
+  back(DETAIL_FALLBACK[route.name])
 }
 
 let unlistenTray = null
@@ -102,6 +117,15 @@ onBeforeUnmount(() => {
         </Transition>
       </div>
     </div>
+
+    <Transition name="toast">
+      <div v-if="toastState.visible" class="app-toast" :class="'is-' + toastState.kind" role="status" aria-live="polite">
+        <span class="app-toast-icon">
+          <AppIcon :name="toastState.kind === 'error' ? 'info' : 'check'" :size="13" :stroke="2.5" />
+        </span>
+        <span>{{ toastState.message }}</span>
+      </div>
+    </Transition>
   </div>
 </template>
 

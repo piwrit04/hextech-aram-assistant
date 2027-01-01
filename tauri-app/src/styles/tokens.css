@@ -42,6 +42,7 @@
   --primary-wash: rgba(236, 72, 153, 0.07);
   --pink-tint: rgba(236, 72, 153, 0.13);
   --pink-tint-soft: rgba(236, 72, 153, 0.05);
+  --primary-ring: rgba(219, 39, 119, 0.18);
   --row-hover: #fff5f9;
   --row-selected: #fdeaf3;
   --primary-shadow: rgba(219, 39, 119, 0.28);
@@ -152,6 +153,14 @@
   --dur-slow: 280ms;
   --dur-enter: 260ms;
 
+  /* ---- 平面滑动胶囊（L1 统一规范：凹槽 / 选中块尺寸与字号） ---- */
+  --seg-h: 32px; /* 分段项高度（页签 / 排序 / 品质筛选 / 动效 / 分区导航） */
+  --seg-pad: 3px; /* 凹槽内边距 */
+  --seg-px: 12px; /* 分段项水平内边距 */
+  --seg-font: 13px; /* 分段项字号 */
+  --seg-radius: var(--radius-control);
+  --seg-track: #f6edf1; /* 平面凹槽底色：浅灰粉，无凹陷感 */
+
   /* ---- 圆角（一套令牌，组件里不再写像素字面量） ---- */
   --radius-xs: 6px; /* 键帽、内嵌小块、菜单项 */
   --radius-control: 8px; /* 按钮、输入框、胶囊内选中块 */
@@ -208,6 +217,7 @@
   --primary-wash: rgba(236, 72, 153, 0.1);
   --pink-tint: rgba(236, 72, 153, 0.2);
   --pink-tint-soft: rgba(236, 72, 153, 0.08);
+  --primary-ring: rgba(236, 72, 153, 0.26);
   --row-hover: #1c202c;
   --row-selected: rgba(236, 72, 153, 0.14);
   --primary-shadow: rgba(219, 39, 119, 0.4);
@@ -241,6 +251,7 @@
   --border-pink-strong: #5b2f4d;
   --border-neutral: #2a2f3d;
   --divider: #232836;
+  --seg-track: #222736;
 
   --q-prism-bg: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
   --q-prism-text: #ffffff;
@@ -311,6 +322,7 @@
   --primary-wash: rgba(168, 85, 247, 0.07);
   --pink-tint: rgba(168, 85, 247, 0.13);
   --pink-tint-soft: rgba(168, 85, 247, 0.05);
+  --primary-ring: rgba(147, 51, 234, 0.18);
   --row-hover: #faf5ff;
   --row-selected: #f3e8ff;
   --primary-shadow: rgba(147, 51, 234, 0.28);
@@ -347,6 +359,7 @@
   --primary-wash: rgba(168, 85, 247, 0.1);
   --pink-tint: rgba(168, 85, 247, 0.2);
   --pink-tint-soft: rgba(168, 85, 247, 0.08);
+  --primary-ring: rgba(168, 85, 247, 0.26);
   --row-hover: #201d2c;
   --row-selected: rgba(168, 85, 247, 0.14);
   --primary-shadow: rgba(147, 51, 234, 0.4);
@@ -375,6 +388,7 @@
   --primary-wash: rgba(59, 130, 246, 0.07);
   --pink-tint: rgba(59, 130, 246, 0.13);
   --pink-tint-soft: rgba(59, 130, 246, 0.05);
+  --primary-ring: rgba(37, 99, 235, 0.18);
   --row-hover: #f5f9ff;
   --row-selected: #e8f1ff;
   --primary-shadow: rgba(37, 99, 235, 0.28);
@@ -411,6 +425,7 @@
   --primary-wash: rgba(59, 130, 246, 0.1);
   --pink-tint: rgba(59, 130, 246, 0.2);
   --pink-tint-soft: rgba(59, 130, 246, 0.08);
+  --primary-ring: rgba(59, 130, 246, 0.26);
   --row-hover: #1b2230;
   --row-selected: rgba(59, 130, 246, 0.14);
   --primary-shadow: rgba(37, 99, 235, 0.4);

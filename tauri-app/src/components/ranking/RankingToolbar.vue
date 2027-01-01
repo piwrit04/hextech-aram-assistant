@@ -122,71 +122,69 @@ function setSort(key) {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: var(--seg-pad);
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
+  background: var(--seg-track);
   flex: none;
 }
 
-/* 流体胶囊选中底：位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
+/* 选中块：与 PillSegmented 同一套平面规范（实心主色 + 白字，无渐变 / 无阴影 / 无硬底边） */
 .tab-pill {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: var(--radius-control);
-  background: linear-gradient(100deg, var(--bg-surface) 0%, var(--bg-surface) 55%, var(--accent-soft) 100%);
-  box-shadow:
-    inset 0 0 0 1.5px var(--border-pink-strong),
-    0 2px 6px -2px var(--primary-shadow);
+  border-radius: var(--seg-radius);
+  background: var(--primary);
+  box-shadow: none;
   pointer-events: none;
-  will-change: transform, width;
+  will-change: transform, width, height;
 }
 
 .tab-pill.is-ready {
   transition:
     transform 280ms var(--ease-spring),
     width 280ms var(--ease-spring),
+    height 280ms var(--ease-spring),
     opacity 160ms ease;
 }
 
+/* 页签是工具栏里最重的一档：图标 + 加粗 + 更宽内距 */
 .tab {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 14px 0 13px;
-  border-radius: var(--radius-control);
+  height: var(--seg-h);
+  padding: 0 15px 0 13px;
+  border-radius: var(--seg-radius);
   color: var(--text-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--seg-font);
+  line-height: 1;
+  font-weight: 700;
   white-space: nowrap;
   transition: color var(--dur-fast) ease-out;
 }
 
 .tab .app-icon {
-  color: var(--text-3);
+  color: currentColor;
+  opacity: 0.78;
   transition:
-    color var(--dur-fast) ease-out,
+    opacity var(--dur-fast) ease-out,
     transform var(--dur-base) var(--ease-spring);
 }
 
-.tab:hover {
+.tab:hover:not(.is-active) {
   color: var(--text-1);
 }
 
-.tab:active {
-  transform: translateY(1px);
-}
-
 .tab.is-active {
-  color: var(--primary-text);
+  color: var(--on-primary);
 }
 
 .tab.is-active .app-icon {
-  color: var(--primary);
+  opacity: 1;
   transform: scale(1.06);
 }
 
@@ -221,17 +219,16 @@ function setSort(key) {
   white-space: nowrap;
 }
 
-/* 排序分段：改由 PillSegmented 提供凹槽 / 胶囊，这里只调内距与尺寸 */
+/* 排序分段：由 PillSegmented 提供统一的凹槽 / 选中块，这里只收窄一点内距 */
 .segmented {
   border-radius: var(--radius-inner);
 }
 
 .segmented :deep(.seg-btn) {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 11px;
 }
 
+/* 计数胶囊：最轻的一档（无阴影、次要文字色） */
 .count-chip {
   flex: none;
   display: inline-flex;
@@ -243,7 +240,7 @@ function setSort(key) {
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -260,7 +257,6 @@ function setSort(key) {
   }
   .tab {
     padding: 0 11px 0 10px;
-    font-size: 12.5px;
   }
   .segmented :deep(.seg-btn) {
     padding: 0 8px;

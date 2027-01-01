@@ -201,9 +201,60 @@ const segPill = await evaluate(`(() => {
 })()`)
 checkTrue('排序分段为滑动胶囊（贴合激活项 ±1px，280ms 弹性，无 3D 按压壳）', !!segPill && segPill.fit.every((d) => d <= 1) && segPill.active === '胜率' && segPill.dur.split(',')[0].trim() === '0.28s' && !segPill.hasPress, JSON.stringify(segPill))
 
+// L1 平面规范：选中块实心主色 + 白字，无渐变 / 无阴影 / 无内描边；页签与排序同高 32、同字号 13
+const flatSpec = await evaluate(`(() => {
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const primary = probe('--primary')
+  const thumb = document.querySelector('.ranking-view .segmented .pill-seg-thumb')
+  const segItem = document.querySelector('.ranking-view .segmented .seg-btn.is-active')
+  const tabPill = document.querySelector('.ranking-view .tab-pill')
+  const tabItem = document.querySelector('.ranking-view .tab.is-active')
+  const trigger = document.querySelector('.ranking-view .select-trigger')
+  const count = document.querySelector('.ranking-view .count-chip')
+  const csT = getComputedStyle(thumb)
+  const csP = getComputedStyle(tabPill)
+  const csSeg = getComputedStyle(segItem)
+  const csTab = getComputedStyle(tabItem)
+  return {
+    primary,
+    thumb: { bg: csT.backgroundColor, image: csT.backgroundImage, shadow: csT.boxShadow, dur: csT.transitionDuration.split(',')[0].trim() },
+    tabPill: { bg: csP.backgroundColor, image: csP.backgroundImage, shadow: csP.boxShadow },
+    segItem: { h: Math.round(segItem.getBoundingClientRect().height), font: csSeg.fontSize, color: csSeg.color },
+    tabItem: { h: Math.round(tabItem.getBoundingClientRect().height), font: csTab.fontSize, color: csTab.color },
+    trigger: { h: Math.round(trigger.getBoundingClientRect().height), shadow: getComputedStyle(trigger).boxShadow },
+    count: { h: Math.round(count.getBoundingClientRect().height), shadow: getComputedStyle(count).boxShadow },
+    white: probe('#ffffff'),
+  }
+})()`)
+checkTrue(
+  'L1 平面滑动规范：选中块实心主色无渐变无阴影、白字；排序 / 页签同高 32 同字号 13；下拉与计数降为轻量平面',
+  flatSpec.thumb.bg === flatSpec.primary &&
+    flatSpec.thumb.image === 'none' &&
+    flatSpec.thumb.shadow === 'none' &&
+    flatSpec.thumb.dur === '0.28s' &&
+    flatSpec.tabPill.bg === flatSpec.primary &&
+    flatSpec.tabPill.image === 'none' &&
+    flatSpec.tabPill.shadow === 'none' &&
+    flatSpec.segItem.h === 32 && flatSpec.tabItem.h === 32 &&
+    flatSpec.segItem.font === '13px' && flatSpec.tabItem.font === '13px' &&
+    flatSpec.segItem.color === flatSpec.white && flatSpec.tabItem.color === flatSpec.white &&
+    flatSpec.trigger.h === 32 && flatSpec.trigger.shadow === 'none' &&
+    flatSpec.count.h === 30 && flatSpec.count.shadow === 'none',
+  JSON.stringify(flatSpec)
+)
+// 白字 on 主色 对比度 ≥ 4.5（AA）
+const whiteOnPrimary = await evaluate(`(() => {
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+  const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)) }
+  return [ratio(probe('#ffffff'), probe('--primary')), ratio(probe('--text-3'), probe('--seg-track')), ratio(probe('--text-2'), probe('--seg-track'))]
+})()`)
+checkTrue('选中块白字 on 主色、凹槽三级 / 二级文字均 ≥ 4.5:1（AA）', whiteOnPrimary[0] >= 4.5 && whiteOnPrimary[1] >= 4.5 && whiteOnPrimary[2] >= 4.5, JSON.stringify(whiteOnPrimary))
+
 // 三级文字对比度（浅色）：--text-3 在 bg-subtle / row-selected 上 ≥ 4.5
 const contrastLight = await evaluate(`(() => {
-  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:var(' + v + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
   const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
   const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) }
@@ -351,8 +402,105 @@ const settingsText = await evaluate(`document.querySelector('.settings-view').in
 checkTrue('设置页包含版本 / 统计日期 / 应用版本', [DS.meta.patch, DS.meta.date, `v${PKG_VERSION}`].every((t) => settingsText.includes(t)), settingsText.slice(0, 100))
 checkTrue('重复信息已移除（数据来源 / 服务器 / 内容规模 / 技术栈不再出现在设置页）', !['数据来源', '服务器', '内容规模', 'Tauri 2 + Vue 3'].some((t) => settingsText.includes(t)), '来源与规模只在顶栏 / 侧边栏展示')
 check('分区导航 4 项：外观 / 数据 / 桌面 / 关于', await evaluate(`[...document.querySelectorAll('.sec-pill')].map((b) => b.innerText.trim())`), ['外观', '数据', '桌面', '关于'])
-check('设置页卡片结构：外观 / 数据更新 / 桌面体验 / 关于（数据信息与更多设置已合并移除）', await evaluate(`[...document.querySelectorAll('.settings-card h2')].map((h) => h.innerText)`), ['外观', '数据更新', '桌面体验', '关于'])
-check('计划中占位 1 项（读取客户端战绩，其余并入关于卡片）', await evaluate(`document.querySelectorAll('.soon-row').length`), 1)
+check('设置页分区结构：外观 / 数据更新 / 桌面体验 / 关于', await evaluate(`[...document.querySelectorAll('.settings-section > .sec-head h2')].map((h) => h.innerText)`), ['外观', '数据更新', '桌面体验', '关于'])
+
+// 设置页新布局：左侧固定导航 + 右侧连续滚动；导航为平面实心主色滑动块
+const settingsLayout = await evaluate(`(() => {
+  const layout = getComputedStyle(document.querySelector('.settings-layout'))
+  const nav = document.querySelector('.settings-nav')
+  const navCs = getComputedStyle(document.querySelector('.settings-nav'))
+  const pill = document.querySelector('.sec-nav-pill')
+  const pillCs = getComputedStyle(pill)
+  const active = document.querySelector('.sec-pill.is-active')
+  const activeCs = getComputedStyle(active)
+  const ids = [...document.querySelectorAll('.settings-section')].map((s) => s.id)
+  return {
+    cols: layout.gridTemplateColumns.split(' ').length,
+    sticky: navCs.position,
+    navW: Math.round(nav.getBoundingClientRect().width),
+    pill: { bg: pillCs.backgroundColor, image: pillCs.backgroundImage, shadow: pillCs.boxShadow },
+    active: { color: activeCs.color, h: Math.round(active.getBoundingClientRect().height), font: activeCs.fontSize },
+    ids,
+  }
+})()`)
+checkTrue(
+  '设置页两栏布局（左侧固定导航 sticky、右侧连续分区、无大卡片套小卡）',
+  settingsLayout.cols === 2 && settingsLayout.sticky === 'sticky' && settingsLayout.navW === 172 &&
+    settingsLayout.ids.join(',') === 'sec-appearance,sec-data,sec-desktop,sec-about',
+  JSON.stringify(settingsLayout)
+)
+checkTrue('设置分区导航为平面滑块（实心主色无渐变无阴影、白字、高 32、字号 13）', settingsLayout.pill.bg === 'rgb(219, 39, 119)' && settingsLayout.pill.image === 'none' && settingsLayout.pill.shadow === 'none' && settingsLayout.active.color === 'rgb(255, 255, 255)' && settingsLayout.active.h === 32 && settingsLayout.active.font === '13px', JSON.stringify({ pill: settingsLayout.pill, active: settingsLayout.active }))
+
+// 主题预览：真实小界面示意（侧栏 + 顶栏 + 三张卡片缩略）
+const previewInfo = await evaluate(`(() => {
+  const p = document.querySelector('.theme-option .theme-preview')
+  return {
+    side: !!p.querySelector('.tp-side .tp-logo'),
+    navs: p.querySelectorAll('.tp-side .tp-nav').length,
+    top: !!p.querySelector('.tp-main .tp-top .tp-search'),
+    cards: p.querySelectorAll('.tp-cards .tp-card').length,
+    h: Math.round(p.getBoundingClientRect().height),
+  }
+})()`)
+checkTrue('主题预览为真实小界面示意（侧栏 / 顶栏 / 3 张卡片缩略，高度 ≤ 50）', previewInfo.side && previewInfo.navs >= 3 && previewInfo.top && previewInfo.cards === 3 && previewInfo.h <= 50, JSON.stringify(previewInfo))
+
+// 主题卡与强调色卡同宽同高、选中态统一（1.5px 主色描边 + 3px ring + 勾选徽标）
+const choiceCards = await evaluate(`(() => {
+  const t = [...document.querySelectorAll('.theme-option')].map((e) => e.getBoundingClientRect())
+  const a = [...document.querySelectorAll('.accent-option')].map((e) => e.getBoundingClientRect())
+  const act = document.querySelector('.choice-card.is-active')
+  const cs = getComputedStyle(act)
+  const check = act.querySelector('.choice-check')
+  return {
+    tw: Math.round(t[0].width), aw: Math.round(a[0].width),
+    th: Math.round(t[0].height), ah: Math.round(a[0].height),
+    border: cs.borderTopWidth, borderColor: cs.borderTopColor,
+    ring: cs.boxShadow,
+    checkOpacity: getComputedStyle(check).opacity,
+    checkBg: getComputedStyle(check).backgroundColor,
+  }
+})()`)
+checkTrue(
+  '主题卡与强调色卡同宽同高（±0px）且选中态统一（主色细描边 + 3px ring + 主色勾选徽标）',
+  choiceCards.tw === choiceCards.aw && choiceCards.th === choiceCards.ah && parseFloat(choiceCards.border) >= 1 && parseFloat(choiceCards.border) <= 1.5 &&
+    choiceCards.borderColor === 'rgb(219, 39, 119)' && choiceCards.ring.includes('3px') && choiceCards.checkOpacity === '1' && choiceCards.checkBg === 'rgb(219, 39, 119)',
+  JSON.stringify(choiceCards)
+)
+
+// 动效三选项：紧凑分段（不横贯整宽）+ 一行说明
+const motionCompact = await evaluate(`(() => {
+  const wrap = document.querySelector('.motion-choices')
+  const parent = wrap.parentElement
+  return { wrapW: Math.round(wrap.getBoundingClientRect().width), parentW: Math.round(parent.getBoundingClientRect().width), hint: document.querySelector('.motion-hint')?.innerText.trim() }
+})()`)
+checkTrue('动效三选项为紧凑分段（不占满整宽）+ 精简一行说明', motionCompact.wrapW < motionCompact.parentW * 0.6 && !!motionCompact.hint && motionCompact.hint.length <= 46, JSON.stringify(motionCompact))
+
+// 数据更新：当前版本 / 最新版本 / 状态 / 按钮同一行；暂停抓取保持
+const dataRow = await evaluate(`(() => {
+  const row = document.querySelector('.data-row')
+  const items = ['.data-ver', '.data-ver', '.status-tag', '.data-actions'].map((sel, i) => row.querySelectorAll(sel)[i === 0 ? 0 : sel === '.data-ver' ? 1 : 0])
+  const ys = items.map((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2))
+  const text = document.querySelector('.update-card').innerText.replace(/\\s+/g, ' ')
+  const btns = [...document.querySelectorAll('.update-card .update-btn')]
+  return {
+    textHasPause: text.includes('已暂停抓取'),
+    btnDisabled: btns.every((b) => b.disabled),
+    rowCenters: ys,
+    rowSpread: Math.max(...ys) - Math.min(...ys),
+    verCount: row.querySelectorAll('.data-ver').length,
+    hasStatus: !!row.querySelector('.status-tag'),
+    hasActions: !!row.querySelector('.data-actions'),
+  }
+})()`)
+checkTrue('数据更新一行说清（当前版本 / 最新版本 / 状态 / 按钮同一行，按钮禁用，101 抓取保持暂停）', dataRow.verCount === 2 && dataRow.hasStatus && dataRow.hasActions && dataRow.rowSpread <= 26 && dataRow.textHasPause && dataRow.btnDisabled, JSON.stringify(dataRow))
+
+// 滚动联动高亮：滚到「数据」分区，导航自动高亮「数据」
+await evaluate(`(() => { const cont = document.querySelector('.settings-view'); const el = document.getElementById('sec-data'); cont.scrollTop = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop + 20; cont.dispatchEvent(new Event('scroll')); return true })()`)
+await sleep(450)
+checkTrue('设置页滚动联动高亮（滚到数据分区 → 左侧「数据」点亮）', await evaluate(`document.querySelector('.sec-pill.is-active')?.innerText.trim()`), '数据')
+await evaluate(`(() => { const cont = document.querySelector('.settings-view'); cont.scrollTop = 0; cont.dispatchEvent(new Event('scroll')); return true })()`)
+await sleep(450)
+
 checkTrue('数据更新卡片：版本对比 + 上次更新记录 + 检查更新按钮', await evaluate(`(() => { const t = document.querySelector('.update-card').innerText; return t.includes(${JSON.stringify(DS.meta.patch)}) && t.includes(${JSON.stringify(DS.meta.date)}) && t.includes('上次更新记录') && !!document.querySelector('.update-card .update-btn') })()`))
 checkTrue('桌面体验卡片显示默认快捷键 Ctrl+Alt+H 与托盘开关', await evaluate(`(() => { const c = document.querySelector('.desktop-card'); return !!c.querySelector('.switch[role="switch"]') && c.innerText.includes('Ctrl') && c.innerText.includes('Alt') && c.innerText.includes('H') && c.innerText.includes('修改') })()`))
 checkTrue('关于卡片：应用版本 + 检查应用更新 + 查看更新日志', await evaluate(`(() => { const c = document.querySelector('.about-card'); return c.innerText.includes('v' + ${JSON.stringify(PKG_VERSION)}) && [...c.querySelectorAll('.about-btn')].some((b) => b.innerText.includes('检查应用更新')) && [...c.querySelectorAll('.about-btn')].some((b) => b.innerText.includes('查看更新日志')) })()`))
@@ -585,20 +733,25 @@ await sleep(500)
 await clickText('.settings-view', '.theme-option', '深色')
 await sleep(650)
 check('点「深色」主题：data-theme=dark 并写入 localStorage', await evaluate(`[document.documentElement.dataset.theme, localStorage.getItem('hexarchive.theme')]`), ['dark', 'dark'])
+const darkLightPreview = await evaluate(`(() => {
+  const p = document.querySelector('.theme-option:not(.is-active) .theme-preview.light')
+  return p ? getComputedStyle(p).filter : ''
+})()`)
+checkTrue('深色设置页里未选中的浅色预览已降亮（filter brightness）', darkLightPreview.includes('brightness'), darkLightPreview)
 await clickText('.settings-view', '.accent-option', '莓紫')
 await sleep(350)
 check('点「莓紫」强调色：data-accent=violet 并写入 localStorage', await evaluate(`[document.documentElement.dataset.accent, localStorage.getItem('hexarchive.accent'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()]`), ['violet', 'violet', '#9333ea'])
 check('强调色同时作用于组件令牌（--glow-1 随强调色变化）', await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--glow-1').trim()`).then((v) => v.length > 0), true)
 const violetFollow = await evaluate(`(() => {
-  const line = getComputedStyle(document.querySelector('.theme-preview.light .tp-line')).backgroundColor
+  const line = getComputedStyle(document.querySelector('.theme-preview.light .tp-logo')).backgroundColor
   const label = document.querySelector('.theme-option').innerText.replace(/\\s+/g, ' ').trim()
-  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:var(' + v + ')'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
+  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
   const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
   const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)) }
   return { line, label, darkText3: ratio(probe('--text-3'), probe('--bg-surface')) }
 })()`)
-check('莓紫强调色下：主题预览线条与「浅色 · 莓紫」标签跟随强调色', [violetFollow.line, violetFollow.label.includes('浅色 · 莓紫')], ['rgb(147, 51, 234)', true])
+check('莓紫强调色下：主题预览强调色与「浅色 · 莓紫」标签跟随强调色', [violetFollow.line, violetFollow.label.includes('浅色 · 莓紫')], ['rgb(147, 51, 234)', true])
 checkTrue('深色三级文字对比度 ≥ 4.5（bg-surface）', violetFollow.darkText3 >= 4.5, JSON.stringify(violetFollow.darkText3))
 await clickText('.settings-view', '.motion-btn', '减少动效')
 await sleep(200)
@@ -652,6 +805,94 @@ await evaluate(`(document.querySelector('.search-clear').click(), true)`)
 await sleep(350)
 check(`点清空按钮恢复 ${HERO_N} 行`, await evaluate(`[document.querySelectorAll('.ranking-view .rank-row').length, document.querySelector('.search-input').value]`), [HERO_N, ''])
 check('窗口按钮存在（最小化 / 最大化 / 关闭）', await evaluate(`document.querySelectorAll('.window-controls .win-btn').length`), 3)
+
+/* ============ 9. 新页面：资料 / 对局中 / 工具集 / 关于 / 查分入口 ============ */
+section('9. 新页面与新增入口')
+await navTo('资料')
+await waitFor(`!!document.querySelector('.profile-view')`, 5000)
+await sleep(450)
+const profileInfo = await evaluate(`(() => {
+  const v = document.querySelector('.profile-view')
+  return {
+    head: v.querySelector('h1')?.innerText.trim(),
+    favs: v.querySelectorAll('.fav-row').length,
+    prefs: v.querySelectorAll('.pref-row').length,
+    text: v.innerText.replace(/\\s+/g, ' '),
+    navActive: document.querySelector('.nav-item.is-active')?.innerText.trim(),
+  }
+})()`)
+checkTrue('资料页（占位框架）：召唤师资料卡 + 3 位常用英雄 + 4 个海克斯偏好 + 接口预留说明', profileInfo.head === '召唤师资料' && profileInfo.favs === 3 && profileInfo.prefs === 4 && profileInfo.text.includes('占位') && profileInfo.text.includes('clientData.js') && profileInfo.navActive === '资料', JSON.stringify({ head: profileInfo.head, favs: profileInfo.favs, prefs: profileInfo.prefs, nav: profileInfo.navActive }))
+
+await navTo('对局中')
+await waitFor(`!!document.querySelector('.live-view') && document.querySelectorAll('.live-row').length === 10`, 5000)
+await sleep(450)
+const liveInfo = await evaluate(`(() => {
+  const v = document.querySelector('.live-view')
+  return {
+    head: v.querySelector('h1')?.innerText.trim(),
+    teams: v.querySelectorAll('.team-panel').length,
+    rows: v.querySelectorAll('.live-row').length,
+    slots: v.querySelectorAll('.aug-slot').length,
+    text: v.innerText.replace(/\\s+/g, ' '),
+  }
+})()`)
+checkTrue('对局中页（静态框架）：双方 2 队 × 5 人 = 10 行 × 3 推荐位 = 30 格', liveInfo.head === '对局中' && liveInfo.teams === 2 && liveInfo.rows === 10 && liveInfo.slots === 30 && liveInfo.text.includes('蓝方') && liveInfo.text.includes('红方'), JSON.stringify({ teams: liveInfo.teams, rows: liveInfo.rows, slots: liveInfo.slots }))
+
+await navTo('工具集')
+await waitFor(`!!document.querySelector('.tools-view')`, 5000)
+await sleep(450)
+const toolsInfo = await evaluate(`(() => {
+  const v = document.querySelector('.tools-view')
+  return { cards: v.querySelectorAll('.tool-card').length, planned: v.querySelectorAll('.planned-card').length, text: v.innerText.replace(/\\s+/g, ' '), navActive: document.querySelector('.nav-item.is-active')?.innerText.trim() }
+})()`)
+checkTrue('工具集页：6 个可用入口 + 3 个规划中入口', toolsInfo.cards === 6 && toolsInfo.planned === 3 && toolsInfo.text.includes('HexData') && toolsInfo.text.includes('规划中') && toolsInfo.navActive.includes('工具集'), JSON.stringify({ cards: toolsInfo.cards, planned: toolsInfo.planned, nav: toolsInfo.navActive }))
+// 工具集内应用内入口可跳转（不点外链，避免打开浏览器）
+await clickText('.tools-view', '.tool-card', '强度排行')
+await waitFor(`!!document.querySelector('.ranking-view')`, 5000)
+await sleep(400)
+check('工具集 → 强度排行跳转', await evaluate(`!!document.querySelector('.ranking-view')`), true)
+
+// 查分入口：侧边栏可见可点（外部链接，不触发真实打开）
+const scoreNav = await evaluate(`(() => { const b = document.querySelector('[data-nav="score"]'); return b ? { disabled: b.disabled, title: b.title, text: b.innerText.trim(), ext: !!b.querySelector('.nav-ext') } : null })()`)
+checkTrue('侧边栏「查分」入口存在且可点（HexData 外链，带外链标识）', !!scoreNav && !scoreNav.disabled && scoreNav.text.includes('查分') && scoreNav.title.includes('HexData') && scoreNav.ext, JSON.stringify(scoreNav))
+
+// 关于页：版本 / 更新日志 / 数据来源 / 致谢 + Esc 返回设置
+await navTo('设置')
+await waitFor(`!!document.querySelector('.settings-view')`, 5000)
+await sleep(400)
+await clickText('.settings-view', '.about-btn', '关于页')
+await waitFor(`!!document.querySelector('.about-view')`, 5000)
+await sleep(450)
+const aboutInfo = await evaluate(`(() => {
+  const v = document.querySelector('.about-view')
+  const t = v.innerText.replace(/\\s+/g, ' ')
+  return {
+    version: t.includes('v' + ${JSON.stringify(PKG_VERSION)}),
+    changelog: t.includes('更新日志') && v.querySelectorAll('.log-entry').length >= 3,
+    source: t.includes('数据来源') && t.includes('101.qq.com'),
+    thanks: t.includes('致谢') && t.includes('LeiBox') && t.includes('Geist'),
+    paused: t.includes('暂停 101 抓取'),
+  }
+})()`)
+checkTrue('关于页：版本 / 更新日志 / 数据来源 / 致谢齐全', aboutInfo.version && aboutInfo.changelog && aboutInfo.source && aboutInfo.thanks && aboutInfo.paused, JSON.stringify(aboutInfo))
+await pressEsc()
+await sleep(600)
+check('Esc 从关于页返回设置', await evaluate(`!!document.querySelector('.settings-view')`), true)
+
+// 小字号复查：可见文本元素字号全部 ≥ 12px
+const smallFonts = await evaluate(`(() => {
+  const bad = []
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('svg')) continue
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    if (!hasText) continue
+    if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue
+    const fs = parseFloat(getComputedStyle(el).fontSize)
+    if (fs < 12) bad.push(el.className + ':' + fs + ':' + el.innerText.slice(0, 12))
+  }
+  return bad.slice(0, 8)
+})()`)
+check('全站可见文本无小于 12px 的字号', smallFonts, [])
 
 // 收尾：恢复浅色 + 默认页面，方便人工查看
 await pressEsc()

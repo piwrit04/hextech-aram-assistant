@@ -105,11 +105,11 @@ img {
   opacity: 0.35;
 }
 
-/* 装饰性小星光（对应概念图角落里的樱花与星点，不抢内容） */
+/* 装饰性小星光：降低透明度，避免在内容页抢焦点 */
 .backdrop-spark {
   position: absolute;
   color: var(--accent);
-  opacity: 0.35;
+  opacity: 0.14;
   pointer-events: none;
   animation: spark-float 7s ease-in-out infinite;
 }
@@ -118,11 +118,11 @@ img {
   0%,
   100% {
     transform: translateY(0) scale(1);
-    opacity: 0.3;
+    opacity: 0.12;
   }
   50% {
-    transform: translateY(-4px) scale(1.06);
-    opacity: 0.5;
+    transform: translateY(-4px) scale(1.05);
+    opacity: 0.2;
   }
 }
 
@@ -342,6 +342,20 @@ img {
   background: var(--accent-soft);
   color: var(--primary-text);
   flex: none;
+}
+
+.app-toast.is-ok .app-toast-icon {
+  background: var(--win-soft);
+  color: var(--win-text);
+}
+
+.app-toast.is-error {
+  border-color: color-mix(in srgb, var(--loss) 45%, transparent);
+}
+
+.app-toast.is-error .app-toast-icon {
+  background: var(--loss-soft);
+  color: var(--loss-text);
 }
 
 .toast-enter-active,

@@ -509,13 +509,11 @@ function qualityDesc(level) {
 
 .quality-filter {
   margin-left: auto;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-inner);
 }
 
 .quality-filter :deep(.qf-btn) {
-  height: 26px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 11px;
 }
 
 .pair-table {

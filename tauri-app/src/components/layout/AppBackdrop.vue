@@ -19,13 +19,13 @@ import AppIcon from '../ui/AppIcon.vue'
 .s2 {
   top: 132px;
   right: 78px;
-  opacity: 0.24;
+  opacity: 0.1;
   animation-delay: -2.4s;
 }
 .s3 {
   bottom: 54px;
   left: 232px;
-  opacity: 0.22;
+  opacity: 0.09;
   animation-delay: -4.2s;
 }
 </style>

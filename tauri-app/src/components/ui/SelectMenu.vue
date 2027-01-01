@@ -132,25 +132,25 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   padding: 0 9px 0 10px;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
   border: 1px solid var(--border-pink);
-  box-shadow: var(--shadow-control);
-  color: var(--text-1);
-  font-size: 13px;
-  font-weight: 500;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     border-color 140ms ease-out,
     background-color 140ms ease-out,
-    color 140ms ease-out,
-    box-shadow 140ms ease-out;
+    color 140ms ease-out;
 }
 
 .select-trigger:hover:not(:disabled) {
   border-color: var(--border-pink-strong);
+  color: var(--text-1);
 }
 
 .select-trigger:focus-visible,

@@ -640,6 +640,9 @@ watch(dataVersion, () => {
   min-height: 0;
   margin-top: 8px;
   padding-right: 4px;
+  /* 底部轻微渐隐，提示列表可继续滚动，避免硬截断 */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
 }
 
 .fit-row {

@@ -3,9 +3,9 @@
 英雄联盟海克斯大乱斗助手（Windows 优先，代码结构为后续 Android 预留）。
 旧版 Electron 程序在 `../app/`，设计稿与数据在 `../design-hex-archive/`，二者均只读、不改动。
 
-## 当前进度（第三阶段 · v0.3.0）
+## 当前进度（第四阶段 · v0.4.0）
 
-第一、二阶段（应用外壳 / 数据迁移 / 排行页 / 动效体系 / 详情与攻略 / 深浅色主题）已验收。第三阶段：
+第一至三阶段（应用外壳 / 数据迁移 / 排行页 / 动效体系 / 详情与攻略 / 深浅色主题 / 设置页与更新服务）已验收。第四阶段：
 
 - [x] 排行页修正：海克斯图标加暗紫底衬（浅色下不再发白）、行高压缩到一屏 12 行、删除左下角数据源卡并改为侧边栏底部版本小卡、胜率按 ≥52% 绿 / 48~52% 中性 / <48% 红着色（胜率变化正绿负红）、侧边栏导航间距与字号重排
 - [x] 动效体系：胶囊滑动指示器（侧边栏 + 英雄/海克斯标签）、行与统计卡悬停倾斜 + 高光、立体按压按钮、数字滚动、行逐条入场、页面转场、深浅色 / 强调色切换过渡
@@ -23,6 +23,15 @@
 - [x] UI 方案 C 分层级材质统一（见 `../docs/UI审查报告.md`）：L1 滑动胶囊 `PillSegmented`（排序分段 / 动效三选项 / 品质筛选）、L2 唯一 3D 按压家族 `PressButton` 只保留主 CTA（检查更新 / 立即更新 / 查看玩法攻略 / 状态重试），返回与下拉触发器等降为平面描边 `.flat-btn`、L3 主题卡与强调色卡同款平面描边、键帽统一 `.kbd`、圆角与阴影收敛到令牌；侧栏 / 顶栏 / 各页标题区留白统一
 - [x] 关于卡片：应用版本、检查应用更新（GitHub Releases，无发布时优雅提示）、完整版本更新日志弹窗（`src/data/changelog.js`）
 - [x] 顺手修：深色下「数据口径」提示条对比度提升；排行页「上次查看」高亮在切换标签 / 离开页面后清除
+- [x] 滑块按钮组平面化：`PillSegmented` 去掉底部硬边 / 内高光 / 厚重阴影，选中块改为实心主色 + 白字、凹槽浅色平面底（`--seg-track`），保留 280ms 弹性滑动；新增令牌 `--seg-h 32 / --seg-pad 3 / --seg-px 12 / --seg-font 13`，页签、排序分段、品质筛选、动效三选项、设置分区导航共用同一套规范；排行工具栏权重页签 > 排序 > 定位下拉与计数胶囊（后两者降为 32px 无阴影平面）
+- [x] 设置页改版：左侧 172px 吸顶分区导航（外观 / 数据 / 桌面 / 关于，平面滑块 + 滚动联动 scrollspy + 点击平滑滚动）+ 右侧连续滚动分区，标题 + 分隔线区分；主题预览改为真实小界面示意（侧栏 + 顶栏 + 3 张卡片缩略，深色下未选中的浅色预览压暗）；主题卡 / 强调色卡同宽同高、选中态统一为主色细描边 + 3px 光圈（`--primary-ring`）+ 圆形勾标；动效三选项紧凑分段 + 一行说明；数据更新区整理为「当前版本 → 最新版本 + 状态 + 操作」一行，暂停抓取说明与更新记录精简
+- [x] 资料页（占位框架）：召唤师资料卡（段位 / 最近对局 / 场次占位）、常用英雄 Top 3、海克斯偏好 Top 4，数据来自 `src/services/clientData.js` 适配层（已预留 `fetchSummonerProfile / buildFavoriteHeroes / buildHexPreferences / buildLiveMatch`，接入客户端后替换实现）
+- [x] 对局中页（静态框架）：海克斯大乱斗演示对局，蓝 / 红双方各 5 人 + 每人 3 格海克斯推荐位（`clientData.js` 的 `buildLiveMatch`，占位数据）
+- [x] 工具集页：HexData 海斗查分（外链）、强度排行、特殊玩法攻略、对局中阵容、召唤师资料等 6 个可用入口 + 对局复盘 / 海克斯搭配模拟 / 出装对比 3 个规划中入口
+- [x] 关于页：版本、应用更新检查与发布页外链、更新日志（`src/data/changelog.js`）、数据来源与同步状态、致谢
+- [x] 侧边栏导航扩充为 7 项：资料 / 对局中 / 强度排行 / 攻略 / 查分（外链 HexData，带外链标识）/ 工具集 / 设置；版本小卡可点进关于页；外链通过 Rust 命令 `open_external`（仅允许 http/https）在系统浏览器打开
+- [x] 通用修复：背景星芒与光晕进一步降低存在感、攻略详情适配列表底部渐隐、排行页头与其它页留白统一、全站可见文本无小于 12px 字号
+- [x] 自检扩充到 122 项（平面滑块规范 / 设置页两栏与 scrollspy / 主题预览小界面 / 选项卡一致性 / 数据行对齐 / 新页面与新增入口 / 全站 ≥12px）；全量详情巡检 173 英雄 + 240 海克斯 + 13 攻略 0 失败
 - [ ] 读取客户端战绩 / 对局（下一阶段，见设置页「关于 → 计划中」）
 
 ## 常用命令
@@ -45,12 +54,12 @@ npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 240 海�
 ```bash
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*" npm run tauri dev
 node scripts/shot.mjs out.png --theme dark --eval "document.querySelector('.tab').click()"   # 通过 CDP 操作并截图
-node scripts/verify-ui.mjs                                                                  # 105 项交互自检
+node scripts/verify-ui.mjs                                                                  # 122 项交互自检
 node scripts/sweep-details.mjs                                                              # 全部详情页冒烟
 ```
 
 - `scripts/shot.mjs`：`--theme light|dark`、`--accent pink|violet|blue`、`--motion system|full|reduce` 会点击真实界面按钮，保证与 Vue 状态和持久化一致。
-- `scripts/verify-ui.mjs`：先重置为默认（浅色 + 樱粉 + 完整动效），覆盖排行五项修正（含容器可视区 12 行）、搜索筛选排序、滑动胶囊（标签 / 侧栏 / 排序 / 动效 / 品质）、3D 按压主按钮位移、倾斜高光、数字滚动、详情跳转与 `Esc` 返回、攻略、设置持久化、三级文字对比度、莓紫强调色跟随、动效偏好与降级，结束恢复默认；截图输出到 `.cache/verify/`。
+- `scripts/verify-ui.mjs`：先重置为默认（浅色 + 樱粉 + 完整动效），覆盖排行五项修正（含容器可视区 12 行）、平面滑块规范与对比度、搜索筛选排序、滑动胶囊（标签 / 侧栏 / 排序 / 动效 / 品质）、3D 按压主按钮位移、倾斜高光、数字滚动、详情跳转与 `Esc` 返回、攻略、设置持久化、设置页两栏布局与 scrollspy、主题预览小界面、选项卡一致性、数据更新行、三级文字对比度、莓紫强调色跟随、动效偏好与降级、资料 / 对局中 / 工具集 / 关于页与查分外链入口、全站最小字号，结束恢复默认；截图输出到 `.cache/verify/`。
 - `scripts/sweep-details.mjs`：以表格实际行名比对详情标题，检查错误态与控制台异常，报告写入 `.cache/sweep-report.json`。
 
 ## 目录结构
@@ -65,30 +74,33 @@ src/
   data/guides.json       攻略分组索引（4 组 / 13 篇 / 各海克斯适配英雄数）
   constants/ranking.js   品质 / 定位 / 排序选项与胜率阈值（WIN_HIGH=52 / WIN_LOW=48）
   constants/guides.js    攻略分组、攻略 id 集合、英雄 → 攻略反查（运行时数据热刷新）
-  data/changelog.js      应用本体版本更新日志（「关于」弹窗读取）
+  data/changelog.js      应用本体版本更新日志（设置页弹窗与关于页读取）
   services/rankingData.js 排行数据加载（优先运行时更新数据，缓存 + inflight 去重 + 热刷新）
   services/extrasData.js  英雄 / 海克斯详情按需加载（优先 Tauri active 数据，内存缓存 + 图标 data URL 覆盖）
   services/updateService.js 数据更新：检查 / 更新 / 进度事件 / 失败提示 / 启动自动检查 / 应用更新检查
+  services/clientData.js 客户端数据适配层（资料 / 对局中占位数据，预留读取客户端接口）
+  services/externalLinks.js 外链常量与系统浏览器打开（Tauri `open_external`）
   services/desktopService.js 托盘与全局快捷键偏好（localStorage 持久化 + 后端即时生效）
   services/icons.js      统一图标来源：内置资源 → active 覆盖（data URL）
   composables/           useTheme（深浅色 + 强调色 + 切换过渡）、useMotion（动效偏好）
                          useRoute（页面状态机 + 返回栈）、useRankingStore（排行页状态 + 滚动位置）
-                         useSlidingPill（胶囊滑动指示器）
+                         useSlidingPill（胶囊滑动指示器）、useToast（轻提示）
   directives/tilt.js     v-tilt：悬停 3D 倾斜 + 指针高光定位
   platform/              平台封装：runtime.js（是否 Tauri / 桌面窗口）、window.js（窗口控制 IPC）
   utils/                 format.js（数字 / 百分比 / 胜率与变化着色）、build.js（出装行整理、图标路径）
   components/layout/     侧边栏（胶囊导航 + 版本小卡）、顶栏（搜索 / 版本标签 / 主题开关 / 窗口按钮）、背景
-  components/ui/         图标、下拉（SelectMenu）、品质胶囊、强度徽章、主题开关、PressButton、RollingNumber
+  components/ui/         图标、下拉（SelectMenu）、品质胶囊、强度徽章、主题开关、PressButton、RollingNumber、PillSegmented（平面滑动胶囊）
   components/ranking/    排行工具栏（标签胶囊 + 排序分段按钮）、排行表格
   components/detail/     BackButton、BuildSection（出装 / 技能）、SkillPlanCard（加点 15 步）
   views/                 RankingView、HeroDetailView、AugmentDetailView、GuidesView、GuideDetailView、SettingsView
+                         ProfileView、LiveView、ToolsView、AboutView
 public/
   assets/champ|aug|item|spell/   头像 / 海克斯 / 装备 / 召唤师技能图标（173 / 240 / 164 / 9）
   data/hero-extras/{id}.json     英雄详情数据（出装、加点、召唤师技能、推荐海克斯）
   data/augment-extras/{id}.json  海克斯适配英雄详情
 scripts/                 convert-data（数据迁移）、clean-dist、shot、verify-ui、sweep-details
 src-tauri/               Rust 宿主（lib + main + dataset/builder/updater 数据更新管线 + 托盘 / 快捷键 / 单实例）
-screenshots/             最新一版验收截图
+screenshots/             最新一版验收截图（21 张）
 .agents/skills/leibox/   LeiBox 官方 Skill（检索组件用，开发期工具，不进入安装包）
 ```
 
@@ -122,6 +134,7 @@ screenshots/             最新一版验收截图
 - 推荐海克斯列表展示该英雄的整体适配数据（品质筛选在前端过滤）；技能加点与出装标注「该英雄整体加点 / 出装 · 未按海克斯区分」，与旧版及 101 原始口径一致。
 - 胜率着色：≥52% 绿、<48% 红、其余中性；胜率变化正绿负红。
 - 主题与偏好存储键：`hexarchive.theme`、`hexarchive.accent`、`hexarchive.motion`、`hexarchive.dataCheck`（数据更新检查缓存）、`hexarchive.desktop`（托盘 / 快捷键偏好）（localStorage）。
+- 资料页 / 对局中页当前为本地占位数据（界面标注「占位」），不连接游戏客户端、不读取任何本机进程或账号信息；接入时只替换 `src/services/clientData.js` 的数据来源。
 
 ## 为 Android 预留的做法
 
@@ -131,7 +144,7 @@ screenshots/             最新一版验收截图
 
 ## 截图与推送约定
 
-- `screenshots/` 只保留**最新一版**验收截图：每次推送 / 更新前先清空该目录，用最新正式包重新截取（浅色 / 深色 / 详情页），再 `git add -A screenshots` 提交，旧截图会随提交从仓库移除，仓库里永远只有当前这一套。
+- `screenshots/` 只保留**最新一版**验收截图：每次推送 / 更新前先清空该目录，用最新正式包重新截取（浅色 / 深色 / 详情页 / 设置页 / 新页面，当前 21 张），再 `git add -A screenshots` 提交，旧截图会随提交从仓库移除，仓库里永远只有当前这一套。
 - 验收截图由最新正式包在 1280×800 窗口截取；概念参考图 `../stitch_league_akari_profile_dashboard/`、`.cache/`、`.workbuddy/` 不进入仓库。
 - 推送前先跑 `npm run verify` 与 `npm run sweep`，通过后再提交。
 
@@ -141,5 +154,5 @@ screenshots/             最新一版验收截图
 - 修正概念图的五处问题：全中文 / 国服 / 版本 16.24；只做海克斯大乱斗；排行列为海克斯数据；主粉实色 + 数字加粗；全部使用圆角线性图标。
 - 字号：大标题 22/28，卡片标题 15/20，正文 13/18，辅助 / 说明文字统一 12；数字与英文用 Geist（本地 woff2），中文用系统字体。三级文字 `--text-3` 在浅 / 深色各表面均 ≥ 4.5:1（WCAG AA）。
 - 圆角一套令牌：`--radius-xs 6 / --radius-control 8 / --radius-inner 10 / --radius-card 12 / --radius-window 16 / --radius-pill`；阴影统一走 `--shadow-card / --shadow-control / --shadow-pop / --shadow-card-hover / --shadow-brand / --shadow-modal`。
-- 材质分层：L1 导航切换 = 滑动胶囊；L2 主 CTA = `PressButton`（唯一 3D 按压家族）；L3 表单选项 / 字段 = 平面描边；L4 列表 / 卡片 = 平面面板。键帽统一 `.kbd`（Esc / Ctrl K / 快捷键）。
+- 材质分层：L1 导航切换 = 平面滑动胶囊（实心主色选中块 + 浅色凹槽，无渐变无阴影无硬边，280ms 弹性）；L2 主 CTA = `PressButton`（唯一 3D 按压家族）；L3 表单选项 / 字段 = 平面描边（选中为主色描边 + 3px 光圈 + 勾标）；L4 列表 / 卡片 = 平面面板。键帽统一 `.kbd`（Esc / Ctrl K / 快捷键）。
 - 紧凑高度令牌：顶栏 62px、表头 38px、行高 44px（1280×800 窗口一屏 12 行完整可见）；页面顶部留白 `--space-page-top: 16px`，标题区下方再留 6px。
