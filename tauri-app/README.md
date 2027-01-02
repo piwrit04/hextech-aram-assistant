@@ -99,22 +99,22 @@ src/
   composables/           useTheme（深浅色 + 强调色 + 切换过渡）、useMotion（动效偏好）
                          useRoute（页面状态机 + 返回栈）、useRankingStore（排行页状态 + 滚动位置）
                          useSlidingPill（胶囊滑动指示器）、useToast（轻提示）
-  directives/tilt.js     v-tilt：悬停 3D 倾斜 + 指针高光定位
+  directives/tooltip.js  v-tip：气泡提示指令（单例挂 body、四向自适应翻转、8px 间距夹紧、200ms 延迟、缩放淡入）
   platform/              平台封装：runtime.js（是否 Tauri / 桌面窗口）、window.js（窗口控制 IPC）
   utils/                 format.js（数字 / 百分比 / 胜率与变化着色）、build.js（出装行整理、图标路径）
-  components/layout/     侧边栏（240px 全高毛玻璃 + 渐变胶囊导航）、顶栏（主题单按钮 / 窗口按钮）、全局悬浮搜索（GlobalSearch，可拖拽分组搜索）、背景
+  components/layout/     侧边栏（232px 近白材质 + 纯樱粉胶囊导航 + 底部版本状态区）、顶栏（主题单按钮 / 窗口按钮）、全局搜索（GlobalSearch，顶栏按钮 + Ctrl K 可拖拽浮窗）、背景
   components/ui/         图标、下拉（SelectMenu）、品质胶囊、强度徽章、主题开关、PressButton、RollingNumber、PillSegmented（平面滑动胶囊）
   components/ranking/    排行工具栏（标签胶囊 + 排序分段按钮）、排行表格（共享网格 + 固定列宽）
   components/detail/     BackButton、BuildSection（出装 / 技能）、SkillPlanCard（加点 15 步）
-  views/                 RankingView、HeroDetailView、AugmentDetailView、GuidesView、GuideDetailView、SettingsView
-                         ProfileView、LiveView、ToolsView、AboutView
+  views/                 HomeView（概览首页，默认页）、RankingView、HeroDetailView、AugmentDetailView、GuidesView、GuideDetailView
+                         SettingsView、ProfileView、LiveView、AboutView（ToolsView 页面代码保留，入口已移除）
 public/
   assets/champ|aug|item|spell/   头像 / 海克斯 / 装备 / 召唤师技能图标（173 / 240 / 164 / 9）
   data/hero-extras/{id}.json     英雄详情数据（出装、加点、召唤师技能、推荐海克斯）
   data/augment-extras/{id}.json  海克斯适配英雄详情
 scripts/                 convert-data（数据迁移）、clean-dist、shot、verify-ui、sweep-details
 src-tauri/               Rust 宿主（lib + main + dataset/builder/updater 数据更新管线 + 托盘 / 快捷键 / 单实例）
-screenshots/             最新一版验收截图（24 张）
+screenshots/             最新一版验收截图（26 张）
 .agents/skills/leibox/   LeiBox 官方 Skill（检索组件用，开发期工具，不进入安装包）
 ```
 
@@ -158,7 +158,7 @@ screenshots/             最新一版验收截图（24 张）
 
 ## 截图与推送约定
 
-- `screenshots/` 只保留**最新一版**验收截图：每次推送 / 更新前先清空该目录，用最新正式包重新截取（浅色 / 深色 / 详情页 / 设置页 / 新页面 / 悬浮搜索分组下拉与空态，当前 24 张），再 `git add -A screenshots` 提交，旧截图会随提交从仓库移除，仓库里永远只有当前这一套。
+- `screenshots/` 只保留**最新一版**验收截图：每次推送 / 更新前先清空该目录，用最新版本重新截取（浅色 / 深色 / 概览首页 / 排行 / 详情页 / 攻略 / 设置页 / 新页面 / 全局搜索浮窗分组结果与空态 / 气泡提示，当前 26 张），再 `git add -A screenshots` 提交，旧截图会随提交从仓库移除，仓库里永远只有当前这一套。
 - 验收截图由最新正式包在 1280×800 窗口截取；概念参考图 `../stitch_league_akari_profile_dashboard/`、`.cache/`、`.workbuddy/` 不进入仓库。
 - 推送前先跑 `npm run verify` 与 `npm run sweep`，通过后再提交。
 
