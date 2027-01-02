@@ -466,7 +466,7 @@ checkTrue('侧栏「查分」不再弹 tooltip', !tipScore || !tipScore.shown, J
 await moveAway()
 await sleep(300)
 const tipAug = await hoverSel('.rank-row .aug-icon', 550)
-checkTrue('推荐海克斯图标悬浮显示名称与胜率，且方向为上下、不越出视口', tipAug && tipAug.shown && ['top', 'bottom'].includes(tipAug.placement) && /胜率/.test(tipAug.text) && /点击查看/.test(tipAug.text) && tipAug.top >= 0 && tipAug.bottom <= 800, JSON.stringify(tipAug))
+checkTrue('推荐海克斯图标悬浮显示名称与胜率，且方向为上下、不越出视口', tipAug && tipAug.shown && ['top', 'bottom'].includes(tipAug.placement) && /胜率/.test(tipAug.text) && tipAug.top >= 0 && tipAug.bottom <= 800, JSON.stringify(tipAug))
 await moveAway()
 await sleep(250)
 await clickSel('.rank-row .cell-best .aug-icon')

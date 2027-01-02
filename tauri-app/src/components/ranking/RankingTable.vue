@@ -168,7 +168,7 @@ watch(
                 v-for="aug in row.augs"
                 :key="aug.id"
                 class="aug-icon sm"
-                v-tip="`${aug.name} · 胜率 ${fmt2(aug.wr)}% · 点击查看`"
+                v-tip="`${aug.name} · 胜率 ${fmt2(aug.wr)}%`"
                 @click.stop="emit('open-aug', aug.id)"
               >
                 <img
