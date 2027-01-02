@@ -13,7 +13,6 @@ const { navigate } = useRoute()
 
 const loading = computed(() => status.value === 'idle' || status.value === 'loading')
 const failed = computed(() => status.value === 'error')
-const meta = computed(() => data.value?.meta || null)
 const selectedKey = computed(() => rankingStore.selectedKey)
 
 const tableRef = ref(null)
@@ -87,7 +86,6 @@ const getScroller = () => tableRef.value?.getScrollEl?.() || null
     <!-- 标题独占一排，切换/筛选另起一排 -->
     <header class="page-head">
       <h1>强度排行</h1>
-      <span v-if="meta" class="head-meta">{{ meta.patch }} 版本 · {{ meta.date }} 更新</span>
     </header>
     <div class="page-toolbar">
       <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
@@ -140,12 +138,6 @@ const getScroller = () => tableRef.value?.getScrollEl?.() || null
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--text-1);
-  white-space: nowrap;
-}
-
-.head-meta {
-  font-size: 12px;
-  color: var(--text-3);
   white-space: nowrap;
 }
 

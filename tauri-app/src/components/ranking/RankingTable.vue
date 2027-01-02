@@ -719,8 +719,8 @@ watch(
 }
 
 .sk-tier {
-  width: 24px;
-  height: 26px;
+  width: 28px;
+  height: 30px;
   border-radius: var(--radius-xs);
   justify-self: center;
 }

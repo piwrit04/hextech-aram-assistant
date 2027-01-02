@@ -68,10 +68,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 贴右下角外缘：落在页面右留白 / 卡片内边距里，不压住列表底部按钮与行尾箭头 */
 .back-top {
   position: fixed;
-  right: 30px;
-  bottom: 26px;
+  right: 6px;
+  bottom: 24px;
   z-index: 40;
   width: 36px;
   height: 36px;

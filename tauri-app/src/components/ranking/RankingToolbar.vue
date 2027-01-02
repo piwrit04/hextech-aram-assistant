@@ -164,29 +164,6 @@ const MODES = [
   min-width: 0;
 }
 
-/* 计数胶囊：中性（DESIGN.md §5.1），数字只加粗不染粉 */
-.count-chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.count-chip b {
-  color: var(--text-1);
-  font-weight: 700;
-}
-
 @media (max-width: 560px) {
   .toolbar {
     justify-content: space-between;

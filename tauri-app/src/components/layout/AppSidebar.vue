@@ -12,7 +12,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['toggle'])
 
-// 导航配置（对齐工具箱分组）：首页单独置顶无组名 → 对局 → 数据；设置降级为左下角图标，工具集暂不入口
+// 导航分组：首页单独置顶（无组名）→ 对局 → 数据；设置不属于业务分组，单独钉在导航底部（分隔线之下）
+// 「设置」只有一个入口，不另设分组标题（若将来加入关于 / 快捷键等系统项，再统一归到「系统」组）
 const NAV_GROUPS = [
   {
     label: '',
@@ -33,11 +34,9 @@ const NAV_GROUPS = [
       { id: 'score', label: '查分', icon: 'chart', ready: true, external: true },
     ],
   },
-  {
-    label: '',
-    items: [{ id: 'settings', label: '设置', icon: 'settings', ready: true }],
-  },
 ]
+
+const SETTINGS_ITEM = { id: 'settings', label: '设置', icon: 'settings', ready: true }
 
 const { data } = useRankingData()
 const { route, goRoot } = useRoute()
@@ -108,7 +107,6 @@ async function go(item) {
       <span class="nav-pill" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
       <template v-for="(group, gi) in NAV_GROUPS" :key="gi">
         <div v-if="group.label" class="nav-group-label">{{ group.label }}</div>
-        <span v-else-if="gi > 0" class="nav-gap" aria-hidden="true"></span>
         <button
           v-for="item in group.items"
           :key="item.id"
@@ -126,6 +124,21 @@ async function go(item) {
           <span v-if="!item.ready" class="nav-tag">即将推出</span>
         </button>
       </template>
+
+      <!-- 底部工具区：设置固定在分隔线之下、状态区之上 -->
+      <div class="nav-tail">
+        <button
+          type="button"
+          class="nav-item"
+          :class="{ 'is-active': activeId === SETTINGS_ITEM.id }"
+          :aria-current="activeId === SETTINGS_ITEM.id ? 'page' : undefined"
+          :data-nav="SETTINGS_ITEM.id"
+          @click="go(SETTINGS_ITEM)"
+        >
+          <AppIcon :name="SETTINGS_ITEM.icon" :size="18" :stroke="1.9" class="nav-icon" />
+          <span class="nav-text">{{ SETTINGS_ITEM.label }}</span>
+        </button>
+      </div>
     </nav>
 
     <!-- 底部栏：左侧状态区（标签退后、数值胶囊） + 右下角侧边栏展开/收起按钮 -->
@@ -234,7 +247,8 @@ async function go(item) {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: none;
+  flex: 1;
+  min-height: 0;
 }
 
 /* 分组标题：11px 弱化灰字，上间距 10（v0.5.2 收紧分组） */
@@ -250,11 +264,22 @@ async function go(item) {
   user-select: none;
 }
 
-/* 首页 / 设置这两个单独项之间的留白 */
-.nav-gap {
-  display: block;
-  height: 8px;
+/* 底部工具区（设置）：钉在导航最下方，与上方业务分组用一条细分割线隔开 */
+.nav-tail {
+  position: relative;
   flex: none;
+  margin-top: auto;
+  padding: 10px 0 8px;
+}
+
+.nav-tail::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 1px;
+  background: var(--divider);
 }
 
 /* 选中态滑块：纯樱粉平铺无阴影（对齐狸Sir工具箱），位置 / 宽高由 useSlidingPill 量出 */
@@ -491,6 +516,13 @@ async function go(item) {
 .sidebar.is-collapsed .nav-ext,
 .sidebar.is-collapsed .nav-gap {
   display: none;
+}
+.sidebar.is-collapsed .nav-tail {
+  padding: 8px 0;
+}
+.sidebar.is-collapsed .nav-tail::before {
+  left: 6px;
+  right: 6px;
 }
 .sidebar.is-collapsed .sidebar-foot {
   justify-content: center;

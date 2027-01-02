@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
           </span>
         </header>
 
-        <div class="search-field">
+        <div class="search-box">
           <AppIcon name="search" :size="18" :stroke="1.9" class="sf-icon" />
           <input
             ref="inputEl"
@@ -389,18 +389,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* 搜索框流光边缘（参考 LeiBox Border Beam：一束光沿输入框边缘游走） */
-@property --search-beam-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes search-beam-spin {
-  to {
-    --search-beam-angle: 360deg;
-  }
-}
+/* 搜索框流光边缘：@property 与 @keyframes 定义在 base.css，与页面内搜索框共用一束光 */
 
 /* ===== 关闭态：顶栏居中 384px 白卡触发器（圆角与控件一致 12px） ===== */
 .search-trigger {
@@ -439,7 +428,7 @@ onBeforeUnmount(() => {
     transparent 0turn,
     transparent 0.66turn,
     var(--primary) 0.84turn,
-    #cab7ea 0.92turn,
+    var(--beam-tail) 0.92turn,
     transparent 1turn
   );
   -webkit-mask:
@@ -613,7 +602,7 @@ onBeforeUnmount(() => {
 }
 
 /* 48px 输入框 */
-.search-field {
+.search-box {
   flex: none;
   display: flex;
   align-items: center;
@@ -630,7 +619,7 @@ onBeforeUnmount(() => {
     box-shadow var(--dur-fast) ease-out;
 }
 
-.search-field:focus-within {
+.search-box:focus-within {
   background: var(--bg-surface);
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
@@ -642,7 +631,7 @@ onBeforeUnmount(() => {
   transition: color var(--dur-fast) ease-out;
 }
 
-.search-field:focus-within .sf-icon {
+.search-box:focus-within .sf-icon {
   color: var(--primary);
 }
 

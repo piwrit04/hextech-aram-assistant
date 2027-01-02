@@ -468,20 +468,80 @@ html.theme-fade *::after {
   animation-timing-function: var(--ease-out);
 }
 
-/* 通用输入框（攻略搜索等） */
+/* ============================================================
+   页面内搜索框：与顶栏全局搜索同一套语言——白卡表面 + 细描边 + 轻投影，
+   hover / 聚焦时边缘走一圈流光（DESIGN.md §6.3）
+   ============================================================ */
+@property --search-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes search-beam-spin {
+  to {
+    --search-beam-angle: 360deg;
+  }
+}
+
 .search-field {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 8px 0 11px;
   border-radius: var(--radius-control);
-  background: var(--inset-bg);
-  border: 1px solid var(--control-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--search-trigger-border);
+  box-shadow: var(--shadow-control);
   color: var(--text-3);
   transition:
-    border-color var(--dur-fast) ease-out,
-    box-shadow var(--dur-fast) ease-out;
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    box-shadow 220ms ease-out;
+}
+
+.search-field::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--search-beam-angle),
+    transparent 0turn,
+    transparent 0.66turn,
+    var(--primary) 0.84turn,
+    var(--beam-tail) 0.92turn,
+    transparent 1turn
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  animation: search-beam-spin 2.6s linear infinite paused;
+}
+
+.search-field:hover::before,
+.search-field:focus-within::before {
+  opacity: 0.9;
+  animation-play-state: running;
+}
+
+.search-field:hover {
+  border-color: var(--control-border-strong);
+  color: var(--text-2);
+  box-shadow:
+    0 2px 12px -5px var(--primary-shadow),
+    var(--shadow-control);
 }
 
 .search-field:focus-within {
@@ -498,6 +558,7 @@ html.theme-fade *::after {
   outline: none;
   background: transparent;
   font-size: 13px;
+  line-height: 1;
   color: var(--text-1);
   user-select: text;
   -webkit-user-select: text;
@@ -505,6 +566,48 @@ html.theme-fade *::after {
 
 .search-field input::placeholder {
   color: var(--text-3);
+}
+
+.search-field .search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  color: var(--text-3);
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.search-field .search-clear:hover {
+  background: var(--pink-tint);
+  color: var(--primary);
+}
+
+/* 工具条计数标签：与搜索框、筛选下拉同一套白卡描边表面，不再用灰底胶囊 */
+.count-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--search-trigger-border);
+  box-shadow: var(--shadow-control);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.count-chip b {
+  color: var(--text-1);
+  font-weight: 700;
 }
 
 /* 滚动条 */

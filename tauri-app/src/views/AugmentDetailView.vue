@@ -4,17 +4,15 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import TierBadge from '../components/ui/TierBadge.vue'
 import PressButton from '../components/ui/PressButton.vue'
-import PillSegmented from '../components/ui/PillSegmented.vue'
-import SelectMenu from '../components/ui/SelectMenu.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import BackToTop from '../components/ui/BackToTop.vue'
+import FoldList from '../components/ui/FoldList.vue'
 import { useRoute } from '../composables/useRoute'
 import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra } from '../services/extrasData'
 import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import { matchScore } from '../utils/search'
-import { ROLE_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
 const { data, status } = useRankingData()
@@ -25,10 +23,11 @@ const aug = computed(() => (data.value ? data.value.augById.get(augId.value) || 
 const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
-const gainFilter = ref('all')
-const roleFilter = ref('all')
 const query = ref('')
 const pageEl = ref(null)
+const synPosOpen = ref(false)
+const synNegOpen = ref(false)
+const confOpen = ref(false)
 let requestSeq = 0
 
 async function load() {
@@ -36,9 +35,10 @@ async function load() {
   loading.value = true
   error.value = ''
   extra.value = null
-  gainFilter.value = 'all'
-  roleFilter.value = 'all'
   query.value = ''
+  synPosOpen.value = false
+  synNegOpen.value = false
+  confOpen.value = false
   try {
     const res = await loadAugmentExtra(augId.value)
     if (seq !== requestSeq) return
@@ -53,12 +53,6 @@ async function load() {
 
 watch(augId, load, { immediate: true })
 watch(dataVersion, () => load())
-
-const GAIN_OPTIONS = [
-  { value: 'all', label: '全部' },
-  { value: 'pos', label: '正收益' },
-  { value: 'neg', label: '负收益' },
-]
 
 // 头部 5 个数据全部取官方详情概览（与海克斯排行同一份数据）
 const stats = computed(() => {
@@ -79,8 +73,25 @@ const heroPairs = computed(() => {
     const hero = data.value.heroById.get(pair.id)
     if (hero) list.push({ ...pair, hero })
   }
-  return list.sort((a, b) => (a.rank || 999) - (b.rank || 999))
+  return list
 })
+
+// 适配英雄拆成左右两栏：左栏正收益（胜率提升从高到低），右栏负收益（从低到高，最差在前）
+// 两栏共用一个搜索关键词；定位不再单独占列（窄栏优先保住英雄名与两项核心数值）
+function filterByQuery(list) {
+  const q = query.value.trim()
+  return q ? list.filter((p) => matchScore(p.hero, q, 'hero') > 0) : list
+}
+const posPairs = computed(() =>
+  filterByQuery(heroPairs.value)
+    .filter((p) => p.lift > 0)
+    .sort((a, b) => (b.lift || 0) - (a.lift || 0) || (a.rank || 999) - (b.rank || 999)),
+)
+const negPairs = computed(() =>
+  filterByQuery(heroPairs.value)
+    .filter((p) => p.lift < 0)
+    .sort((a, b) => (a.lift || 0) - (b.lift || 0) || (a.rank || 999) - (b.rank || 999)),
+)
 
 const gainSummary = computed(() => {
   const list = heroPairs.value
@@ -90,24 +101,29 @@ const gainSummary = computed(() => {
   }
 })
 
-const rows = computed(() => {
-  const gain = gainFilter.value
-  const role = roleFilter.value
-  const q = query.value.trim()
-  return heroPairs.value.filter((p) => {
-    if (gain === 'pos' && !(p.lift > 0)) return false
-    if (gain === 'neg' && !(p.lift < 0)) return false
-    if (role !== 'all' && !p.hero.roles.includes(role)) return false
-    if (q && matchScore(p.hero, q, 'hero') <= 0) return false
-    return true
-  })
-})
+const hasQuery = computed(() => query.value.trim().length > 0)
 
-function clearFilters() {
-  gainFilter.value = 'all'
-  roleFilter.value = 'all'
-  query.value = ''
-}
+// 左右两栏的渲染配置：正收益在前（按提升从高到低），负收益在后（最差在前）
+const fitCols = computed(() => [
+  {
+    key: 'pos',
+    title: '正收益',
+    rankLabel: '排名',
+    dot: 'is-pos',
+    rows: posPairs.value,
+    hot: true,
+    empty: hasQuery.value ? '没有匹配的英雄' : '暂无正收益英雄',
+  },
+  {
+    key: 'neg',
+    title: '负收益',
+    rankLabel: '倒数',
+    dot: 'is-neg',
+    rows: negPairs.value,
+    hot: false,
+    empty: hasQuery.value ? '没有匹配的英雄' : '暂无负收益英雄',
+  },
+])
 
 /* ---- 拿取时机 ---- */
 const timingList = computed(() => (extra.value?.timing || []).slice().sort((a, b) => a.stage - b.stage))
@@ -211,36 +227,28 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
           </div>
         </section>
 
-        <!-- 适配英雄 -->
+        <!-- 适配英雄：左右两栏（正收益 / 负收益），各自容器内滚动查看全部 -->
         <section class="sec panel-card enter-up" style="--i: 1">
           <header class="sec-head">
             <div class="sec-title">
               <h2>适配英雄</h2>
-              <span v-if="extra">
-                共 {{ heroPairs.length }} 位 · 正收益 {{ gainSummary.pos }} / 负收益 {{ gainSummary.neg }}
-              </span>
+              <span v-if="extra">共 {{ heroPairs.length }} 位 · 正收益 {{ gainSummary.pos }} / 负收益 {{ gainSummary.neg }}</span>
               <span v-else>正在读取适配数据…</span>
             </div>
             <div v-if="extra" class="sec-controls">
-              <PillSegmented
-                v-model="gainFilter"
-                raised
-                class="gain-seg"
-                item-class="gain-opt"
-                :options="GAIN_OPTIONS"
-                aria-label="按胜率收益筛选"
-              />
-              <SelectMenu v-model="roleFilter" :options="ROLE_OPTIONS" icon="filter" aria-label="按定位筛选" />
               <label class="search-field hero-search">
                 <AppIcon name="search" :size="14" :stroke="2" />
                 <input
                   v-model="query"
                   type="text"
-                  placeholder="搜索英雄 / 称号 / 定位"
+                  placeholder="搜索英雄、称号或定位"
                   autocomplete="off"
                   spellcheck="false"
                   aria-label="搜索适配英雄"
                 />
+                <button v-if="query" type="button" class="search-clear" aria-label="清空搜索" @click="query = ''">
+                  <AppIcon name="x" :size="12" :stroke="2.2" />
+                </button>
               </label>
             </div>
           </header>
@@ -259,54 +267,64 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
             <PressButton variant="solid" class="state-btn" @click="load">重新加载</PressButton>
           </div>
 
-          <template v-else>
-            <div class="pair-thead pr-grid">
-              <span class="c-center">排名</span>
-              <span>英雄</span>
-              <span class="c-center">定位</span>
-              <span class="c-center">组合胜率</span>
-              <span class="c-center">胜率提升</span>
-              <span class="c-center">适配</span>
-              <span class="c-center">对局数</span>
-              <span aria-hidden="true"></span>
-            </div>
-            <div v-if="rows.length" class="pair-list">
-              <button
-                v-for="row in rows"
-                :key="row.id"
-                type="button"
-                class="pair-row pr-grid"
-                @click="navigate('hero', { id: row.id })"
+          <div v-else class="fit-grid">
+            <div v-for="col in fitCols" :key="col.key" class="fit-col">
+              <div class="fit-col-head">
+                <span class="syn-dot" :class="col.dot"></span>
+                <h3>{{ col.title }}</h3>
+                <span class="fit-col-count tnum">{{ col.rows.length }} 位</span>
+              </div>
+              <FoldList
+                :total="col.rows.length"
+                :limit="5"
+                :row-height="48"
+                :head-height="32"
+                :expandable="false"
+                unit="位"
+                :label="col.title + '适配英雄'"
               >
-                <span class="c-center">
-                  <span class="rank-num tnum" :class="{ 'is-top': row.rank <= 3 }">{{ row.rank }}</span>
-                </span>
-                <span class="hero-cell">
-                  <img class="avatar" :src="iconSrc('champ', row.id)" alt="" loading="lazy" decoding="async" draggable="false" />
-                  <span class="hero-lines">
-                    <span class="hero-name">{{ row.hero.name }}</span>
-                    <span class="hero-sub">{{ row.hero.title }}</span>
+                <template #head>
+                  <div class="pair-thead fit-grid-row">
+                    <span class="c-center">{{ col.rankLabel }}</span>
+                    <span>英雄</span>
+                    <span class="c-center">组合胜率</span>
+                    <span class="c-center">胜率提升</span>
+                    <span class="c-center">适配</span>
+                    <span aria-hidden="true"></span>
+                  </div>
+                </template>
+                <button
+                  v-for="(row, i) in col.rows"
+                  :key="row.id"
+                  type="button"
+                  class="pair-row fit-grid-row"
+                  @click="navigate('hero', { id: row.id })"
+                >
+                  <span class="c-center">
+                    <span class="rank-num tnum" :class="{ 'is-top': col.hot && i < 3 }">{{ i + 1 }}</span>
                   </span>
-                </span>
-                <span class="role-cell c-center">{{ row.hero.roles.join(' · ') }}</span>
-                <span class="c-center">
-                  <b class="val tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
-                </span>
-                <span class="c-center">
-                  <b class="val tnum" :class="deltaClass(row.lift)">{{ fmtDelta(row.lift) }}</b>
-                </span>
-                <span class="c-center">
-                  <span class="fit" :class="fitClass(row.fit)">{{ fitLabel(row.fit) }}</span>
-                </span>
-                <span class="c-center games tnum">{{ fmtInt(row.sample) }}</span>
-                <span class="arrow-cell"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
-              </button>
+                  <span class="hero-cell">
+                    <img class="avatar" :src="iconSrc('champ', row.id)" alt="" loading="lazy" decoding="async" draggable="false" />
+                    <span class="hero-lines">
+                      <span class="hero-name">{{ row.hero.name }}</span>
+                      <span class="hero-sub">{{ row.hero.title }}</span>
+                    </span>
+                  </span>
+                  <span class="c-center">
+                    <b class="val tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
+                  </span>
+                  <span class="c-center">
+                    <b class="val tnum" :class="deltaClass(row.lift)">{{ fmtDelta(row.lift) }}</b>
+                  </span>
+                  <span class="c-center">
+                    <span class="fit" :class="fitClass(row.fit)">{{ fitLabel(row.fit) }}</span>
+                  </span>
+                  <span class="arrow-cell"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
+                </button>
+                <p v-if="!col.rows.length" class="col-empty">{{ col.empty }}</p>
+              </FoldList>
             </div>
-            <div v-else class="inline-empty">
-              <p>没有找到匹配的英雄，换个关键词或筛选条件试试。</p>
-              <button type="button" class="flat-btn" @click="clearFilters">清除筛选</button>
-            </div>
-          </template>
+          </div>
         </section>
 
         <!-- 拿取时机 -->
@@ -350,7 +368,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
           </div>
         </section>
 
-        <!-- 同选联动 -->
+        <!-- 同选联动：正 / 负两栏，各默认 5 条，容器内滚动 + 展开 -->
         <section v-if="extra" class="sec panel-card enter-up" style="--i: 3">
           <header class="sec-head">
             <div class="sec-title">
@@ -363,12 +381,23 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
               <div class="syn-head">
                 <span class="syn-dot is-pos"></span>
                 <h3>正向联动</h3>
-                <span class="syn-count">同场 ≥ 500 场的前 {{ synergyPos.length }} 组</span>
+                <span class="syn-count">共 {{ synergyPos.length }} 组</span>
               </div>
-              <div v-if="synergyPos.length" class="syn-list">
-                <div class="syn-row syn-labels" aria-hidden="true">
-                  <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
-                </div>
+              <FoldList
+                v-if="synergyPos.length"
+                v-model:expanded="synPosOpen"
+                :total="synergyPos.length"
+                :limit="5"
+                :row-height="38"
+                :head-height="26"
+                unit="组"
+                label="正向联动列表"
+              >
+                <template #head>
+                  <div class="syn-row syn-labels" aria-hidden="true">
+                    <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                  </div>
+                </template>
                 <button
                   v-for="r in synergyPos"
                   :key="r.id"
@@ -384,19 +413,30 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
                   <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
                   <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
                 </button>
-              </div>
+              </FoldList>
               <p v-else class="empty-note">暂无正向联动数据</p>
             </div>
             <div class="syn-col">
               <div class="syn-head">
                 <span class="syn-dot is-neg"></span>
                 <h3>负向联动</h3>
-                <span class="syn-count">同场 ≥ 500 场的前 {{ synergyNeg.length }} 组</span>
+                <span class="syn-count">共 {{ synergyNeg.length }} 组</span>
               </div>
-              <div v-if="synergyNeg.length" class="syn-list">
-                <div class="syn-row syn-labels" aria-hidden="true">
-                  <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
-                </div>
+              <FoldList
+                v-if="synergyNeg.length"
+                v-model:expanded="synNegOpen"
+                :total="synergyNeg.length"
+                :limit="5"
+                :row-height="38"
+                :head-height="26"
+                unit="组"
+                label="负向联动列表"
+              >
+                <template #head>
+                  <div class="syn-row syn-labels" aria-hidden="true">
+                    <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                  </div>
+                </template>
                 <button
                   v-for="r in synergyNeg"
                   :key="r.id"
@@ -412,13 +452,13 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
                   <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
                   <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
                 </button>
-              </div>
+              </FoldList>
               <p v-else class="empty-note">暂无负向联动数据</p>
             </div>
           </div>
         </section>
 
-        <!-- 对阵关系 -->
+        <!-- 对阵关系：默认 5 条，容器内滚动 + 展开 -->
         <section v-if="extra" class="sec panel-card enter-up" style="--i: 4">
           <header class="sec-head">
             <div class="sec-title">
@@ -426,10 +466,22 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
               <span>同场样本 ≥ 1000 场，胜率被明显压制的海克斯</span>
             </div>
           </header>
-          <div v-if="confrontRows.length" class="confront-list">
-            <div class="syn-row confront-row syn-labels" aria-hidden="true">
-              <span></span><span>海克斯</span><span>状态</span><span>差额</span><span>胜率</span><span>场次</span>
-            </div>
+          <FoldList
+            v-if="confrontRows.length"
+            v-model:expanded="confOpen"
+            class="confront-list"
+            :total="confrontRows.length"
+            :limit="5"
+            :row-height="38"
+            :head-height="26"
+            unit="条"
+            label="对阵关系列表"
+          >
+            <template #head>
+              <div class="syn-row confront-row syn-labels" aria-hidden="true">
+                <span></span><span>海克斯</span><span>状态</span><span>差额</span><span>胜率</span><span>场次</span>
+              </div>
+            </template>
             <button
               v-for="r in confrontRows"
               :key="r.id"
@@ -446,7 +498,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
               <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
               <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
             </button>
-          </div>
+          </FoldList>
           <p v-else class="empty-note">这个海克斯暂无足够的对阵样本</p>
         </section>
       </template>
@@ -630,24 +682,62 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 
 .hero-search {
   width: 220px;
-  height: 32px;
 }
 
-.gain-seg {
-  flex: none;
-}
-
-.gain-seg :deep(.gain-opt) {
-  padding: 0 10px;
-  font-size: 12px;
-}
-
-/* ---- 适配英雄表格 ---- */
-.pr-grid {
+/* ---- 适配英雄：左右两栏（正收益 / 负收益），各自容器内滚动 ---- */
+.fit-grid {
   display: grid;
-  grid-template-columns: 44px minmax(170px, 1.25fr) 104px 92px 92px 76px 88px 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.fit-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 10px 8px;
+  border-radius: var(--radius-inner);
+  background: var(--inset-bg);
+}
+
+.fit-col-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 2px 6px;
+}
+
+.fit-col-head h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.fit-col-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.fit-grid-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 70px 76px 52px 18px;
   align-items: center;
   column-gap: 8px;
+}
+
+.col-empty {
+  margin: 0;
+  padding: 26px 0 22px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-3);
 }
 
 .pair-thead {
@@ -658,11 +748,11 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   color: var(--text-3);
   letter-spacing: 0.02em;
   border-bottom: 1px solid var(--border-pink);
-  /* 长表滚动时表头吸顶，滚到中段仍能看懂每一列 */
+  /* 折叠滚动时表头吸顶，滚到中段仍能看懂每一列 */
   position: sticky;
   top: 0;
   z-index: 6;
-  background: var(--bg-surface);
+  background: var(--inset-bg);
 }
 
 .c-center {
@@ -753,15 +843,6 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 .hero-sub {
   font-size: 11.5px;
   line-height: 15px;
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.role-cell {
-  font-size: 12px;
-  line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1125,6 +1206,8 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 
 .syn-row {
   display: grid;
+  /* 直接作为 FoldList 折叠容器的子项时必须占满整行，否则按钮按内容收缩、列与表头错位 */
+  width: 100%;
   grid-template-columns: 26px minmax(0, 1fr) 72px 64px 76px;
   align-items: center;
   column-gap: 8px;
@@ -1236,6 +1319,9 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   .synergy-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .fit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 860px) {
@@ -1245,12 +1331,10 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 }
 
 @media (max-width: 860px) {
-  .pr-grid {
-    grid-template-columns: 40px minmax(140px, 1.2fr) 88px 84px 84px 20px;
+  .fit-grid-row {
+    grid-template-columns: 24px minmax(0, 1fr) 64px 68px 18px;
   }
-  .pr-grid > :nth-child(3),
-  .pr-grid > :nth-child(6),
-  .pr-grid > :nth-child(7) {
+  .fit-grid-row > :nth-child(5) {
     display: none;
   }
   .hero-search {

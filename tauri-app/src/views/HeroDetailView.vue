@@ -15,6 +15,7 @@ import { iconSrc } from '../services/icons'
 import { equipmentRows } from '../utils/build'
 import { fmt2, fmtPct, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import BackToTop from '../components/ui/BackToTop.vue'
+import FoldList from '../components/ui/FoldList.vue'
 import { QUALITY_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
@@ -38,7 +39,7 @@ const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
 const levelFilter = ref('all')
-const visibleCount = ref(10)
+const pairsExpanded = ref(false)
 const pageEl = ref(null)
 let requestSeq = 0
 
@@ -48,7 +49,7 @@ async function load() {
   error.value = ''
   extra.value = null
   levelFilter.value = 'all'
-  visibleCount.value = 10
+  pairsExpanded.value = false
   try {
     const res = await loadHeroExtra(heroId.value)
     if (seq !== requestSeq) return
@@ -75,11 +76,9 @@ const pairs = computed(() => {
   const list = extra.value?.augments || []
   return levelFilter.value === 'all' ? list : list.filter((p) => p.level === levelFilter.value)
 })
-// 默认只展示前 10 个，其余通过按钮展开 / 收起
-const shownPairs = computed(() => pairs.value.slice(0, visibleCount.value))
-const hasMorePairs = computed(() => pairs.value.length > visibleCount.value)
+// 默认只占前 10 行高度，其余在列表内滚动查看（底部可一键展开 / 收起）
 watch(levelFilter, () => {
-  visibleCount.value = 10
+  pairsExpanded.value = false
 })
 
 function qualityDesc(level) {
@@ -175,17 +174,28 @@ function qualityDesc(level) {
             />
           </header>
 
-          <div class="pair-table" aria-label="推荐海克斯列表">
-            <div class="pair-thead">
-              <span>海克斯</span>
-              <span class="c-center">品质</span>
-              <span class="c-center">搭配胜率</span>
-              <span class="c-center">胜率变化</span>
-              <span class="c-center">对局数</span>
-              <span aria-hidden="true"></span>
-            </div>
+          <FoldList
+            v-model:expanded="pairsExpanded"
+            class="pair-table"
+            :total="pairs.length"
+            :limit="10"
+            :row-height="42"
+            :head-height="32"
+            unit="个"
+            label="推荐海克斯列表"
+          >
+            <template #head>
+              <div class="pair-thead">
+                <span>海克斯</span>
+                <span class="c-center">品质</span>
+                <span class="c-center">搭配胜率</span>
+                <span class="c-center">胜率变化</span>
+                <span class="c-center">对局数</span>
+                <span aria-hidden="true"></span>
+              </div>
+            </template>
             <button
-              v-for="(pair, index) in shownPairs"
+              v-for="pair in pairs"
               :key="pair.id"
               type="button"
               class="pair-row"
@@ -214,18 +224,7 @@ function qualityDesc(level) {
               <span class="p-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
             </button>
             <p v-if="!pairs.length" class="pair-empty">该品质下暂无推荐海克斯</p>
-          </div>
-          <div v-if="pairs.length > 10" class="pairs-more">
-            <button
-              type="button"
-              class="flat-btn pairs-more-btn"
-              :aria-expanded="!hasMorePairs"
-              @click="visibleCount = hasMorePairs ? pairs.length : 10"
-            >
-              <span>{{ hasMorePairs ? `展开全部 ${pairs.length} 个` : '收起，只看前 10 个' }}</span>
-              <AppIcon :name="hasMorePairs ? 'chevronDown' : 'arrowUp'" :size="14" :stroke="2" />
-            </button>
-          </div>
+          </FoldList>
         </section>
       </template>
 
@@ -436,21 +435,10 @@ function qualityDesc(level) {
   margin-left: auto;
 }
 
-.pairs-more {
-  display: flex;
-  justify-content: center;
-  padding: 10px 0 6px;
-}
-
-.pairs-more-btn {
-  height: 32px;
-  padding: 0 14px;
-  color: var(--text-2);
-}
-
 .pair-table {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .pair-thead,

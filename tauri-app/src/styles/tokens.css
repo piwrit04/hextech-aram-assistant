@@ -133,27 +133,22 @@
   --q-special-border: transparent;
   --q-special-dot: #6c54a8;
 
-  /* ---- 强度徽章（v0.5.3：参考 101.qq.com T0–T4 五档盾形徽章，色值取自 101 官方图标） ---- */
-  --tier-t0-bg: #e84050;
-  --tier-t1-bg: #0080e0;
-  --tier-t2-bg: #00b8a0;
-  --tier-t3-bg: #f8b800;
-  --tier-t4-bg: #98a0a8;
-  --tier-text: #f7f1de;
-  /* 兼容旧令牌名（不再被新组件引用） */
-  --tier-s-bg: #ee7093;
-  --tier-s-text: #ffffff;
-  --tier-s-border: transparent;
-  --tier-s-shadow: 0 2px 8px rgba(238, 112, 147, 0.35);
-  --tier-a-bg: #f4effb;
-  --tier-a-text: #6c54a8;
-  --tier-a-border: #ddd2f2;
-  --tier-b-bg: #f5f3f8;
-  --tier-b-text: #565168;
-  --tier-b-border: #e4dfee;
-  --tier-c-bg: transparent;
-  --tier-c-text: #6e6784;
-  --tier-c-border: #cfc4e3;
+  /* ---- 梯度徽章（v0.6.1：自有「海克斯晶石」六边形徽章，五档渐变紫 / 靛蓝 / 青 / 琥珀 / 灰紫，不再沿用 101 盾形与官方配色） ---- */
+  --tier-t0-hi: #8a4ff0;
+  --tier-t0-lo: #5a28c0;
+  --tier-t1-hi: #4f6ee8;
+  --tier-t1-lo: #3450bd;
+  --tier-t2-hi: #12a091;
+  --tier-t2-lo: #0a7066;
+  --tier-t3-hi: #c47a10;
+  --tier-t3-lo: #945508;
+  --tier-t4-hi: #8d87aa;
+  --tier-t4-lo: #625c7e;
+  --tier-text: #ffffff;
+  --tier-edge: rgba(255, 255, 255, 0.36); /* 晶石描边高光 */
+  --tier-facet-light: rgba(255, 255, 255, 0.2); /* 上切面受光 */
+  --tier-facet-dark: rgba(14, 8, 28, 0.16); /* 下切面背光 */
+  --tier-text-shadow: rgba(14, 8, 28, 0.32);
 
   /* ---- 键帽（DESIGN.md §6.1：22px、白底、内底沿、Geist Mono 11） ---- */
   --kbd-bg: #ffffff;
@@ -235,6 +230,7 @@
   --accent-tag-border: #f3c3d3;
   --stat-accent-bg: rgba(238, 112, 147, 0.08);
   --search-trigger-border: #ddd5e9;
+  --beam-tail: #cab7ea; /* 搜索框流光尾焰（与主色同一束光） */
   --search-overlay-bg: rgba(36, 28, 56, 0.28);
   --focus-glow: rgba(238, 112, 147, 0.16);
   --res-hit-bg: rgba(238, 112, 147, 0.18);
@@ -384,19 +380,22 @@
   --q-special-text: #f7a8bf;
   --q-special-dot: #ee7093;
 
-  --tier-s-bg: var(--highlight);
-  --tier-s-text: #ffffff;
-  --tier-s-border: transparent;
-  --tier-s-shadow: 0 3px 12px -2px rgba(238, 112, 147, 0.5);
-  --tier-a-bg: rgba(197, 180, 229, 0.16);
-  --tier-a-text: #d9ccf5;
-  --tier-a-border: #45386a;
-  --tier-b-bg: rgba(255, 255, 255, 0.05);
-  --tier-b-text: #cfc9de;
-  --tier-b-border: #3a3348;
-  --tier-c-bg: transparent;
-  --tier-c-text: #9a92b2;
-  --tier-c-border: #3a3348;
+  /* 深色梯度徽章：五档渐变整体提亮一档，暗底上更醒目，仍配白字 */
+  --tier-t0-hi: #9d70f6;
+  --tier-t0-lo: #6a3bd4;
+  --tier-t1-hi: #6180f2;
+  --tier-t1-lo: #3f5dcb;
+  --tier-t2-hi: #21b5a5;
+  --tier-t2-lo: #0e8176;
+  --tier-t3-hi: #d28c24;
+  --tier-t3-lo: #a56a10;
+  --tier-t4-hi: #9c96ba;
+  --tier-t4-lo: #6f6992;
+  --tier-text: #ffffff;
+  --tier-edge: rgba(255, 255, 255, 0.26);
+  --tier-facet-light: rgba(255, 255, 255, 0.16);
+  --tier-facet-dark: rgba(8, 5, 16, 0.24);
+  --tier-text-shadow: rgba(8, 5, 16, 0.45);
 
   --scroll-thumb: #3e3348;
   --scroll-thumb-hover: #57416a;
@@ -439,6 +438,7 @@
   --accent-tag-border: rgba(214, 90, 130, 0.45);
   --stat-accent-bg: rgba(214, 90, 130, 0.16);
   --search-trigger-border: #3d3450;
+  --beam-tail: #c5b4e5;
   --search-overlay-bg: rgba(8, 6, 14, 0.58);
   --focus-glow: rgba(214, 90, 130, 0.3);
   --res-hit-bg: rgba(214, 90, 130, 0.32);
@@ -491,12 +491,6 @@
   --highlight: #9370d8;
   --shadow-brand: 0 8px 18px -6px rgba(147, 112, 216, 0.45);
   --q-prism-bg: var(--highlight);
-  --tier-s-bg: var(--highlight);
-  --tier-s-border: transparent;
-  --tier-s-shadow: 0 3px 10px -2px rgba(40, 28, 65, 0.22);
-  --tier-a-bg: #f4effb;
-  --tier-a-text: #6c4cb8;
-  --tier-a-border: #ddd2f2;
 }
 
 [data-theme='dark'][data-accent='violet'],
@@ -523,11 +517,6 @@
   --shadow-brand: 0 8px 18px -6px rgba(147, 112, 216, 0.55);
   --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 42px -18px rgba(147, 112, 216, 0.36);
   --q-prism-bg: var(--highlight);
-  --tier-s-bg: var(--highlight);
-  --tier-s-shadow: 0 3px 12px -2px rgba(147, 112, 216, 0.5);
-  --tier-a-bg: rgba(197, 180, 229, 0.16);
-  --tier-a-text: #d9ccf5;
-  --tier-a-border: #45386a;
 }
 
 [data-accent='blue'] {
@@ -547,12 +536,6 @@
   --highlight: #2d52b7;
   --shadow-brand: 0 8px 18px -6px rgba(45, 82, 183, 0.4);
   --q-prism-bg: var(--highlight);
-  --tier-s-bg: var(--highlight);
-  --tier-s-border: transparent;
-  --tier-s-shadow: 0 3px 10px -2px rgba(40, 28, 65, 0.22);
-  --tier-a-bg: #eef2fb;
-  --tier-a-text: #2546a0;
-  --tier-a-border: #c8d4f0;
 }
 
 [data-theme='dark'][data-accent='blue'],
@@ -579,9 +562,4 @@
   --shadow-brand: 0 8px 18px -6px rgba(45, 82, 183, 0.55);
   --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 42px -18px rgba(77, 112, 212, 0.38);
   --q-prism-bg: var(--highlight);
-  --tier-s-bg: var(--highlight);
-  --tier-s-shadow: 0 3px 12px -2px rgba(45, 82, 183, 0.5);
-  --tier-a-bg: rgba(143, 168, 245, 0.16);
-  --tier-a-text: #b9c8fa;
-  --tier-a-border: #34477a;
 }

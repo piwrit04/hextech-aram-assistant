@@ -23,7 +23,6 @@ const level = ref('all')
 
 const loading = computed(() => status.value === 'idle' || status.value === 'loading')
 const failed = computed(() => status.value === 'error')
-const meta = computed(() => data.value?.meta || null)
 const total = computed(() => data.value?.meta?.augmentCount || 0)
 
 const TIERS = [
@@ -82,10 +81,6 @@ function openAug(aug) {
       <header class="view-head">
         <div class="view-titles">
           <h1>海克斯排行</h1>
-          <p v-if="meta">
-            {{ meta.patch }} 版本 · {{ meta.date }} 更新 · 共 {{ total }} 个海克斯，按胜率梯度分组
-          </p>
-          <p v-else>按胜率梯度分组的海克斯强度榜</p>
         </div>
       </header>
 
@@ -368,42 +363,6 @@ function openAug(aug) {
 
 .aug-search {
   width: 240px;
-  height: 32px;
-}
-
-.search-clear {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  border-radius: var(--radius-xs);
-  color: var(--text-3);
-}
-.search-clear:hover {
-  background: var(--pink-tint);
-  color: var(--primary);
-}
-
-.count-chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.count-chip b {
-  color: var(--text-1);
-  font-weight: 700;
 }
 
 /* ---- 梯度分组 ---- */
