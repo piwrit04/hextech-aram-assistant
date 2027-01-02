@@ -41,6 +41,6 @@ export const AUGMENT_SORTS = [
 export const HERO_SORT_KEYS = HERO_SORTS.map((s) => s.key)
 export const AUGMENT_SORT_KEYS = AUGMENT_SORTS.map((s) => s.key)
 
-// 胜率着色阈值：≥52% 绿色、<48% 红色系，48%~52% 保持中性色
-export const WIN_HIGH = 52
-export const WIN_LOW = 48
+// 胜率着色阈值：以 50% 为界全部着色——≥50.00% 绿色、<50.00% 红色（不再保留 48–52 的无色中性带）
+export const WIN_HIGH = 50
+export const WIN_LOW = 50

@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import TierBadge from '../ui/TierBadge.vue'
 import PressButton from '../ui/PressButton.vue'
-import { WIN_HIGH, WIN_LOW } from '../../constants/ranking'
+import { WIN_HIGH } from '../../constants/ranking'
 import { iconSrc } from '../../services/icons'
 
 const props = defineProps({
@@ -28,9 +28,8 @@ function fmtInt(n) {
   return Math.round(Number(n || 0)).toLocaleString('en-US')
 }
 function winClass(wr) {
-  if (wr >= WIN_HIGH) return 'is-high'
-  if (wr < WIN_LOW) return 'is-low'
-  return ''
+  // 以 50% 为界全部着色（≥50 绿 / <50 红），与详情页口径一致
+  return wr >= WIN_HIGH ? 'is-high' : 'is-low'
 }
 function sortIcon(key) {
   if (props.sortKey !== key) return 'sort'
@@ -297,8 +296,10 @@ watch(
   outline-offset: -2px;
 }
 
+/* 表头与内容同轴居中（DESIGN.md §20.10）：表头文字、5 枚图标都以列中心为中线 */
 .th-best {
-  padding-left: 12px;
+  justify-content: center;
+  padding-left: 0;
 }
 
 /* ---- 数据行 ---- */
@@ -540,7 +541,8 @@ watch(
 
 .cell-best {
   min-width: 0;
-  padding-left: 12px;
+  justify-content: center;
+  padding-left: 0;
 }
 
 .best-augs {
@@ -689,8 +691,8 @@ watch(
 .sk-aus {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding-left: 12px;
 }
 
 .sk-aug {

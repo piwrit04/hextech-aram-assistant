@@ -6,7 +6,7 @@ import TierBadge from '../components/ui/TierBadge.vue'
 import PressButton from '../components/ui/PressButton.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import BackToTop from '../components/ui/BackToTop.vue'
-import FoldList from '../components/ui/FoldList.vue'
+import ScrollList from '../components/ui/ScrollList.vue'
 import { useRoute } from '../composables/useRoute'
 import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra } from '../services/extrasData'
@@ -25,9 +25,6 @@ const loading = ref(true)
 const error = ref('')
 const query = ref('')
 const pageEl = ref(null)
-const synPosOpen = ref(false)
-const synNegOpen = ref(false)
-const confOpen = ref(false)
 let requestSeq = 0
 
 async function load() {
@@ -36,9 +33,6 @@ async function load() {
   error.value = ''
   extra.value = null
   query.value = ''
-  synPosOpen.value = false
-  synNegOpen.value = false
-  confOpen.value = false
   try {
     const res = await loadAugmentExtra(augId.value)
     if (seq !== requestSeq) return
@@ -93,34 +87,22 @@ const negPairs = computed(() =>
     .sort((a, b) => (a.lift || 0) - (b.lift || 0) || (a.rank || 999) - (b.rank || 999)),
 )
 
-const gainSummary = computed(() => {
-  const list = heroPairs.value
-  return {
-    pos: list.filter((p) => p.lift > 0).length,
-    neg: list.filter((p) => p.lift < 0).length,
-  }
-})
-
 const hasQuery = computed(() => query.value.trim().length > 0)
 
-// 左右两栏的渲染配置：正收益在前（按提升从高到低），负收益在后（最差在前）
+// 左右两栏的渲染配置：正收益在前（按提升从高到低），负收益在后（最差在前）；两栏排名样式一致
 const fitCols = computed(() => [
   {
     key: 'pos',
     title: '正收益',
-    rankLabel: '排名',
     dot: 'is-pos',
     rows: posPairs.value,
-    hot: true,
     empty: hasQuery.value ? '没有匹配的英雄' : '暂无正收益英雄',
   },
   {
     key: 'neg',
     title: '负收益',
-    rankLabel: '倒数',
     dot: 'is-neg',
     rows: negPairs.value,
-    hot: false,
     empty: hasQuery.value ? '没有匹配的英雄' : '暂无负收益英雄',
   },
 ])
@@ -161,6 +143,19 @@ function withAug(list) {
 const synergyPos = computed(() => withAug(extra.value?.synergy?.positive).filter((r) => (r.sample || 0) >= 500))
 const synergyNeg = computed(() => withAug(extra.value?.synergy?.negative).filter((r) => (r.sample || 0) >= 500))
 const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) => (r.sample || 0) >= 1000))
+// 对阵关系是同一个列表分两列展示：用同一个滚动容器一起滚；
+// 条数对半分，左边取向上取整（11 条 → 左 6 右 5），每列最高显示 5 行，所以左列第 6 条需要滚动才能看到
+const confrontSplit = computed(() => {
+  const list = confrontRows.value
+  if (!list.length) return { left: [], right: [] }
+  const half = Math.ceil(list.length / 2)
+  return { left: list.slice(0, half), right: list.slice(half) }
+})
+const confCols = computed(() => {
+  const { left, right } = confrontSplit.value
+  if (!left.length) return []
+  return right.length ? [left, right] : [left]
+})
 </script>
 
 <template>
@@ -227,13 +222,11 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
           </div>
         </section>
 
-        <!-- 适配英雄：左右两栏（正收益 / 负收益），各自容器内滚动查看全部 -->
+        <!-- 适配英雄：左右两栏（正收益 / 负收益），淡分割线分隔，各自内置滚动（最高 5 行） -->
         <section class="sec panel-card enter-up" style="--i: 1">
           <header class="sec-head">
             <div class="sec-title">
               <h2>适配英雄</h2>
-              <span v-if="extra">共 {{ heroPairs.length }} 位 · 正收益 {{ gainSummary.pos }} / 负收益 {{ gainSummary.neg }}</span>
-              <span v-else>正在读取适配数据…</span>
             </div>
             <div v-if="extra" class="sec-controls">
               <label class="search-field hero-search">
@@ -267,25 +260,17 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
             <PressButton variant="solid" class="state-btn" @click="load">重新加载</PressButton>
           </div>
 
-          <div v-else class="fit-grid">
-            <div v-for="col in fitCols" :key="col.key" class="fit-col">
+          <div v-else class="duo duo-fit">
+            <div v-for="col in fitCols" :key="col.key" class="duo-col">
               <div class="fit-col-head">
                 <span class="syn-dot" :class="col.dot"></span>
                 <h3>{{ col.title }}</h3>
                 <span class="fit-col-count tnum">{{ col.rows.length }} 位</span>
               </div>
-              <FoldList
-                :total="col.rows.length"
-                :limit="5"
-                :row-height="48"
-                :head-height="32"
-                :expandable="false"
-                unit="位"
-                :label="col.title + '适配英雄'"
-              >
+              <ScrollList :total="col.rows.length" :limit="5" :row-height="48" :label="col.title + '适配英雄'">
                 <template #head>
                   <div class="pair-thead fit-grid-row">
-                    <span class="c-center">{{ col.rankLabel }}</span>
+                    <span class="c-center">排名</span>
                     <span>英雄</span>
                     <span class="c-center">组合胜率</span>
                     <span class="c-center">胜率提升</span>
@@ -301,7 +286,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
                   @click="navigate('hero', { id: row.id })"
                 >
                   <span class="c-center">
-                    <span class="rank-num tnum" :class="{ 'is-top': col.hot && i < 3 }">{{ i + 1 }}</span>
+                    <span class="rank-num tnum" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span>
                   </span>
                   <span class="hero-cell">
                     <img class="avatar" :src="iconSrc('champ', row.id)" alt="" loading="lazy" decoding="async" draggable="false" />
@@ -322,7 +307,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
                   <span class="arrow-cell"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
                 </button>
                 <p v-if="!col.rows.length" class="col-empty">{{ col.empty }}</p>
-              </FoldList>
+              </ScrollList>
             </div>
           </div>
         </section>
@@ -368,139 +353,165 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
           </div>
         </section>
 
-        <!-- 同选联动：正 / 负两栏，各默认 5 条，容器内滚动 + 展开 -->
+        <!-- 同选联动：正向 / 负向双列，淡分割线分隔，各列内置滚动（最高 5 行）；每栏带排名序号 -->
         <section v-if="extra" class="sec panel-card enter-up" style="--i: 3">
           <header class="sec-head">
             <div class="sec-title">
               <h2>同选联动</h2>
-              <span>同场样本 ≥ 500 场的组合，按胜率变化排序</span>
+              <button
+                type="button"
+                class="help-tip"
+                aria-label="同选联动说明：同场样本 ≥ 500 场的组合，按胜率变化排序"
+                v-tip="'同场样本 ≥ 500 场的组合，按胜率变化排序'"
+              >
+                <AppIcon name="help" :size="14" :stroke="1.9" />
+              </button>
             </div>
           </header>
-          <div class="synergy-grid">
-            <div class="syn-col">
+          <div class="duo duo-syn">
+            <div class="duo-col">
               <div class="syn-head">
                 <span class="syn-dot is-pos"></span>
                 <h3>正向联动</h3>
                 <span class="syn-count">共 {{ synergyPos.length }} 组</span>
               </div>
-              <FoldList
-                v-if="synergyPos.length"
-                v-model:expanded="synPosOpen"
-                :total="synergyPos.length"
-                :limit="5"
-                :row-height="38"
-                :head-height="26"
-                unit="组"
-                label="正向联动列表"
-              >
+              <ScrollList v-if="synergyPos.length" :total="synergyPos.length" :limit="5" :row-height="38" label="正向联动列表">
                 <template #head>
                   <div class="syn-row syn-labels" aria-hidden="true">
-                    <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                    <span class="c-center">排名</span>
+                    <span>海克斯</span>
+                    <span class="c-center">差额</span>
+                    <span class="c-center">胜率</span>
+                    <span class="c-center">场次</span>
                   </div>
                 </template>
                 <button
-                  v-for="r in synergyPos"
+                  v-for="(r, i) in synergyPos"
                   :key="r.id"
                   type="button"
                   class="syn-row"
                   @click="navigate('augment', { id: r.id })"
                 >
-                  <span class="aug-icon sm">
-                    <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                  <span class="c-center"><span class="rank-num tnum" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span></span>
+                  <span class="syn-aug">
+                    <span class="aug-icon sm">
+                      <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                    </span>
+                    <span class="syn-name">{{ r.aug.name }}</span>
                   </span>
-                  <span class="syn-name">{{ r.aug.name }}</span>
-                  <b class="syn-delta tnum is-pos">{{ fmtDelta(r.lift) }}</b>
-                  <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
-                  <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
+                  <span class="c-center"><b class="syn-delta tnum is-pos">{{ fmtDelta(r.lift) }}</b></span>
+                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
                 </button>
-              </FoldList>
+              </ScrollList>
               <p v-else class="empty-note">暂无正向联动数据</p>
             </div>
-            <div class="syn-col">
+            <div class="duo-col">
               <div class="syn-head">
                 <span class="syn-dot is-neg"></span>
                 <h3>负向联动</h3>
                 <span class="syn-count">共 {{ synergyNeg.length }} 组</span>
               </div>
-              <FoldList
-                v-if="synergyNeg.length"
-                v-model:expanded="synNegOpen"
-                :total="synergyNeg.length"
-                :limit="5"
-                :row-height="38"
-                :head-height="26"
-                unit="组"
-                label="负向联动列表"
-              >
+              <ScrollList v-if="synergyNeg.length" :total="synergyNeg.length" :limit="5" :row-height="38" label="负向联动列表">
                 <template #head>
                   <div class="syn-row syn-labels" aria-hidden="true">
-                    <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                    <span class="c-center">排名</span>
+                    <span>海克斯</span>
+                    <span class="c-center">差额</span>
+                    <span class="c-center">胜率</span>
+                    <span class="c-center">场次</span>
                   </div>
                 </template>
                 <button
-                  v-for="r in synergyNeg"
+                  v-for="(r, i) in synergyNeg"
                   :key="r.id"
                   type="button"
                   class="syn-row"
                   @click="navigate('augment', { id: r.id })"
                 >
-                  <span class="aug-icon sm">
-                    <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                  <span class="c-center"><span class="rank-num tnum" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span></span>
+                  <span class="syn-aug">
+                    <span class="aug-icon sm">
+                      <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                    </span>
+                    <span class="syn-name">{{ r.aug.name }}</span>
                   </span>
-                  <span class="syn-name">{{ r.aug.name }}</span>
-                  <b class="syn-delta tnum is-neg">{{ fmtDelta(r.lift) }}</b>
-                  <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
-                  <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
+                  <span class="c-center"><b class="syn-delta tnum is-neg">{{ fmtDelta(r.lift) }}</b></span>
+                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
                 </button>
-              </FoldList>
+              </ScrollList>
               <p v-else class="empty-note">暂无负向联动数据</p>
             </div>
           </div>
         </section>
 
-        <!-- 对阵关系：默认 5 条，容器内滚动 + 展开 -->
+        <!-- 对阵关系：同一个列表分两列（左列放满 5 条后余下进右列），共用一个滚动容器一起滚；状态列已去掉 -->
         <section v-if="extra" class="sec panel-card enter-up" style="--i: 4">
           <header class="sec-head">
             <div class="sec-title">
               <h2>对阵关系</h2>
-              <span>同场样本 ≥ 1000 场，胜率被明显压制的海克斯</span>
+              <span class="sec-count tnum">共 {{ confrontRows.length }} 条</span>
+              <button
+                type="button"
+                class="help-tip"
+                aria-label="对阵关系说明：同场样本 ≥ 1000 场，胜率被明显压制的海克斯"
+                v-tip="'同场样本 ≥ 1000 场，胜率被明显压制的海克斯'"
+              >
+                <AppIcon name="help" :size="14" :stroke="1.9" />
+              </button>
             </div>
           </header>
-          <FoldList
+          <ScrollList
             v-if="confrontRows.length"
-            v-model:expanded="confOpen"
-            class="confront-list"
             :total="confrontRows.length"
             :limit="5"
             :row-height="38"
-            :head-height="26"
-            unit="条"
             label="对阵关系列表"
           >
             <template #head>
-              <div class="syn-row confront-row syn-labels" aria-hidden="true">
-                <span></span><span>海克斯</span><span>状态</span><span>差额</span><span>胜率</span><span>场次</span>
+              <div class="duo" :class="{ 'is-single': confCols.length === 1 }">
+                <div v-for="(col, ci) in confCols" :key="ci" class="duo-col">
+                  <div class="syn-row confront-row syn-labels" aria-hidden="true">
+                    <span class="c-center">排名</span>
+                    <span>海克斯</span>
+                    <span class="c-center">差额</span>
+                    <span class="c-center">胜率</span>
+                    <span class="c-center">场次</span>
+                  </div>
+                </div>
               </div>
             </template>
-            <button
-              v-for="r in confrontRows"
-              :key="r.id"
-              type="button"
-              class="syn-row confront-row"
-              @click="navigate('augment', { id: r.id })"
-            >
-              <span class="aug-icon sm">
-                <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
-              </span>
-              <span class="syn-name">{{ r.aug.name }}</span>
-              <span class="confront-label">{{ r.label || '对阵劣势' }}</span>
-              <b class="syn-delta tnum" :class="deltaClass(r.lift)">{{ fmtDelta(r.lift) }}</b>
-              <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
-              <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
-            </button>
-          </FoldList>
+            <div class="duo" :class="{ 'is-single': confCols.length === 1 }">
+              <div v-for="(col, ci) in confCols" :key="ci" class="duo-col">
+                <button
+                  v-for="(r, i) in col"
+                  :key="r.id"
+                  type="button"
+                  class="syn-row confront-row"
+                  @click="navigate('augment', { id: r.id })"
+                >
+                  <span class="c-center">
+                    <span class="rank-num tnum" :class="{ 'is-top': ci === 0 && i < 3 }">{{ (ci === 0 ? 0 : confCols[0].length) + i + 1 }}</span>
+                  </span>
+                  <span class="syn-aug">
+                    <span class="aug-icon sm">
+                      <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                    </span>
+                    <span class="syn-name">{{ r.aug.name }}</span>
+                  </span>
+                  <span class="c-center">
+                    <b class="syn-delta tnum" :class="deltaClass(r.lift)">{{ fmtDelta(r.lift) }}</b>
+                  </span>
+                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
+                </button>
+              </div>
+            </div>
+          </ScrollList>
           <p v-else class="empty-note">这个海克斯暂无足够的对阵样本</p>
         </section>
+
       </template>
     </div>
 
@@ -684,29 +695,97 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   width: 220px;
 }
 
-/* ---- 适配英雄：左右两栏（正收益 / 负收益），各自容器内滚动 ---- */
-.fit-grid {
+/* ---- 双栏通用：淡分割线分隔左右两栏（无独立卡片底、无阴影），适配英雄 / 同选联动 / 对阵关系三处统一 ---- */
+.duo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
+  align-items: start;
 }
 
-.fit-col {
-  display: flex;
-  flex-direction: column;
+.duo.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 第二栏的分割线用伪元素画：横向位置不变（栏左缘），起点从表头开始（--duo-divider-top 为栏头高度） */
+.duo-fit {
+  --duo-divider-top: 26px;
+}
+
+.duo-syn {
+  --duo-divider-top: 24px;
+}
+
+.duo-col {
+  position: relative;
   min-width: 0;
-  padding: 10px 10px 8px;
-  border-radius: var(--radius-inner);
-  background: var(--inset-bg);
+  padding: 0 16px;
+}
+
+.duo-col:first-child {
+  padding-left: 0;
+}
+
+.duo-col:last-child {
+  padding-right: 0;
+}
+
+.duo-col + .duo-col::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--duo-divider-top, 0px);
+  bottom: 0;
+  width: 1px;
+  background: var(--divider);
+}
+
+.duo.is-single .duo-col {
+  padding: 0;
+}
+
+.duo.is-single .duo-col::before {
+  display: none;
 }
 
 .fit-col-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 26px;
   padding: 0 2px 6px;
+}
+
+.fit-col-head h3 + .fit-col-count,
+.syn-head h3 + .syn-count {
+  /* 计数紧跟在「正收益 / 负收益 / 正向联动 / 负向联动」标题后面 */
+  margin-left: 0;
+}
+
+.sec-count {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* 区块说明收进问号图标，hover / 键盘聚焦由 v-tip 弹出说明气泡 */
+.help-tip {
+  align-self: center;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -2px;
+  border-radius: var(--radius-pill);
+  color: var(--text-3);
+  transition:
+    background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out;
+}
+
+.help-tip:hover,
+.help-tip:focus-visible {
+  background: var(--primary-wash);
+  color: var(--primary);
 }
 
 .fit-col-head h3 {
@@ -719,7 +798,6 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 }
 
 .fit-col-count {
-  margin-left: auto;
   font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
@@ -740,6 +818,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   color: var(--text-3);
 }
 
+/* 表头由 ScrollList 固定在滚动区上方，不随行滚动（不再用 sticky） */
 .pair-thead {
   height: 32px;
   padding: 0 8px;
@@ -748,11 +827,6 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   color: var(--text-3);
   letter-spacing: 0.02em;
   border-bottom: 1px solid var(--border-pink);
-  /* 折叠滚动时表头吸顶，滚到中段仍能看懂每一列 */
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: var(--inset-bg);
 }
 
 .c-center {
@@ -765,19 +839,20 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   flex-direction: column;
 }
 
+/* 行间只用上边框做分割线：列表滚动窗口最底部（第 5 行下缘）不会留一条悬空的分割线 */
 .pair-row {
   position: relative;
   width: 100%;
   height: 48px;
   padding: 0 8px;
   text-align: left;
-  border-bottom: 1px solid var(--table-divider);
+  border-top: 1px solid var(--table-divider);
   background: transparent;
   transition: background var(--dur-fast) ease-out;
 }
 
-.pair-row:last-child {
-  border-bottom-color: transparent;
+.pair-row:first-child {
+  border-top-color: transparent;
 }
 
 .pair-row:hover {
@@ -1130,16 +1205,6 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 }
 
 /* ---- 同选联动 / 对阵关系 ---- */
-.synergy-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.syn-col {
-  min-width: 0;
-}
-
 .syn-head {
   display: flex;
   align-items: center;
@@ -1170,16 +1235,10 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 }
 
 .syn-count {
-  margin-left: auto;
+  margin-left: 0;
   font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
-}
-
-.syn-list,
-.confront-list {
-  display: flex;
-  flex-direction: column;
 }
 
 .syn-labels {
@@ -1187,6 +1246,7 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-3);
+  border-top: 0;
   border-bottom: 1px solid var(--border-pink);
   cursor: default;
   pointer-events: none;
@@ -1196,32 +1256,39 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   background: transparent;
 }
 
-.syn-labels span:nth-child(n + 3) {
-  text-align: right;
+.syn-labels span {
+  text-align: center;
 }
 
 .syn-labels span:nth-child(2) {
   text-align: left;
 }
 
+/* 行只保留分割线、无圆角；分割线画在行的上边，滚动窗口底部不会留悬空线 */
 .syn-row {
   display: grid;
-  /* 直接作为 FoldList 折叠容器的子项时必须占满整行，否则按钮按内容收缩、列与表头错位 */
+  /* 作为 ScrollList 滚动区的直接子项占满整行，列与固定表头逐列对齐：排名 / 海克斯 / 差额 / 胜率 / 场次 */
   width: 100%;
-  grid-template-columns: 26px minmax(0, 1fr) 72px 64px 76px;
+  grid-template-columns: 28px minmax(0, 1fr) 68px 60px 68px;
   align-items: center;
   column-gap: 8px;
   height: 38px;
   padding: 0 6px;
   text-align: left;
-  border-bottom: 1px solid var(--table-divider);
+  border-top: 1px solid var(--table-divider);
   background: transparent;
-  border-radius: var(--radius-xs);
   transition: background var(--dur-fast) ease-out;
 }
 
-.syn-row:last-child {
-  border-bottom-color: transparent;
+.syn-row:first-child {
+  border-top-color: transparent;
+}
+
+.syn-aug {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .syn-row:hover {
@@ -1234,6 +1301,8 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
 }
 
 .syn-name {
+  flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-1);
@@ -1291,20 +1360,6 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   border-radius: var(--radius-xs);
 }
 
-.confront-row {
-  grid-template-columns: 26px minmax(0, 1fr) 92px 72px 64px 76px;
-}
-
-.confront-label {
-  font-size: 12px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-
-.confront-row.syn-labels span:nth-child(3) {
-  text-align: left;
-}
-
 .empty-note {
   margin: 0;
   padding: 12px 2px 6px;
@@ -1316,11 +1371,19 @@ const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) =>
   .timing-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .synergy-grid {
+  .duo {
     grid-template-columns: minmax(0, 1fr);
   }
-  .fit-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .duo-col {
+    padding: 0;
+  }
+  .duo-col + .duo-col {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--divider);
+  }
+  .duo-col + .duo-col::before {
+    display: none;
   }
 }
 

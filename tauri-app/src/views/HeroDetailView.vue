@@ -15,7 +15,7 @@ import { iconSrc } from '../services/icons'
 import { equipmentRows } from '../utils/build'
 import { fmt2, fmtPct, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import BackToTop from '../components/ui/BackToTop.vue'
-import FoldList from '../components/ui/FoldList.vue'
+import FadeList from '../components/ui/FadeList.vue'
 import { QUALITY_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
@@ -174,15 +174,13 @@ function qualityDesc(level) {
             />
           </header>
 
-          <FoldList
+          <FadeList
             v-model:expanded="pairsExpanded"
             class="pair-table"
             :total="pairs.length"
             :limit="10"
             :row-height="42"
-            :head-height="32"
-            unit="个"
-            label="推荐海克斯列表"
+            label="推荐海克斯"
           >
             <template #head>
               <div class="pair-thead">
@@ -224,7 +222,7 @@ function qualityDesc(level) {
               <span class="p-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
             </button>
             <p v-if="!pairs.length" class="pair-empty">该品质下暂无推荐海克斯</p>
-          </FoldList>
+          </FadeList>
         </section>
       </template>
 
@@ -450,9 +448,6 @@ function qualityDesc(level) {
 }
 
 .pair-thead {
-  position: sticky;
-  top: 0;
-  z-index: 6;
   height: 32px;
   padding: 0 8px;
   font-size: 12px;
@@ -469,7 +464,7 @@ function qualityDesc(level) {
   height: 42px;
   padding: 0 8px;
   text-align: left;
-  border-radius: var(--radius-control);
+  border-radius: 0;
   border-bottom: 1px solid var(--divider);
   transition:
     background var(--dur-fast) ease-out,

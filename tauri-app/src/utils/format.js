@@ -1,5 +1,5 @@
 // 数据展示格式化与着色（详情 / 攻略页共用，排行页保持自身轻量写法）
-import { WIN_HIGH, WIN_LOW } from '../constants/ranking'
+import { WIN_HIGH } from '../constants/ranking'
 
 export function fmt2(n) {
   return Number(n || 0).toFixed(2)
@@ -27,9 +27,8 @@ export function fmtInt(n) {
 
 export function winClass(wr) {
   if (wr == null) return ''
-  if (wr >= WIN_HIGH) return 'is-high'
-  if (wr < WIN_LOW) return 'is-low'
-  return ''
+  // 以 50% 为界全部着色：不低于 50% 记绿色，低于 50% 记红色
+  return wr >= WIN_HIGH ? 'is-high' : 'is-low'
 }
 
 export function deltaClass(n) {
