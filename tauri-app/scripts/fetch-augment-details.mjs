@@ -201,9 +201,12 @@ async function main() {
       if (ov.pick != null) aug.pick = Number(ov.pick.toFixed(2))
       if (ov.sample != null) aug.games = ov.sample
     }
-    const heroes = (d.heroes || []).slice().sort((a, b) => (a.rank || 999) - (b.rank || 999))
-    aug.fitHeroes = heroes.filter((h) => h.lift > 0).slice(0, 5).map((h) => h.id)
-    aug.fitCount = heroes.length
+    // 适配英雄只统计「胜率提升为正」的英雄：fitHeroes 为其中提升最高的前 5 位，fitCount 为正收益英雄总数
+    const fitHeroes = (d.heroes || [])
+      .filter((h) => Number(h.lift) > 0)
+      .sort((a, b) => (Number(b.lift) || 0) - (Number(a.lift) || 0))
+    aug.fitHeroes = fitHeroes.slice(0, 5).map((h) => h.id)
+    aug.fitCount = fitHeroes.length
   }
 
   // 海克斯 T 级：按胜率降序排名后套用 101 前端 Ai(rank,total) 百分位

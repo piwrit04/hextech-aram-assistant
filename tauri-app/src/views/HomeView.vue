@@ -349,6 +349,26 @@ const topAugments = computed(() => {
   flex: none;
   font-size: 14px;
   font-weight: 600;
+  color: var(--text-1);
+}
+
+.board-val small {
+  margin-left: 1px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* 首页胜率速览：与全站一致按 50% 分界着色，百分号跟随数字同色 */
+.board-val.is-high {
+  color: var(--win-text);
+}
+.board-val.is-low {
+  color: var(--loss-text);
+}
+.board-val.is-high small,
+.board-val.is-low small {
+  color: inherit;
+  opacity: 0.72;
 }
 
 .board-sk {

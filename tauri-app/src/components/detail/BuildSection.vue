@@ -10,8 +10,13 @@ const props = defineProps({
   kind: { type: String, default: 'item' }, // item | spell
 })
 
-// v0.5.2：图标区固定宽（3 图标=96px / 出门 4 图标=128px），四卡同一规则，文字区同一 x 起始
-const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96px'))
+// 图标区宽度按「这张卡里最多的一行有几件装备」来定（每件 28px + 间距 4px，按 32px/件计）：
+// 整张卡都只有一件装备时，文字紧跟在这一件后面；像出门装备最多有 4 件的，就按 4 件的宽度对齐文字，
+// 保证同一张卡里每一行文字都从同一个 x 开始，不浪费空白也不参差不齐。
+const iconRail = computed(() => {
+  const max = props.rows.reduce((m, r) => Math.max(m, (r.entities || []).length), 0)
+  return `${Math.max(1, max) * 32}px`
+})
 </script>
 
 <template>
@@ -87,7 +92,7 @@ const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96p
   flex: 1;
 }
 
-/* 两栏网格：图标区固定 96px（出门 128px），各行文字固定同一 x 起始，不再紧跟图标 */
+/* 两栏网格：图标区宽度 = 本卡最多一行图标数 × 32px（见 iconRail），各行文字固定同一 x 起始 */
 .bs-row {
   display: grid;
   grid-template-columns: var(--icon-rail, 96px) minmax(0, 1fr);

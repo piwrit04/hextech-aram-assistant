@@ -410,8 +410,8 @@ watch(
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: var(--radius-control);
   object-fit: cover;
@@ -682,8 +682,8 @@ watch(
 }
 
 .sk-avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-control);
   flex: none;
 }

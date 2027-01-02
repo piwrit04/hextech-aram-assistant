@@ -10,15 +10,13 @@ import { useRankingData } from '../services/rankingData'
 import { useRoute } from '../composables/useRoute'
 import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
-import { matchScore } from '../utils/search'
 import { QUALITY_OPTIONS, QUALITY_META } from '../constants/ranking'
 
 const { data, status, error, reload } = useRankingData()
 const { navigate } = useRoute()
 
-const pageEl = ref(null)
+const scrollEl = ref(null)
 const view = ref('card') // card | list
-const query = ref('')
 const level = ref('all')
 
 const loading = computed(() => status.value === 'idle' || status.value === 'loading')
@@ -33,15 +31,11 @@ const TIERS = [
   { tier: 'T4', desc: '胜率排名 40% 之后' },
 ]
 
+// 与强度排行一致：页面内不再放搜索框（全局搜索 Ctrl+K 仍可搜海克斯），这里只按品质筛选
 const filtered = computed(() => {
   if (!data.value) return []
-  const q = query.value.trim()
   const lv = level.value
-  return data.value.augments.filter((a) => {
-    if (lv !== 'all' && a.level !== lv) return false
-    if (q && matchScore(a, q, 'augment') <= 0) return false
-    return true
-  })
+  return lv === 'all' ? data.value.augments : data.value.augments.filter((a) => a.level === lv)
 })
 
 const groups = computed(() => {
@@ -65,10 +59,17 @@ function topHeroes(aug) {
   return aug.fitHeroes.map((id) => data.value.heroById.get(id)).filter(Boolean)
 }
 
+// 只统计正收益英雄：fitCount 为正收益英雄总数，头像最多展示其中提升最高的前 5 位，余下的写 +N
+function moreHeroes(aug) {
+  const shown = topHeroes(aug).length
+  return Math.max(0, (aug.fitCount || 0) - shown)
+}
+
 function clearFilters() {
-  query.value = ''
   level.value = 'all'
 }
+
+const getScroller = () => scrollEl.value
 
 function openAug(aug) {
   navigate('augment', { id: aug.id })
@@ -76,15 +77,13 @@ function openAug(aug) {
 </script>
 
 <template>
-  <main ref="pageEl" class="page-view scroll-area aug-rank-view">
-    <div class="aug-rank-wrap">
-      <header class="view-head">
-        <div class="view-titles">
-          <h1>海克斯排行</h1>
-        </div>
-      </header>
+  <main class="ranking-view aug-rank-view">
+    <header class="page-head">
+      <h1>海克斯排行</h1>
+    </header>
 
-      <!-- 工具栏：展示方式切换 + 品质筛选 + 搜索 + 计数 -->
+    <div class="page-toolbar">
+      <!-- 工具栏：展示方式切换 + 品质筛选 + 计数（与强度排行同一套布局，无搜索框） -->
       <section class="aug-toolbar" aria-label="海克斯排行筛选">
         <div class="view-seg" role="group" aria-label="展示方式">
           <button
@@ -113,20 +112,6 @@ function openAug(aug) {
 
         <div class="controls">
           <SelectMenu v-model="level" :options="QUALITY_OPTIONS" icon="filter" aria-label="按品质筛选" :disabled="loading" />
-          <label class="search-field aug-search">
-            <AppIcon name="search" :size="14" :stroke="2" />
-            <input
-              v-model="query"
-              type="text"
-              placeholder="搜索海克斯 / 别称 / 描述"
-              autocomplete="off"
-              spellcheck="false"
-              aria-label="搜索海克斯"
-            />
-            <button v-if="query" type="button" class="search-clear" aria-label="清空搜索" @click="query = ''">
-              <AppIcon name="x" :size="12" :stroke="2.2" />
-            </button>
-          </label>
           <div class="count-chip tnum" aria-live="polite">
             <template v-if="loading">读取数据…</template>
             <template v-else-if="filtered.length === total">共 {{ total }} 个</template>
@@ -134,22 +119,26 @@ function openAug(aug) {
           </div>
         </div>
       </section>
+    </div>
 
-      <!-- 加载中 -->
-      <div v-if="loading" class="sk-grid" aria-hidden="true">
+    <!-- 只有下方列表区滚动：标题与工具栏固定，与强度排行同一结构 -->
+    <div ref="scrollEl" class="aug-scroll scroll-area">
+      <div class="aug-scroll-inner">
+        <!-- 加载中 -->
+        <div v-if="loading" class="sk-grid" aria-hidden="true">
         <div v-for="n in 12" :key="n" class="sk-card skeleton-panel"></div>
       </div>
 
-      <!-- 加载失败 -->
-      <div v-else-if="failed" class="state-box panel-card">
+        <!-- 加载失败 -->
+        <div v-else-if="failed" class="state-box panel-card">
         <span class="state-icon"><AppIcon name="info" :size="22" /></span>
         <strong>海克斯数据加载失败</strong>
         <p>{{ error }}</p>
         <PressButton variant="solid" class="state-btn" @click="reload">重新加载</PressButton>
       </div>
 
-      <!-- 无匹配 -->
-      <div v-else-if="!filtered.length" class="state-box panel-card">
+        <!-- 无匹配 -->
+        <div v-else-if="!filtered.length" class="state-box panel-card">
         <span class="state-icon"><AppIcon name="search" :size="22" /></span>
         <strong>没有找到匹配的海克斯</strong>
         <p>换个关键词或品质筛选试试。</p>
@@ -214,9 +203,9 @@ function openAug(aug) {
                     decoding="async"
                     draggable="false"
                   />
-                  <span v-if="aug.fitCount > aug.fitHeroes.length" class="avatar-more tnum">+{{ aug.fitCount - aug.fitHeroes.length }}</span>
+                  <span v-if="moreHeroes(aug) > 0" class="avatar-more tnum">+{{ moreHeroes(aug) }}</span>
                 </span>
-                <span v-else class="hero-cap">暂无</span>
+                <span v-else class="hero-cap is-empty">暂无</span>
               </div>
             </button>
           </div>
@@ -224,6 +213,7 @@ function openAug(aug) {
           <!-- 列表视图 -->
           <div v-else class="list-card">
             <div class="list-head list-grid">
+              <span class="c-center">排名</span>
               <span>海克斯</span>
               <span class="c-center">品质</span>
               <span class="c-center">胜率</span>
@@ -234,12 +224,15 @@ function openAug(aug) {
               <span aria-hidden="true"></span>
             </div>
             <button
-              v-for="aug in g.items"
+              v-for="(aug, i) in g.items"
               :key="aug.id"
               type="button"
               class="list-row list-grid"
               @click="openAug(aug)"
             >
+              <span class="c-center">
+                <span class="rank-num tnum" :class="{ 'is-top': i < 3 }">{{ i + 1 }}</span>
+              </span>
               <span class="list-aug">
                 <span class="aug-tile sm">
                   <img
@@ -258,47 +251,97 @@ function openAug(aug) {
               <span class="c-center"><b class="val tnum" :class="deltaClass(aug.delta)">{{ fmtDelta(aug.delta) }}</b></span>
               <span class="c-center num tnum">{{ fmt2(aug.pick) }}<small>%</small></span>
               <span class="c-center num tnum">{{ fmtInt(aug.games) }}</span>
-              <span class="c-center avatars">
-                <img
-                  v-for="h in topHeroes(aug)"
-                  :key="h.id"
-                  class="avatar"
-                  :src="iconSrc('champ', h.id)"
-                  :alt="h.name"
-                  :title="h.name"
-                  loading="lazy"
-                  decoding="async"
-                  draggable="false"
-                />
-                <span v-if="aug.fitCount > (aug.fitHeroes || []).length" class="avatar-more tnum">+{{ aug.fitCount - aug.fitHeroes.length }}</span>
+              <span class="c-center">
+                <span v-if="topHeroes(aug).length" class="avatars">
+                  <img
+                    v-for="h in topHeroes(aug)"
+                    :key="h.id"
+                    class="avatar"
+                    :src="iconSrc('champ', h.id)"
+                    :alt="h.name"
+                    :title="h.name"
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                  <span v-if="moreHeroes(aug) > 0" class="avatar-more tnum">+{{ moreHeroes(aug) }}</span>
+                </span>
+                <span v-else class="muted">暂无</span>
               </span>
               <span class="c-center list-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
             </button>
           </div>
         </section>
       </template>
+      </div>
     </div>
 
-    <BackToTop :get-scroller="() => pageEl" />
+    <BackToTop :get-scroller="getScroller" />
   </main>
 </template>
 
 <style scoped>
-.aug-rank-wrap {
-  max-width: 1180px;
-  margin: 0 auto;
+/* 页面骨架与强度排行完全同一套：padding 24、标题 40 高垂直居中、标题→工具栏 12、工具栏 36 高、工具栏→列表 12 */
+.aug-rank-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-title-gap);
+  padding: var(--space-page-top) var(--space-page) var(--space-page);
+}
+
+.aug-rank-view .page-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.aug-rank-view .page-head h1 {
+  margin: 0;
+  flex: none;
+  font-size: var(--fs-headline-lg);
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+/* 右侧筛选 + 计数与列表卡片右缘对齐（列表右侧为滚动条槽 10 + 外边距 14 = 24） */
+.aug-rank-view .page-toolbar {
+  flex: none;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding-right: 24px;
+}
+
+/* 只有下方内容区滚动：滚动条落在卡片网格右侧留白里，与强度排行一致 */
+.aug-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.aug-scroll-inner {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-right: 14px;
   padding-bottom: 8px;
-}
-
-.aug-rank-wrap .view-head {
-  margin-bottom: 0;
+  min-width: 0;
 }
 
 /* ---- 工具栏 ---- */
 .aug-toolbar {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -359,10 +402,6 @@ function openAug(aug) {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
-}
-
-.aug-search {
-  width: 240px;
 }
 
 /* ---- 梯度分组 ---- */
@@ -503,17 +542,18 @@ function openAug(aug) {
   font-weight: 600;
   white-space: nowrap;
 }
+/* 卡片上的品质文字用「文字专用色」：不能拿胶囊的白字色（白底上会看不见，之前只有棱彩可见） */
 .card-quality.q-prismatic {
   color: var(--primary);
 }
 .card-quality.q-gold {
-  color: var(--q-gold-text);
+  color: var(--q-gold-label);
 }
 .card-quality.q-silver {
-  color: var(--q-silver-text);
+  color: var(--q-silver-label);
 }
 .card-quality.q-special {
-  color: var(--q-special-text);
+  color: var(--q-special-label);
 }
 
 .card-stats {
@@ -633,9 +673,33 @@ function openAug(aug) {
 
 .list-grid {
   display: grid;
-  grid-template-columns: minmax(170px, 1.2fr) 76px 82px 90px 82px 86px 132px 22px;
+  /* 排名 / 海克斯 / 品质 / 胜率 / 胜率变化 / 登场率 / 场次 / 适配英雄 / 箭头 */
+  grid-template-columns: 44px minmax(160px, 1.2fr) 76px 82px 90px 82px 86px 132px 22px;
   align-items: center;
   column-gap: 10px;
+}
+
+/* 序号列：与强度排行 / 适配英雄同一套 .rank-num（1–3 名金色加粗） */
+.rank-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.rank-num.is-top {
+  color: var(--rank-gold);
+  font-weight: 800;
+}
+
+.muted {
+  font-size: 12px;
+  color: var(--text-3);
 }
 
 .list-head {
@@ -716,6 +780,14 @@ function openAug(aug) {
 .val.is-zero {
   color: var(--text-3);
 }
+/* 列表视图胜率：百分号跟随数字同色 */
+.val.is-high small,
+.val.is-pos small,
+.val.is-low small,
+.val.is-neg small {
+  color: inherit;
+  opacity: 0.72;
+}
 
 .num {
   font-size: 12.5px;
@@ -790,10 +862,10 @@ function openAug(aug) {
 
 @media (max-width: 980px) {
   .list-grid {
-    grid-template-columns: minmax(150px, 1.2fr) 76px 82px 90px 82px 22px;
+    grid-template-columns: 40px minmax(150px, 1.2fr) 76px 82px 90px 82px 22px;
   }
-  .list-grid > :nth-child(6),
-  .list-grid > :nth-child(7) {
+  .list-grid > :nth-child(7),
+  .list-grid > :nth-child(8) {
     display: none;
   }
 }

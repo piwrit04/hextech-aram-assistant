@@ -400,7 +400,7 @@ const confCols = computed(() => {
                     <span class="syn-name">{{ r.aug.name }}</span>
                   </span>
                   <span class="c-center"><b class="syn-delta tnum is-pos">{{ fmtDelta(r.lift) }}</b></span>
-                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-wr tnum" :class="winClass(r.wr)">{{ fmt2(r.wr) }}%</span></span>
                   <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
                 </button>
               </ScrollList>
@@ -437,7 +437,7 @@ const confCols = computed(() => {
                     <span class="syn-name">{{ r.aug.name }}</span>
                   </span>
                   <span class="c-center"><b class="syn-delta tnum is-neg">{{ fmtDelta(r.lift) }}</b></span>
-                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-wr tnum" :class="winClass(r.wr)">{{ fmt2(r.wr) }}%</span></span>
                   <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
                 </button>
               </ScrollList>
@@ -503,7 +503,7 @@ const confCols = computed(() => {
                   <span class="c-center">
                     <b class="syn-delta tnum" :class="deltaClass(r.lift)">{{ fmtDelta(r.lift) }}</b>
                   </span>
-                  <span class="c-center"><span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span></span>
+                  <span class="c-center"><span class="syn-wr tnum" :class="winClass(r.wr)">{{ fmt2(r.wr) }}%</span></span>
                   <span class="c-center"><span class="syn-sample tnum">{{ fmtInt(r.sample) }}</span></span>
                 </button>
               </div>
@@ -641,6 +641,14 @@ const confCols = computed(() => {
 .stat-tile b.is-low,
 .stat-tile b.is-neg {
   color: var(--loss-text);
+}
+/* 百分号跟随数字一起染色（只降低一点不透明度，不再用灰色） */
+.stat-tile b.is-high small,
+.stat-tile b.is-pos small,
+.stat-tile b.is-low small,
+.stat-tile b.is-neg small {
+  color: inherit;
+  opacity: 0.72;
 }
 .stat-tile b.is-zero {
   color: var(--text-3);
@@ -951,6 +959,14 @@ const confCols = computed(() => {
 }
 .val.is-zero {
   color: var(--text-3);
+}
+/* 组合胜率等带 % 的胜率：百分号跟随数字同色（降低一点不透明度），不再单独变灰 */
+.val.is-high small,
+.val.is-pos small,
+.val.is-low small,
+.val.is-neg small {
+  color: inherit;
+  opacity: 0.72;
 }
 
 .fit {
@@ -1331,8 +1347,17 @@ const confCols = computed(() => {
 .syn-sample {
   font-size: 12px;
   color: var(--text-2);
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
+}
+
+.syn-wr.is-high {
+  color: var(--win-text);
+  font-weight: 600;
+}
+.syn-wr.is-low {
+  color: var(--loss-text);
+  font-weight: 600;
 }
 
 .syn-sample {

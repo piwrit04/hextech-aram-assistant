@@ -121,15 +121,7 @@ async function sweepAugments() {
   await waitUntil(`document.querySelectorAll('.aug-card').length === ${augments.length}`, 8000)
   for (let i = 0; i < augments.length; i++) {
     const a = augments[i]
-    if (!(await setInput(a.name))) {
-      fail('augment', a.id, a.name, '搜索框不存在')
-      continue
-    }
-    const found = await waitUntil(`[...document.querySelectorAll('.aug-card .card-name')].some((e) => e.innerText.trim() === ${JSON.stringify(a.name)})`, 3000, 40)
-    if (!found) {
-      fail('augment', a.id, a.name, '搜索结果里没有精确命名的卡片')
-      continue
-    }
+    // 海克斯排行已移除页内搜索框：239 张卡片全部在 DOM 里，按名称直接点对应卡片
     await evaluate(`(() => { const card = [...document.querySelectorAll('.aug-card')].find((c) => c.querySelector('.card-name')?.innerText.trim() === ${JSON.stringify(a.name)}); card && card.click(); return true })()`)
     const ok = await waitUntil(
       `document.querySelector('.augment-detail') && document.querySelector('.augment-detail h1') && (document.querySelectorAll('.augment-detail .sec .pair-row').length > 0 || document.querySelector('.augment-detail .inline-empty'))`,
@@ -137,7 +129,8 @@ async function sweepAugments() {
     )
     if (!ok) {
       const errBtn = await evaluate(`Boolean(document.querySelector('.augment-detail .state-btn'))`)
-      fail('augment', a.id, a.name, errBtn ? '错误态' : '适配英雄未渲染')
+      const onDetail = await evaluate(`Boolean(document.querySelector('.augment-detail'))`)
+      fail('augment', a.id, a.name, errBtn ? '错误态' : onDetail ? '适配英雄未渲染' : '未找到对应卡片 / 未进入详情')
     } else {
       const title = await evaluate(`document.querySelector('.augment-detail h1').innerText.trim()`)
       const timing = await evaluate(`document.querySelectorAll('.augment-detail .timing-card').length`)

@@ -125,6 +125,10 @@
   --q-special-bg: #6c54a8;
   --q-special-text: #ffffff;
   --q-special-shadow: 0 2px 8px rgba(108, 84, 168, 0.28);
+  /* 品质文字色（白底卡片上的纯文字标注，与胶囊用白字的 --q-*-text 区分开） */
+  --q-gold-label: #94600f;
+  --q-silver-label: #625d7c;
+  --q-special-label: #6c54a8;
   /* 兼容旧令牌名（不再被新组件引用） */
   --q-gold-border: transparent;
   --q-gold-dot: #94600f;
@@ -460,12 +464,15 @@
   --skill-e-text: #f0c47c;
   --q-gold-bg: #94600f;
   --q-gold-text: #ffffff;
+  --q-gold-label: #f1c27a;
   --q-gold-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --q-silver-bg: #625d7c;
   --q-silver-text: #ffffff;
+  --q-silver-label: #cfc9de;
   --q-silver-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --q-special-bg: #6c54a8;
   --q-special-text: #ffffff;
+  --q-special-label: #c9b1f5;
   --q-special-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 
 }

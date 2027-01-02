@@ -121,13 +121,13 @@ const getScroller = () => tableRef.value?.getScrollEl?.() || null
   padding: var(--space-page-top) var(--space-page) var(--space-page);
 }
 
-/* 标题独占一排 */
+/* 标题独占一排（与海克斯排行完全同一套：40 高内垂直居中 → h1 距容器顶 6px，行高 28） */
 .page-head {
   flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  min-height: 38px;
+  min-height: 40px;
 }
 
 .page-head h1 {
@@ -141,11 +141,12 @@ const getScroller = () => tableRef.value?.getScrollEl?.() || null
   white-space: nowrap;
 }
 
-/* 切换/筛选独立成行 */
+/* 切换/筛选独立成行；右侧控件与下方列表卡片右缘对齐（列表卡片右侧为滚动条槽 10 + 外边距 14 = 24） */
 .page-toolbar {
   flex: none;
-  min-height: 38px;
+  min-height: 36px;
   display: flex;
   align-items: center;
+  padding-right: 24px;
 }
 </style>
