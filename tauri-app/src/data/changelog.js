@@ -2,6 +2,14 @@
 // 每发一个新版本（package.json / tauri.conf.json / Cargo.toml 同步升号）就在最上面加一段。
 export const CHANGELOG = [
   {
+    version: '0.5.4',
+    date: '2027-01-02',
+    tags: ['侧边栏'],
+    items: [
+      '侧边栏展开/收起按钮从顶部控制栏移到侧边栏底部右侧（版本信息右侧）；收起后按钮在 76px 图标栏底部居中，顶部控制栏恢复只有主题切换与窗口按钮',
+    ],
+  },
+  {
     version: '0.5.3',
     date: '2027-01-02',
     tags: ['T级', '101', '动效', '侧边栏'],

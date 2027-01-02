@@ -128,9 +128,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="app-shell" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }">
     <AppBackdrop />
-    <AppSidebar :collapsed="sidebarCollapsed" />
+    <AppSidebar :collapsed="sidebarCollapsed" @toggle="toggleSidebar" />
     <div class="app-main">
-      <AppTopbar :sidebar-collapsed="sidebarCollapsed" @toggle-sidebar="toggleSidebar" />
+      <AppTopbar />
       <div class="view-host">
         <Transition :name="'page-' + route.direction" mode="out-in">
           <component :is="view" :key="viewKey" />

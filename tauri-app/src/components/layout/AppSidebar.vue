@@ -10,6 +10,7 @@ import { LINKS, openExternal } from '../../services/externalLinks'
 const props = defineProps({
   collapsed: { type: Boolean, default: false },
 })
+const emit = defineEmits(['toggle'])
 
 // 导航配置（对齐工具箱分组）：首页单独置顶无组名 → 对局 → 数据；设置降级为左下角图标，工具集暂不入口
 const NAV_GROUPS = [
@@ -129,19 +130,31 @@ async function go(item) {
       </template>
     </nav>
 
-    <!-- 底部状态区（分割线下方独占底栏）：标签退后、数值进胶囊成为视觉重点 -->
-    <div v-if="data" class="side-status">
-      <div class="status-row">
-        <span class="status-label">游戏版本</span>
-        <span class="status-value is-version">{{ data.meta.patch }}</span>
+    <!-- 底部栏：左侧状态区（标签退后、数值胶囊） + 右下角侧边栏展开/收起按钮 -->
+    <div class="sidebar-foot">
+      <div v-if="data" class="side-status">
+        <div class="status-row">
+          <span class="status-label">游戏版本</span>
+          <span class="status-value is-version">{{ data.meta.patch }}</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">数据更新</span>
+          <span class="status-value is-updated">{{ data.meta.date }}</span>
+        </div>
       </div>
-      <div class="status-row">
-        <span class="status-label">数据更新</span>
-        <span class="status-value is-updated">{{ data.meta.date }}</span>
+      <div v-else class="side-status">
+        <span class="status-label">大乱斗数据助手</span>
       </div>
-    </div>
-    <div v-else class="side-status">
-      <span class="status-label">大乱斗数据助手</span>
+      <button
+        type="button"
+        class="sidebar-toggle"
+        :aria-label="collapsed ? '展开侧边栏' : '收起侧边栏'"
+        :aria-pressed="collapsed"
+        v-tip="collapsed ? '展开侧边栏' : '收起侧边栏'"
+        @click="emit('toggle')"
+      >
+        <AppIcon :name="collapsed ? 'panelLeftOpen' : 'panelLeftClose'" :size="17" :stroke="1.9" />
+      </button>
     </div>
   </aside>
 </template>
@@ -350,14 +363,50 @@ async function go(item) {
 }
 
 /* 底部状态区（分割线下方、独占底栏）：标签是安静的灰字，胶囊只包住数值，强调重点在内容 */
-.side-status {
+.sidebar-foot {
   margin-top: auto;
-  padding: 12px 10px 0;
+  padding: 10px 8px 0;
   border-top: 1px solid var(--divider);
   flex: none;
   display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.side-status {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+  display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* 侧边栏展开/收起按钮：底部最右，与主题/窗口按钮同规格的安静图标钮 */
+.sidebar-toggle {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text-2);
+  transition:
+    background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out,
+    transform var(--dur-fast) ease-out;
+}
+
+.sidebar-toggle:hover {
+  background: var(--primary-wash);
+  color: var(--primary);
+}
+
+.sidebar-toggle:active {
+  transform: scale(0.92);
 }
 
 .status-row {
@@ -445,6 +494,11 @@ async function go(item) {
 .sidebar.is-collapsed .nav-gap {
   display: none;
 }
+.sidebar.is-collapsed .sidebar-foot {
+  justify-content: center;
+  padding: 10px 0 0;
+  gap: 0;
+}
 
 /* ---- 窄窗口：收成图标栏（Slim Rail） ---- */
 @media (max-width: 1120px) {
@@ -483,6 +537,11 @@ async function go(item) {
   }
   .nav-gap {
     display: none;
+  }
+  .sidebar-foot {
+    justify-content: center;
+    padding: 10px 0 0;
+    gap: 0;
   }
 }
 </style>
