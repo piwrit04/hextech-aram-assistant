@@ -9,6 +9,7 @@ import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra } from '../services/extrasData'
 import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
+import { filterByQuery } from '../utils/search'
 import { guideGroupOf } from '../constants/guides'
 
 const { route, navigate } = useRoute()
@@ -74,10 +75,10 @@ const sortedPairs = computed(() => {
 })
 
 const rows = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  const indexed = sortedPairs.value.map((item, i) => ({ ...item, rank: i + 1 }))
+  const q = query.value.trim()
+  const indexed = sortedPairs.value.map((item, i) => ({ ...item, hero: { ...item.hero, rank: i + 1 }, rank: i + 1 }))
   if (!q) return indexed
-  return indexed.filter((r) => (r.hero.name + ' ' + r.hero.title + ' ' + r.hero.roles.join(' ')).toLowerCase().includes(q))
+  return filterByQuery(indexed, q, 'hero')
 })
 </script>
 
@@ -104,12 +105,21 @@ const rows = computed(() => {
         <section class="aug-head panel-card enter-up" style="--i: 0">
           <div class="aug-main">
             <span class="aug-tile">
-              <img :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
+              <img
+                :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                :src="iconSrc('aug', aug.id)"
+                alt=""
+                draggable="false"
+              />
             </span>
             <div class="aug-copy">
               <div class="title-row">
                 <h1>{{ aug.name }}</h1>
                 <QualityPill :level="aug.level" />
+                <span v-if="guideGroup" class="accent-tag">
+                  <AppIcon name="sparkles" :size="12" :stroke="2.2" />
+                  特殊玩法 · {{ guideGroup.title }}
+                </span>
                 <PressButton
                   v-if="guideGroup"
                   class="guide-cta"
@@ -122,7 +132,6 @@ const rows = computed(() => {
                 </PressButton>
               </div>
               <p class="aug-desc">{{ aug.desc }}</p>
-              <span v-if="guideGroup" class="guide-tag">特殊玩法 · {{ guideGroup.title }}</span>
             </div>
           </div>
 
@@ -184,10 +193,10 @@ const rows = computed(() => {
               <span>排名</span>
               <span>英雄</span>
               <span class="c-center">定位</span>
-              <span class="c-right">搭配胜率</span>
-              <span class="c-right">胜率变化</span>
-              <span class="c-right">登场率</span>
-              <span class="c-right">对局数</span>
+              <span class="c-center">搭配胜率</span>
+              <span class="c-center">胜率变化</span>
+              <span class="c-center">登场率</span>
+              <span class="c-center">对局数</span>
               <span aria-hidden="true"></span>
             </div>
             <div v-if="rows.length" class="pair-list">
@@ -211,18 +220,18 @@ const rows = computed(() => {
                 <span class="role-cell">
                   <span v-for="role in row.hero.roles" :key="role" class="role-chip">{{ role }}</span>
                 </span>
-                <span class="c-right">
+                <span class="c-center">
                   <b class="val wr tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
                 </span>
-                <span class="c-right">
+                <span class="c-center">
                   <b class="val delta tnum" :class="deltaClass(row.delta)">{{ fmtDelta(row.delta) }}</b>
                 </span>
-                <span class="c-right num tnum">{{ fmt2(row.pick) }}<small>%</small></span>
-                <span class="c-right games tnum">{{ fmtInt(row.games) }}</span>
+                <span class="c-center num tnum">{{ fmt2(row.pick) }}<small>%</small></span>
+                <span class="c-center games tnum">{{ fmtInt(row.games) }}</span>
                 <span class="arrow-cell"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
               </button>
             </div>
-            <p v-else class="pair-empty">没有找到匹配的英雄，换个关键词试试。</p>
+            <p v-else class="pair-empty">没有找到匹配的英雄，换个关键词或筛选条件试试。</p>
           </template>
         </section>
       </template>
@@ -255,16 +264,16 @@ const rows = computed(() => {
 }
 
 .aug-tile {
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   flex: none;
   display: grid;
   place-items: center;
-  padding: 7px;
-  border-radius: var(--radius-window);
+  padding: 6px;
+  border-radius: var(--radius-inner);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
-  box-shadow: var(--aug-tile-shadow), var(--shadow-card);
+  box-shadow: var(--aug-tile-shadow);
 }
 
 .aug-tile img {
@@ -295,33 +304,46 @@ const rows = computed(() => {
 }
 
 .guide-cta {
-  height: 30px;
-  font-size: 12px;
+  height: 34px;
+  font-size: 13px;
   margin-left: auto;
 }
 
 .guide-cta :deep(.press-face) {
-  padding: 0 10px 0 9px;
-  gap: 4px;
+  padding: 0 12px 0 10px;
+  gap: 5px;
 }
 
 .aug-desc {
   margin: 7px 0 0;
-  font-size: 13.5px;
-  line-height: 21px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.guide-tag {
+/* 特殊玩法标签（DESIGN.md §1.6：全站统一 accent tag） */
+.accent-tag {
   display: inline-flex;
-  margin-top: 7px;
-  padding: 2px 9px;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-pink-strong);
-  color: var(--primary-text);
+  background: var(--accent-tag-bg);
+  border: 1px solid var(--accent-tag-border);
+  color: var(--text-1);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.accent-tag .app-icon {
+  color: var(--primary);
 }
 
 .aug-stats {
@@ -331,14 +353,18 @@ const rows = computed(() => {
   margin-top: 14px;
 }
 
+/* stat-tile = B 级内嵌块（DESIGN.md §7.1 / §4.1） */
 .stat-tile {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 12px;
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
+  background: var(--inset-bg);
+  border: none;
+  box-shadow: none;
   min-width: 0;
 }
 
@@ -347,16 +373,19 @@ const rows = computed(() => {
   line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
+  text-align: center;
 }
 
 .stat-tile b {
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: center;
+  max-width: 100%;
 }
 
 .stat-tile b small {
@@ -392,7 +421,7 @@ const rows = computed(() => {
 
 /* ---- 适配英雄列表 ---- */
 .heroes-card {
-  padding: 13px 14px 8px;
+  padding: 16px 18px 10px;
 }
 
 .hc-head {
@@ -437,9 +466,9 @@ const rows = computed(() => {
 .pair-thead,
 .pair-row {
   display: grid;
-  grid-template-columns: 44px minmax(170px, 1.35fr) minmax(104px, 0.8fr) 90px 88px 80px 90px 22px;
+  grid-template-columns: 48px minmax(150px, 1fr) 96px 92px 100px 84px 96px 24px;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 10px;
 }
 
 .pair-thead {
@@ -454,11 +483,13 @@ const rows = computed(() => {
 .c-center {
   display: flex;
   justify-content: center;
+  justify-self: stretch;
 }
 
 .c-right {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  justify-self: stretch;
 }
 
 .pair-list {
@@ -469,7 +500,7 @@ const rows = computed(() => {
 .pair-row {
   position: relative;
   width: 100%;
-  height: 44px;
+  height: 46px;
   padding: 0 8px;
   text-align: left;
   border-radius: var(--radius-control);
@@ -508,9 +539,9 @@ const rows = computed(() => {
 }
 
 .rank-num.is-top {
-  background: var(--pink-tint);
-  color: var(--primary-text);
-  font-weight: 700;
+  background: transparent;
+  color: var(--rank-gold);
+  font-weight: 800;
 }
 
 .hero-cell {
@@ -521,10 +552,10 @@ const rows = computed(() => {
 }
 
 .avatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  border-radius: var(--radius-control);
+  border-radius: 8px;
   object-fit: cover;
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
@@ -559,18 +590,23 @@ const rows = computed(() => {
 .role-cell {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   overflow: hidden;
 }
 
+/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
 .role-chip {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 6px;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
   color: var(--text-2);
   font-size: 12px;
   font-weight: 500;
@@ -748,16 +784,17 @@ const rows = computed(() => {
   text-align: center;
 }
 
+.detail-state .state-icon,
 .state-icon {
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: var(--radius-window);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  border-radius: var(--radius-inner);
+  background: var(--bg-subtle);
+  border: none;
+  color: var(--primary);
 }
 
 .detail-state strong {
@@ -782,7 +819,7 @@ const rows = computed(() => {
   }
   .pair-thead,
   .pair-row {
-    grid-template-columns: 40px minmax(150px, 1.3fr) minmax(90px, 0.7fr) 86px 82px 74px 76px 20px;
+    grid-template-columns: 44px minmax(140px, 1.2fr) 92px 84px 92px 78px 88px 22px;
   }
 }
 
@@ -793,14 +830,14 @@ const rows = computed(() => {
   }
   .pair-thead,
   .pair-row {
-    grid-template-columns: 40px minmax(140px, 1.3fr) minmax(84px, 0.7fr) 84px 80px 72px 20px;
+    grid-template-columns: 44px minmax(130px, 1.2fr) 88px 82px 88px 76px 20px;
   }
 }
 
 @media (max-width: 720px) {
   .pair-thead,
   .pair-row {
-    grid-template-columns: 38px minmax(130px, 1fr) 82px 20px;
+    grid-template-columns: 40px minmax(120px, 1fr) 82px 20px;
   }
   .pair-thead span:nth-child(3),
   .pair-thead span:nth-child(5),

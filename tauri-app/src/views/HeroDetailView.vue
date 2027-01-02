@@ -4,7 +4,7 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import TierBadge from '../components/ui/TierBadge.vue'
 import PressButton from '../components/ui/PressButton.vue'
-import PillSegmented from '../components/ui/PillSegmented.vue'
+import SelectMenu from '../components/ui/SelectMenu.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import BuildSection from '../components/detail/BuildSection.vue'
 import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
@@ -38,9 +38,6 @@ const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
 const levelFilter = ref('all')
-const qualityItems = computed(() =>
-  QUALITY_OPTIONS.map((opt) => ({ value: opt.value, label: opt.value === 'all' ? '全部' : opt.label })),
-)
 let requestSeq = 0
 
 async function load() {
@@ -128,7 +125,6 @@ function qualityDesc(level) {
               </div>
               <div class="hero-tags">
                 <span v-for="role in hero.roles" :key="role" class="role-chip">{{ role }}</span>
-                <span class="hero-mode">海克斯大乱斗 · 国服 101</span>
               </div>
             </div>
           </div>
@@ -153,20 +149,33 @@ function qualityDesc(level) {
           </div>
         </section>
 
-        <!-- 特殊玩法入口（只有 13 个玩法海克斯覆盖的英雄才有） -->
-        <section v-if="relatedGuides.length" class="guide-strip enter-up" style="--i: 1" aria-label="特殊玩法攻略">
-          <span class="guide-strip-label"><AppIcon name="book" :size="14" :stroke="1.9" />特殊玩法</span>
-          <button
-            v-for="aug in relatedGuides"
-            :key="aug.id"
-            type="button"
-            class="guide-chip"
-            @click="navigate('guide', { augId: aug.id, hero: hero.id })"
-          >
-            <img class="aug-mini" :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
-            <span>{{ aug.name }}</span>
-            <AppIcon name="chevronRight" :size="13" :stroke="2.1" />
-          </button>
+        <!-- 特殊玩法：独立 A 级卡片（DESIGN.md §7.4） -->
+        <section v-if="relatedGuides.length" class="guide-card panel-card enter-up" style="--i: 1" aria-label="特殊玩法攻略">
+          <header class="guide-card-head">
+            <AppIcon name="book" :size="16" :stroke="1.9" class="title-icon" />
+            <h2>特殊玩法</h2>
+            <span class="guide-count">{{ relatedGuides.length }} 个套路</span>
+          </header>
+          <div class="guide-chips">
+            <button
+              v-for="aug in relatedGuides"
+              :key="aug.id"
+              type="button"
+              class="guide-chip"
+              @click="navigate('guide', { augId: aug.id, hero: hero.id })"
+            >
+              <span class="aug-mini">
+                <img
+                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                  :src="iconSrc('aug', aug.id)"
+                  alt=""
+                  draggable="false"
+                />
+              </span>
+              <span>{{ aug.name }}</span>
+              <AppIcon name="chevronRight" :size="13" :stroke="2.1" />
+            </button>
+          </div>
         </section>
 
         <!-- 出装与加点 -->
@@ -184,15 +193,14 @@ function qualityDesc(level) {
           <header class="pairs-head">
             <div class="pairs-title">
               <h2>推荐海克斯</h2>
-              <span>共 {{ extra.augments.length }} 个 · 按该英雄搭配表现排序</span>
+              <span>共 {{ extra.augments.length }} 个 · 按英雄搭配表现排序</span>
             </div>
-            <PillSegmented
+            <SelectMenu
+              v-model="levelFilter"
               class="quality-filter"
-              item-class="qf-btn"
-              :model-value="levelFilter"
-              :options="qualityItems"
+              :options="QUALITY_OPTIONS"
+              icon="filter"
               aria-label="按品质筛选推荐海克斯"
-              @update:model-value="levelFilter = $event"
             />
           </header>
 
@@ -200,9 +208,9 @@ function qualityDesc(level) {
             <div class="pair-thead" role="row">
               <span role="columnheader">海克斯</span>
               <span role="columnheader" class="c-center">品质</span>
-              <span role="columnheader" class="c-right">搭配胜率</span>
-              <span role="columnheader" class="c-right">胜率变化</span>
-              <span role="columnheader" class="c-right">对局数</span>
+              <span role="columnheader" class="c-center">搭配胜率</span>
+              <span role="columnheader" class="c-center">胜率变化</span>
+              <span role="columnheader" class="c-center">对局数</span>
               <span role="columnheader" aria-hidden="true"></span>
             </div>
             <button
@@ -214,17 +222,25 @@ function qualityDesc(level) {
               @click="navigate('augment', { id: pair.id })"
             >
               <span class="p-aug">
-                <img class="aug-icon" :src="iconSrc('aug', pair.id)" alt="" loading="lazy" draggable="false" />
+                <span class="aug-icon">
+                  <img
+                    :class="{ 'is-light-ink': pair.iconTone === 'light' }"
+                    :src="iconSrc('aug', pair.id)"
+                    alt=""
+                    loading="lazy"
+                    draggable="false"
+                  />
+                </span>
                 <span class="p-name">{{ pair.name }}</span>
               </span>
               <span class="p-center"><QualityPill :level="pair.level" /></span>
-              <span class="p-right">
+              <span class="p-center">
                 <b class="p-wr tnum" :class="winClass(pair.wr)">{{ fmt2(pair.wr) }}<small>%</small></b>
               </span>
-              <span class="p-right">
+              <span class="p-center">
                 <b class="p-delta tnum" :class="deltaClass(pair.delta)">{{ fmtDelta(pair.delta) }}</b>
               </span>
-              <span class="p-right p-games tnum">{{ fmtInt(pair.games) }}</span>
+              <span class="p-center p-games tnum">{{ fmtInt(pair.games) }}</span>
               <span class="p-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
             </button>
             <p v-if="!pairs.length" class="pair-empty">该品质下暂无推荐海克斯</p>
@@ -304,13 +320,13 @@ function qualityDesc(level) {
 }
 
 .hero-title {
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
-  color: var(--primary-text);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-pink);
+  color: var(--text-2);
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .hero-tags {
@@ -321,23 +337,21 @@ function qualityDesc(level) {
   flex-wrap: wrap;
 }
 
+/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
 .role-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 40px;
   height: 22px;
-  padding: 0 8px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
   color: var(--text-2);
   font-size: 12px;
   font-weight: 500;
-}
-
-.hero-mode {
-  font-size: 12px;
-  color: var(--text-3);
-  margin-left: 2px;
+  line-height: 1;
 }
 
 .hero-stats {
@@ -347,30 +361,35 @@ function qualityDesc(level) {
   flex-wrap: wrap;
 }
 
+/* stat-tile = B 级内嵌块（DESIGN.md §7.1 / §4.1：无描边无阴影、整体居中） */
 .stat-tile {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  min-width: 88px;
-  padding: 7px 12px;
+  align-items: center;
+  gap: 2px;
+  min-width: 96px;
+  padding: 9px 12px;
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
+  background: var(--inset-bg);
+  border: none;
+  box-shadow: none;
 }
 
 .stat-tile span {
   font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
+  text-align: center;
 }
 
 .stat-tile b {
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
+  text-align: center;
 }
 
 .stat-tile b small {
@@ -396,45 +415,61 @@ function qualityDesc(level) {
 }
 
 .stat-tile.accent {
-  background: var(--accent-soft);
-  border-color: var(--border-pink-strong);
+  background: var(--stat-accent-bg);
+  border: none;
 }
 .stat-tile.accent b {
-  color: var(--primary-text);
+  color: var(--text-1);
 }
 
-/* ---- 特殊玩法入口 ---- */
-.guide-strip {
+/* ---- 特殊玩法：独立 A 级卡片（DESIGN.md §7.4） ---- */
+.guide-card {
+  padding: 14px 16px;
+}
+
+.guide-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-card-head h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.guide-count {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.guide-chips {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 2px 2px 0;
-}
-
-.guide-strip-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--primary-text);
-  margin-right: 2px;
+  margin-top: 10px;
 }
 
 .guide-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 9px 0 5px;
-  border-radius: var(--radius-pill);
+  gap: 7px;
+  height: 36px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
-  border: 1px solid var(--border-pink-strong);
+  border: 1px solid var(--control-border);
   color: var(--text-1);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--shadow-raised);
   transition:
     transform var(--dur-fast) ease-out,
     box-shadow var(--dur-fast) ease-out,
@@ -443,23 +478,33 @@ function qualityDesc(level) {
 
 .guide-chip:hover {
   transform: translateY(-1px);
-  border-color: var(--accent);
+  border-color: var(--border-pink-strong);
   box-shadow: var(--shadow-card-hover);
 }
 
 .guide-chip:active {
   transform: translateY(1px);
+  box-shadow: var(--shadow-raised-pressed);
 }
 
 .aug-mini {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
-  object-fit: contain;
-  padding: 2px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  padding: 3px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
+}
+
+.aug-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 /* ---- 出装 / 加点网格 ---- */
@@ -471,7 +516,7 @@ function qualityDesc(level) {
 
 /* ---- 推荐海克斯 ---- */
 .pairs-card {
-  padding: 13px 14px 8px;
+  padding: 16px 18px 10px;
 }
 
 .pairs-head {
@@ -509,11 +554,6 @@ function qualityDesc(level) {
 
 .quality-filter {
   margin-left: auto;
-  border-radius: var(--radius-inner);
-}
-
-.quality-filter :deep(.qf-btn) {
-  padding: 0 11px;
 }
 
 .pair-table {
@@ -524,9 +564,9 @@ function qualityDesc(level) {
 .pair-thead,
 .pair-row {
   display: grid;
-  grid-template-columns: minmax(200px, 1.6fr) 86px 96px 96px 96px 22px;
+  grid-template-columns: minmax(160px, 1fr) 76px 92px 100px 96px 24px;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 10px;
 }
 
 .pair-thead {
@@ -570,15 +610,23 @@ function qualityDesc(level) {
 }
 
 .aug-icon {
+  display: inline-grid;
+  place-items: center;
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: var(--radius-control);
-  padding: 2px;
-  object-fit: contain;
+  border-radius: 8px;
+  padding: 3px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
+}
+
+.aug-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .p-name {
@@ -594,12 +642,7 @@ function qualityDesc(level) {
 .p-center {
   display: flex;
   justify-content: center;
-}
-
-.c-right,
-.p-right {
-  display: flex;
-  justify-content: flex-end;
+  justify-self: stretch;
 }
 
 .p-wr {
@@ -704,16 +747,17 @@ function qualityDesc(level) {
   text-align: center;
 }
 
+.detail-state .state-icon,
 .state-icon {
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  border-radius: var(--radius-window);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  border-radius: var(--radius-inner);
+  background: var(--bg-subtle);
+  border: none;
+  color: var(--primary);
 }
 
 .detail-state strong {
@@ -740,14 +784,14 @@ function qualityDesc(level) {
   }
   .pair-thead,
   .pair-row {
-    grid-template-columns: minmax(150px, 1.4fr) 80px 88px 88px 78px 20px;
+    grid-template-columns: minmax(140px, 1fr) 72px 86px 92px 88px 20px;
   }
 }
 
 @media (max-width: 760px) {
   .pair-thead,
   .pair-row {
-    grid-template-columns: minmax(130px, 1.4fr) 82px 88px 18px;
+    grid-template-columns: minmax(120px, 1fr) 72px 82px 18px;
   }
   .pair-thead span:nth-child(4),
   .pair-thead span:nth-child(5),

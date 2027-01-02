@@ -184,7 +184,7 @@ async function openTool(tool) {
   border-radius: var(--radius-inner);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .tool-copy {

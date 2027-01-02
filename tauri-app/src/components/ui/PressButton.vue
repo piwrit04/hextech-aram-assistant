@@ -76,9 +76,9 @@ defineExpose({
   --face-bg: var(--primary);
   --face-border: transparent;
   --face-text: var(--on-primary);
-  --face-edge: var(--primary-press);
-  --face-shadow: var(--primary-shadow);
-  --face-inset: rgba(255, 255, 255, 0.3);
+  --face-edge: var(--press-solid-edge);
+  --face-shadow: var(--press-solid-shadow);
+  --face-inset: var(--press-solid-inset);
 }
 
 .press-btn.is-emphasis,
@@ -86,15 +86,15 @@ defineExpose({
   --face-bg: var(--primary);
   --face-border: transparent;
   --face-text: var(--on-primary);
-  --face-edge: var(--primary-press);
-  --face-shadow: var(--primary-shadow);
-  --face-inset: rgba(255, 255, 255, 0.3);
+  --face-edge: var(--press-solid-edge);
+  --face-shadow: var(--press-solid-shadow);
+  --face-inset: var(--press-solid-inset);
 }
 
 .press-btn.v-field.is-emphasis {
   --face-bg: var(--accent-soft);
   --face-border: var(--border-pink-strong);
-  --face-text: var(--primary-text);
+  --face-text: var(--text-1);
   --face-edge: var(--press-edge-soft);
   --face-shadow: rgba(70, 45, 80, 0.05);
   --face-inset: rgba(255, 255, 255, 0.4);

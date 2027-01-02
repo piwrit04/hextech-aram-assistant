@@ -2,52 +2,63 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  tier: { type: String, default: 'C' },
+  tier: { type: String, default: 'T2' },
 })
 
-const cls = computed(() => 't-' + String(props.tier || 'C').toLowerCase())
+const TIER_RULE = {
+  OP: '胜率 ≥ 55.00%',
+  T0: '胜率 53.00%–55.00%',
+  T1: '胜率 50.00%–53.00%',
+  T2: '胜率 < 50.00%',
+}
+
+const key = computed(() => String(props.tier || 'T2').toUpperCase())
+const cls = computed(() => 't-' + key.value.toLowerCase())
+const tip = computed(() => `强度 ${key.value}：${TIER_RULE[key.value] || ''}`)
 </script>
 
 <template>
-  <span class="tier-badge" :class="cls" v-tip="'强度 ' + tier" :aria-label="'强度 ' + tier">{{ tier }}</span>
+  <span class="tier-badge" :class="cls" v-tip="tip" :aria-label="tip">{{ key }}</span>
 </template>
 
 <style scoped>
+/* DESIGN.md §1.4：OP / T0 / T1 / T2，固定 44×24 胶囊 */
 .tier-badge {
   display: inline-grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
-  border-radius: var(--radius-control);
+  width: 44px;
+  height: 24px;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-.t-s {
-  background: var(--tier-s-bg);
-  border-color: var(--tier-s-border);
-  color: var(--tier-s-text);
-  box-shadow: var(--tier-s-shadow);
+.t-op {
+  background: var(--tier-op-bg);
+  border-color: var(--tier-op-border);
+  color: var(--tier-op-text);
+  box-shadow: var(--tier-op-shadow);
 }
 
-.t-a {
-  background: var(--tier-a-bg);
-  border-color: var(--tier-a-border);
-  color: var(--tier-a-text);
+.t-t0 {
+  background: var(--tier-t0-bg);
+  border-color: var(--tier-t0-border);
+  color: var(--tier-t0-text);
 }
 
-.t-b {
-  background: var(--tier-b-bg);
-  border-color: var(--tier-b-border);
-  color: var(--tier-b-text);
+.t-t1 {
+  background: var(--tier-t1-bg);
+  border-color: var(--tier-t1-border);
+  color: var(--tier-t1-text);
 }
 
-.t-c {
-  background: var(--tier-c-bg);
-  border-color: var(--tier-c-border);
-  color: var(--tier-c-text);
+.t-t2 {
+  background: var(--tier-t2-bg);
+  border-color: var(--tier-t2-border);
+  color: var(--tier-t2-text);
 }
 </style>

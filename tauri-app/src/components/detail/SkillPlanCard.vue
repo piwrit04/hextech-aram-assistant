@@ -4,7 +4,6 @@ import { fmtPct, winClass } from '../../utils/format'
 defineProps({
   plans: { type: Array, default: () => [] },
   limit: { type: Number, default: 2 },
-  note: { type: String, default: '' },
 })
 </script>
 
@@ -12,9 +11,7 @@ defineProps({
   <section class="panel-card skill-card">
     <header class="sk-head">
       <h3>技能加点</h3>
-      <span class="sk-scope">该英雄整体加点 · 未按海克斯区分</span>
     </header>
-    <p v-if="note" class="sk-note">{{ note }}</p>
     <div v-if="plans.length" class="sk-list">
       <div v-for="(plan, i) in plans.slice(0, limit)" :key="i" class="sk-plan">
         <div class="sk-summary">
@@ -26,7 +23,12 @@ defineProps({
           </span>
         </div>
         <div class="sk-seq" :aria-label="'加点顺序 ' + (plan.sequence || []).join(' ')">
-          <span v-for="(step, idx) in plan.sequence" :key="idx" class="sk-step" :class="{ 'is-ult': step === 'R' }">
+          <span
+            v-for="(step, idx) in plan.sequence"
+            :key="idx"
+            class="sk-step"
+            :class="'k-' + String(step || '').toLowerCase()"
+          >
             <small>{{ idx + 1 }}</small>
             <b>{{ step }}</b>
           </span>
@@ -39,7 +41,9 @@ defineProps({
 
 <style scoped>
 .skill-card {
-  padding: 13px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 12px;
   min-width: 0;
 }
 
@@ -53,27 +57,11 @@ defineProps({
 
 .sk-head h3 {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
-}
-
-.sk-scope {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sk-note {
-  margin: 8px 2px 0;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--text-3);
 }
 
 .sk-list {
@@ -81,6 +69,7 @@ defineProps({
   flex-direction: column;
   gap: 9px;
   padding-top: 9px;
+  flex: 1;
 }
 
 .sk-plan + .sk-plan {
@@ -147,11 +136,12 @@ defineProps({
   color: var(--text-3);
 }
 
+/* DESIGN.md §8.1：Q / W / E / R 四色区分，格子几何统一 */
 .sk-step b {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 20px;
+  height: 22px;
   border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
@@ -161,11 +151,29 @@ defineProps({
   line-height: 1;
 }
 
-.sk-step.is-ult b {
+.sk-step.k-q b {
+  background: var(--skill-q-bg);
+  border-color: var(--skill-q-border);
+  color: var(--skill-q-text);
+}
+
+.sk-step.k-w b {
+  background: var(--skill-w-bg);
+  border-color: var(--skill-w-border);
+  color: var(--skill-w-text);
+}
+
+.sk-step.k-e b {
+  background: var(--skill-e-bg);
+  border-color: var(--skill-e-border);
+  color: var(--skill-e-text);
+}
+
+.sk-step.k-r b {
   background: var(--primary);
   border-color: transparent;
   color: var(--on-primary);
-  box-shadow: 0 1px 4px var(--primary-shadow);
+  box-shadow: 0 1px 4px rgba(238, 112, 147, 0.35);
 }
 
 .sk-empty {

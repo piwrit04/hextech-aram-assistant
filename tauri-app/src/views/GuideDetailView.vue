@@ -12,6 +12,7 @@ import { loadAugmentExtra, loadHeroExtra } from '../services/extrasData'
 import { iconSrc } from '../services/icons'
 import { guideGroupOf } from '../constants/guides'
 import { equipmentRows } from '../utils/build'
+import { filterByQuery } from '../utils/search'
 import { fmt2, fmtPct, fmtDelta, fmtDeltaNum, fmtInt, winClass, deltaClass } from '../utils/format'
 
 const { route, navigate } = useRoute()
@@ -85,9 +86,9 @@ watch(
 )
 
 const fitList = computed(() => {
-  const q = fitQuery.value.trim().toLowerCase()
+  const q = fitQuery.value.trim()
   if (!q) return sortedPairs.value
-  return sortedPairs.value.filter((p) => (p.hero.name + ' ' + (p.hero.title || '')).toLowerCase().includes(q))
+  return filterByQuery(sortedPairs.value, q, 'hero')
 })
 
 const selectedPair = computed(() => sortedPairs.value.find((p) => p.id === selectedId.value) || null)
@@ -175,13 +176,21 @@ watch(dataVersion, () => {
           <div class="head-top">
             <div class="head-main">
               <span class="aug-tile">
-                <img :src="iconSrc('aug', aug.id)" alt="" draggable="false" />
+                <img
+                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                  :src="iconSrc('aug', aug.id)"
+                  alt=""
+                  draggable="false"
+                />
               </span>
               <div class="head-copy">
-                <p class="kicker">特殊玩法 · {{ group.title }}</p>
                 <div class="title-row">
                   <h1>{{ aug.name }}</h1>
                   <QualityPill :level="aug.level" />
+                  <span class="accent-tag">
+                    <AppIcon name="sparkles" :size="12" :stroke="2.2" />
+                    特殊玩法 · {{ group.title }}
+                  </span>
                 </div>
                 <p class="aug-desc">{{ aug.desc }}</p>
               </div>
@@ -232,7 +241,7 @@ watch(dataVersion, () => {
                 <input
                   v-model="fitQuery"
                   type="text"
-                  placeholder="搜索适配英雄"
+                  placeholder="搜索英雄 / 称号 / 定位"
                   autocomplete="off"
                   spellcheck="false"
                   aria-label="搜索适配英雄"
@@ -242,7 +251,6 @@ watch(dataVersion, () => {
                   <AppIcon name="x" :size="12" :stroke="2.2" />
                 </button>
               </label>
-              <p class="fit-hint">按 101 适配榜排序，数字为搭配胜率与胜率变化（百分点）。</p>
             </header>
 
             <div class="fit-list scroll-area">
@@ -267,7 +275,7 @@ watch(dataVersion, () => {
 
               <div v-else-if="!fitList.length" class="fit-empty">
                 <strong>没有找到匹配的英雄</strong>
-                <p>换一个关键词试试。</p>
+                <p>换个关键词或筛选条件试试。</p>
                 <button type="button" class="flat-btn mini-btn" @click="fitQuery = ''">清除搜索</button>
               </div>
 
@@ -312,7 +320,9 @@ watch(dataVersion, () => {
                   <img class="hero-avatar" :src="iconSrc('champ', selectedPair.id)" alt="" draggable="false" />
                   <div class="hero-copy">
                     <strong>{{ selectedPair.hero.name }}</strong>
-                    <small>{{ selectedPair.hero.title }} · {{ selectedPair.hero.roles.join(' / ') }}</small>
+                    <span class="hero-roles">
+                      <span v-for="role in selectedPair.hero.roles" :key="role" class="role-chip">{{ role }}</span>
+                    </span>
                   </div>
                   <button type="button" class="flat-btn hero-link" @click="navigate('hero', { id: selectedPair.id })">
                     查看英雄详情
@@ -352,22 +362,11 @@ watch(dataVersion, () => {
               </div>
 
               <template v-else-if="heroExtra">
-                <SkillPlanCard
-                  class="enter-up"
-                  style="--i: 2"
-                  :plans="heroExtra.skills"
-                  :limit="2"
-                  note="101 暂无按海克斯区分的技能加点。以下为 101 该英雄的整体加点。"
-                />
+                <SkillPlanCard class="enter-up" style="--i: 2" :plans="heroExtra.skills" :limit="2" />
 
                 <div class="build-head enter-up" style="--i: 3">
                   <h2>出装推荐</h2>
-                  <span class="scope-tag">整体出装 · 未按海克斯区分</span>
                 </div>
-                <p class="build-note enter-up" style="--i: 3">
-                  本页暂无按海克斯区分的出装。以下为 101 该英雄的整体出装；完整列表可查看
-                  <button type="button" class="link-btn" @click="navigate('hero', { id: selectedPair.id })">英雄详情</button>。
-                </p>
 
                 <div class="build-grid">
                   <BuildSection class="enter-up" style="--i: 4" title="核心三件套" :rows="cores" />
@@ -392,7 +391,7 @@ watch(dataVersion, () => {
 
 <style scoped>
 .detail-wrap {
-  max-width: 1220px;
+  max-width: 1180px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -400,12 +399,9 @@ watch(dataVersion, () => {
   padding-bottom: 8px;
 }
 
-/* ---- 头部 ---- */
+/* ---- 头部（DESIGN.md §7.3：与海克斯详情同构） ---- */
 .guide-head {
-  padding: 15px 18px 13px;
-  background:
-    radial-gradient(460px 180px at 0% 0%, var(--accent-soft), transparent 78%),
-    var(--bg-surface);
+  padding: 16px 18px 14px;
 }
 
 .head-top {
@@ -428,11 +424,11 @@ watch(dataVersion, () => {
   flex: none;
   display: grid;
   place-items: center;
-  padding: 7px;
-  border-radius: var(--radius-window);
+  padding: 6px;
+  border-radius: var(--radius-inner);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
-  box-shadow: var(--aug-tile-shadow), var(--shadow-card);
+  box-shadow: var(--aug-tile-shadow);
 }
 
 .aug-tile img {
@@ -446,12 +442,25 @@ watch(dataVersion, () => {
   flex: 1;
 }
 
-.kicker {
-  margin: 0 0 2px;
+/* 特殊玩法标签（DESIGN.md §1.6 统一 accent tag） */
+.accent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-tag-bg);
+  border: 1px solid var(--accent-tag-border);
+  color: var(--text-1);
   font-size: 12px;
   font-weight: 600;
-  color: var(--primary-text);
-  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.accent-tag .app-icon {
+  color: var(--primary);
 }
 
 .title-row {
@@ -471,17 +480,21 @@ watch(dataVersion, () => {
 }
 
 .aug-desc {
-  margin: 6px 0 0;
+  margin: 7px 0 0;
   font-size: 13px;
   line-height: 20px;
   color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .data-cta {
-  height: 32px;
-  padding: 0 11px 0 9px;
+  height: 34px;
+  padding: 0 12px 0 10px;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   flex: none;
 }
 
@@ -489,17 +502,21 @@ watch(dataVersion, () => {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 13px;
+  margin-top: 14px;
 }
 
+/* stat-tile = B 级内嵌块（DESIGN.md §7.1 / §4.1：无描边无阴影、整体居中） */
 .stat-tile {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 12px;
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
+  background: var(--inset-bg);
+  border: none;
+  box-shadow: none;
   min-width: 0;
 }
 
@@ -508,16 +525,19 @@ watch(dataVersion, () => {
   line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
+  text-align: center;
 }
 
 .stat-tile b {
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: center;
+  max-width: 100%;
 }
 
 .stat-tile b small {
@@ -528,11 +548,12 @@ watch(dataVersion, () => {
 }
 
 .stat-tile.small {
-  padding: 6px 11px;
+  padding: 8px 10px;
 }
 
 .stat-tile.small b {
   font-size: 15px;
+  line-height: 20px;
 }
 
 .stat-tile b.is-high {
@@ -562,7 +583,7 @@ watch(dataVersion, () => {
 /* ---- 工作区 ---- */
 .workbench {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -573,7 +594,7 @@ watch(dataVersion, () => {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 24px);
-  padding: 13px 8px 8px 12px;
+  padding: 16px 10px 10px 14px;
   overflow: hidden;
 }
 
@@ -596,13 +617,17 @@ watch(dataVersion, () => {
   color: var(--text-1);
 }
 
+/* 计数胶囊中性（DESIGN.md §5.1） */
 .count-chip {
   margin-left: auto;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
-  color: var(--text-2);
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -611,28 +636,25 @@ watch(dataVersion, () => {
 .fit-search {
   width: 100%;
   height: 32px;
-  margin-top: 9px;
+  margin-top: 10px;
 }
 
 .fit-clear {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-xs);
   color: var(--text-3);
   flex: none;
 }
 .fit-clear:hover {
-  background: var(--pink-tint);
-  color: var(--primary-text);
+  background: var(--primary-wash);
+  color: var(--text-1);
 }
 
 .fit-hint {
-  margin: 7px 0 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
+  display: none;
 }
 
 .fit-list {
@@ -656,7 +678,7 @@ watch(dataVersion, () => {
 
 .fit-row.is-selected {
   background: var(--row-selected);
-  box-shadow: inset 0 0 0 1px var(--border-pink-strong);
+  box-shadow: inset 3px 0 0 var(--primary);
   border-bottom-color: transparent;
 }
 
@@ -678,14 +700,14 @@ watch(dataVersion, () => {
 }
 
 .fit-row:hover .fit-select .fit-copy strong {
-  color: var(--primary-text);
+  color: var(--text-1);
 }
 
 .avatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  border-radius: var(--radius-control);
+  border-radius: 8px;
   object-fit: cover;
   border: 1px solid var(--border-pink);
   background: var(--bg-subtle);
@@ -710,7 +732,8 @@ watch(dataVersion, () => {
 }
 
 .fit-row.is-selected .fit-copy strong {
-  color: var(--primary-text);
+  color: var(--text-1);
+  font-weight: 700;
 }
 
 .fit-copy small {
@@ -772,8 +795,8 @@ watch(dataVersion, () => {
 }
 
 .fit-link:hover {
-  background: var(--pink-tint);
-  color: var(--primary-text);
+  background: var(--primary-wash);
+  color: var(--primary);
   opacity: 1;
 }
 
@@ -857,7 +880,7 @@ watch(dataVersion, () => {
 }
 
 .hero-head {
-  padding: 12px 14px;
+  padding: 14px 16px;
 }
 
 .hero-id {
@@ -868,17 +891,18 @@ watch(dataVersion, () => {
 }
 
 .hero-avatar {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   flex: none;
   border-radius: var(--radius-inner);
   object-fit: cover;
-  border: 2px solid var(--border-pink-strong);
+  border: 1px solid var(--border-lavender);
 }
 
 .hero-copy {
   display: flex;
   flex-direction: column;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
@@ -893,20 +917,35 @@ watch(dataVersion, () => {
   text-overflow: ellipsis;
 }
 
-.hero-copy small {
+.hero-roles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+  color: var(--text-2);
   font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .hero-link {
-  height: 30px;
-  padding: 0 9px 0 11px;
+  height: 32px;
+  padding: 0 10px 0 12px;
   gap: 3px;
-  font-size: 12px;
+  font-size: 12.5px;
   flex: none;
 }
 
@@ -914,7 +953,7 @@ watch(dataVersion, () => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .build-head {
@@ -926,34 +965,22 @@ watch(dataVersion, () => {
 
 .build-head h2 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 20px;
   font-weight: 700;
   color: var(--text-1);
 }
 
-.scope-tag {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
+.scope-tag,
 .build-note {
-  margin: -4px 2px 0;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--text-3);
+  display: none;
 }
 
 .link-btn {
-  color: var(--primary-text);
+  color: var(--text-1);
   font-weight: 600;
   text-decoration: underline;
+  text-decoration-color: var(--primary);
   text-underline-offset: 2px;
 }
 
@@ -979,7 +1006,7 @@ watch(dataVersion, () => {
 }
 .sk-work {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 12px;
 }
 .sk-fit {
@@ -1017,7 +1044,7 @@ watch(dataVersion, () => {
   border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .detail-state strong {

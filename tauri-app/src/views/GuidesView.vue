@@ -42,14 +42,6 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
         </div>
       </header>
 
-      <p class="scope-note enter-up" style="--i: 0">
-        <span class="scope-icon"><AppIcon name="info" :size="14" :stroke="2" /></span>
-        <span
-          ><strong>数据口径</strong>　101 国服。适配英雄来自各海克斯的 101 适配榜；技能加点与出装取自该英雄的整体数据，未按海克斯区分。101
-          暂无按海克斯区分的技能加点。</span
-        >
-      </p>
-
       <!-- 加载中 -->
       <div v-if="loading" class="guide-groups" aria-hidden="true">
         <div v-for="n in 2" :key="n" class="guide-group">
@@ -80,7 +72,14 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
             >
               <span class="card-top">
                 <span class="card-tile">
-                  <img :src="iconSrc('aug', aug.id)" alt="" loading="lazy" decoding="async" draggable="false" />
+                  <img
+                    :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                    :src="iconSrc('aug', aug.id)"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
                 </span>
                 <span class="card-name">{{ aug.name }}</span>
                 <QualityPill :level="aug.level" />
@@ -111,49 +110,7 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
 }
 
 .scope-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: var(--radius-inner);
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-surface) 28%);
-  border: 1px solid var(--border-pink);
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--text-2);
-}
-
-.scope-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  border-radius: var(--radius-xs);
-  color: var(--primary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
-}
-
-.scope-note strong {
-  color: var(--text-1);
-  font-weight: 700;
-}
-
-/* 深色下再提一档对比度：正文提亮到 slate-300，底色减弱粉调，避免提示条发灰看不清 */
-[data-theme='dark'] .scope-note {
-  color: #d3dce9;
-  background: color-mix(in srgb, var(--accent-soft) 46%, var(--bg-surface) 54%);
-  border-color: var(--border-pink-strong);
-}
-
-[data-theme='dark'] .scope-note strong {
-  color: #ffffff;
-}
-
-[data-theme='dark'] .scope-icon {
-  color: var(--primary-text);
+  display: none;
 }
 
 .guide-groups {
@@ -255,13 +212,13 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
 }
 
 .card-tile {
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   flex: none;
   display: grid;
   place-items: center;
   padding: 4px;
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius-control);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
@@ -368,4 +325,6 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
     display: none;
   }
 }
+/* DESIGN.md §5.1：标题行到内容 16px（gap 12 + 4） */
+.guides-wrap .view-head { margin-bottom: 4px; }
 </style>

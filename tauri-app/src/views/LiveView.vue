@@ -94,14 +94,6 @@ const match = computed(() => buildLiveMatch(data.value))
           </div>
         </section>
       </div>
-
-      <p class="live-note enter-up" style="--i: 3">
-        <AppIcon name="info" :size="14" :stroke="2" />
-        <span
-          ><strong>说明</strong>　当前对局中页为静态框架：十人布局、双方英雄与三格海克斯推荐位均已定版，接入客户端后按真实对局填充（数据入口
-          <code>services/clientData.js → buildLiveMatch</code>）。</span
-        >
-      </p>
     </div>
   </main>
 </template>
@@ -140,7 +132,7 @@ const match = computed(() => buildLiveMatch(data.value))
   border-radius: var(--radius-inner);
   background: var(--accent-soft);
   border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .match-copy {
@@ -183,7 +175,7 @@ const match = computed(() => buildLiveMatch(data.value))
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-pink);
   background: var(--accent-soft);
-  color: var(--primary-text);
+  color: var(--text-1);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -437,4 +429,6 @@ const match = computed(() => buildLiveMatch(data.value))
     width: 112px;
   }
 }
+/* DESIGN.md §5.1：标题行到内容 16px（gap 12 + 4） */
+.live-wrap .view-head { margin-bottom: 4px; }
 </style>

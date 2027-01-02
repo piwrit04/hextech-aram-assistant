@@ -149,14 +149,6 @@ const maxPick = computed(() => Math.max(1, ...hexPrefs.value.map((a) => a.pick |
           </section>
         </div>
       </div>
-
-      <p class="api-note enter-up" style="--i: 3">
-        <AppIcon name="layers" :size="14" :stroke="1.9" />
-        <span
-          ><strong>接口预留</strong>　数据适配层 <code>services/clientData.js</code>：fetchSummonerProfile / buildFavoriteHeroes /
-          buildHexPreferences / buildLiveMatch。接入客户端后替换实现即可，页面版式不需要改动。</span
-        >
-      </p>
     </div>
   </main>
 </template>
@@ -197,7 +189,7 @@ const maxPick = computed(() => Math.max(1, ...hexPrefs.value.map((a) => a.pick |
   border-radius: var(--radius-window);
   background: var(--accent-soft);
   border: 1.5px solid var(--border-pink-strong);
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .summoner-copy {
@@ -583,4 +575,6 @@ const maxPick = computed(() => Math.max(1, ...hexPrefs.value.map((a) => a.pick |
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* DESIGN.md §5.1：标题行到内容 16px（gap 12 + 4） */
+.profile-wrap .view-head { margin-bottom: 4px; }
 </style>

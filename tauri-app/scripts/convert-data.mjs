@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import { pinyin } from 'pinyin-pro'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const appRoot = path.resolve(__dirname, '..')
@@ -188,6 +189,39 @@ const guideGroups = GUIDE_GROUPS.map((group) => {
   return { key: group.key, title: group.title, desc: group.desc, ids: group.ids }
 })
 assert(guideAugIds.size === 13, `攻略数量应为 13，实际 ${guideAugIds.size}`)
+
+/* ---------- 3.5 设计标准派生字段（DESIGN.md §1.4 / §6.3 / §7.6） ---------- */
+// 强度档位：由胜率派生（保留两位小数比较），OP ≥55 / T0 53–55 / T1 50–53 / T2 <50
+function tierOfWr(wr) {
+  const v = Number(Number(wr || 0).toFixed(2))
+  if (v >= 55) return 'OP'
+  if (v >= 53) return 'T0'
+  if (v >= 50) return 'T1'
+  return 'T2'
+}
+
+// 全拼（无声调、仅字母）与首字母（供搜索 L2–L4 使用）
+function pyOf(name) {
+  const parts = pinyin(String(name || ''), { toneType: 'none', type: 'array', v: true })
+  const syl = parts
+    .map((s) => String(s).toLowerCase().replace(/[^a-z]/g, ''))
+    .filter(Boolean)
+  return { py: syl.join(''), pyi: syl.map((s) => s[0]).join('') }
+}
+
+const lightInkPath = path.join(__dirname, 'aug-light-ink.json')
+const lightInkIds = new Set(
+  fs.existsSync(lightInkPath) ? JSON.parse(fs.readFileSync(lightInkPath, 'utf8')).map(Number) : [],
+)
+
+for (const hero of heroes) {
+  hero.tier = tierOfWr(hero.wr)
+  Object.assign(hero, pyOf(hero.name))
+}
+for (const aug of augments) {
+  Object.assign(aug, pyOf(aug.name))
+  aug.iconTone = lightInkIds.has(Number(aug.id)) ? 'light' : 'dark'
+}
 
 fs.mkdirSync(outDataDir, { recursive: true })
 const rankings = { meta, heroes, augments, recommended }

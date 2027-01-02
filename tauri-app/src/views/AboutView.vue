@@ -325,7 +325,7 @@ async function openLink(url, okText) {
 }
 
 .log-entry.is-current .log-meta b {
-  color: var(--primary-text);
+  color: var(--text-1);
 }
 
 .log-current,
@@ -369,7 +369,7 @@ async function openLink(url, okText) {
 }
 
 .log-items li::marker {
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .meta-list {
@@ -448,4 +448,6 @@ async function openLink(url, okText) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* DESIGN.md §5.1：标题行到内容 16px（gap 12 + 4） */
+.about-wrap .view-head { margin-bottom: 4px; }
 </style>

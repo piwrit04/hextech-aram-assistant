@@ -1,22 +1,34 @@
 <script setup>
+import { computed } from 'vue'
 import { fmtPct, winClass } from '../../utils/format'
 import { iconUrl } from '../../utils/build'
 
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
   meta: { type: String, default: '按登场率排序' },
   rows: { type: Array, default: () => [] },
   kind: { type: String, default: 'item' }, // item | spell
 })
+
+// DESIGN.md §4.3：同卡内图标栏按最长一行定宽，文字从同一 x 起排
+const iconRail = computed(() => {
+  let max = 1
+  for (const row of props.rows || []) {
+    const n = (row.entities || []).length
+    if (n > max) max = n
+  }
+  max = Math.min(max, 4)
+  return `${max * 26 + (max - 1) * 3}px`
+})
 </script>
 
 <template>
-  <section class="panel-card build-section">
+  <section class="panel-card build-section" :class="{ 'is-spell': kind === 'spell' }">
     <header class="bs-head">
       <h3>{{ title }}</h3>
       <span class="bs-meta">{{ rows.length ? meta : '' }}</span>
     </header>
-    <div v-if="rows.length" class="bs-list">
+    <div v-if="rows.length" class="bs-list" :style="{ '--icon-rail': iconRail }">
       <div v-for="(row, i) in rows" :key="i" class="bs-row">
         <span class="bs-icons">
           <template v-for="(en, j) in row.entities" :key="j">
@@ -50,7 +62,7 @@ defineProps({
 .build-section {
   display: flex;
   flex-direction: column;
-  padding: 13px 14px 10px;
+  padding: 14px 16px 10px;
   min-width: 0;
 }
 
@@ -64,8 +76,8 @@ defineProps({
 
 .bs-head h3 {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 700;
   color: var(--text-1);
 }
@@ -80,12 +92,15 @@ defineProps({
 .bs-list {
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
+/* DESIGN.md §4.3：两栏网格，图标栏定宽，各行文字固定起始点 */
 .bs-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--icon-rail, 26px) minmax(0, 1fr);
   align-items: center;
-  gap: 9px;
+  column-gap: 9px;
   min-height: 42px;
   padding: 5px 2px;
   border-bottom: 1px solid var(--divider);
@@ -101,16 +116,24 @@ defineProps({
   background: var(--primary-wash);
 }
 
+/* DESIGN.md §8.2：召唤师技能三行均分卡片剩余高度 */
+.build-section.is-spell .bs-row {
+  flex: 1;
+  min-height: 44px;
+}
+
 .bs-icons {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 3px;
-  flex: none;
+  min-width: 0;
 }
 
 .bs-icon {
   width: 26px;
   height: 26px;
+  flex: none;
   border-radius: var(--radius-xs);
   object-fit: cover;
   background: var(--bg-subtle);
@@ -122,7 +145,7 @@ defineProps({
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  color: var(--primary-text);
+  color: var(--text-1);
 }
 
 .bs-copy {
@@ -130,7 +153,6 @@ defineProps({
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  flex: 1;
 }
 
 .bs-copy strong {

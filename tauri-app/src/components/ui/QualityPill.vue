@@ -7,13 +7,16 @@ const props = defineProps({
   level: { type: String, required: true },
 })
 
+const ICONS = { prismatic: 'sparkles', gold: 'gem', silver: 'shield', special: 'layers' }
+
 const meta = computed(() => QUALITY_META[props.level] || { label: '特殊', cls: 'special' })
+const iconName = computed(() => ICONS[meta.value.cls] || 'sparkles')
 </script>
 
 <template>
+  <!-- DESIGN.md §1.5：四档同构 纯色 + 白字 + 白图标 + 阴影，固定 60×24 -->
   <span class="quality-pill" :class="'q-' + meta.cls">
-    <AppIcon v-if="meta.cls === 'prismatic'" name="sparkles" :size="11" :stroke="2.3" />
-    <i v-else class="q-dot" aria-hidden="true"></i>
+    <AppIcon :name="iconName" :size="11" :stroke="2.3" />
     <span>{{ meta.label }}</span>
   </span>
 </template>
@@ -22,60 +25,43 @@ const meta = computed(() => QUALITY_META[props.level] || { label: '特殊', cls:
 .quality-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  width: 60px;
   height: 24px;
-  padding: 0 10px;
+  padding: 0;
   border-radius: var(--radius-pill);
-  border: 1px solid transparent;
+  border: none;
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  color: #ffffff;
+}
+
+.quality-pill .app-icon {
+  flex: none;
+  color: #ffffff;
 }
 
 .q-prismatic {
   background: var(--q-prism-bg);
-  color: var(--q-prism-text);
   box-shadow: var(--q-prism-shadow);
-  padding: 0 9px 0 8px;
 }
 
 .q-gold {
   background: var(--q-gold-bg);
-  border-color: var(--q-gold-border);
-  color: var(--q-gold-text);
-  padding-left: 8px;
+  box-shadow: var(--q-gold-shadow);
 }
 
 .q-silver {
   background: var(--q-silver-bg);
-  border-color: var(--q-silver-border);
-  color: var(--q-silver-text);
-  padding-left: 8px;
+  box-shadow: var(--q-silver-shadow);
 }
 
 .q-special {
   background: var(--q-special-bg);
-  border-color: var(--q-special-border);
-  border-style: dashed;
-  color: var(--q-special-text);
-  padding-left: 8px;
-}
-
-.q-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex: none;
-}
-.q-gold .q-dot {
-  background: var(--q-gold-dot);
-}
-.q-silver .q-dot {
-  background: var(--q-silver-dot);
-}
-.q-special .q-dot {
-  background: var(--q-special-dot);
+  box-shadow: var(--q-special-shadow);
 }
 </style>

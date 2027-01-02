@@ -1,11 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import SelectMenu from '../ui/SelectMenu.vue'
-import PillSegmented from '../ui/PillSegmented.vue'
-import { rankingStore, currentConfig } from '../../composables/useRankingStore'
-import { useSlidingPill } from '../../composables/useSlidingPill'
-import { ROLE_OPTIONS, QUALITY_OPTIONS, HERO_SORTS, AUGMENT_SORTS } from '../../constants/ranking'
+import { rankingStore } from '../../composables/useRankingStore'
+import { ROLE_OPTIONS, QUALITY_OPTIONS } from '../../constants/ranking'
 
 const props = defineProps({
   loading: { type: Boolean, default: false },
@@ -19,30 +17,17 @@ const TABS = [
 ]
 
 const isHeroes = computed(() => rankingStore.tab === 'heroes')
-const sortOptions = computed(() => (isHeroes.value ? HERO_SORTS : AUGMENT_SORTS))
-const sortItems = computed(() => sortOptions.value.map((opt) => ({ value: opt.key, label: opt.label })))
 const unit = computed(() => (isHeroes.value ? '位' : '个'))
-const activeSort = computed(() => (isHeroes.value ? rankingStore.heroes.sort : rankingStore.augments.sort))
-
-// 标签切换：胶囊指示器在「英雄排行 / 海克斯排行」之间弹性滑动
-const tabsEl = ref(null)
-const { pillStyle, ready } = useSlidingPill(tabsEl, '.tab.is-active')
 
 function switchTab(key) {
   if (rankingStore.tab !== key) rankingStore.tab = key
 }
-
-function setSort(key) {
-  const cfg = currentConfig()
-  cfg.sort = key
-  cfg.dir = 'desc'
-}
 </script>
 
 <template>
-  <section class="toolbar" aria-label="排行筛选与排序">
-    <div ref="tabsEl" class="tabs" role="tablist" aria-label="排行榜类型">
-      <span class="tab-pill" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
+  <!-- DESIGN.md §3.2 / §5.1：工具栏独立成行，只保留页签 + 筛选下拉 + 计数胶囊（排序收口到表头） -->
+  <section class="toolbar" aria-label="排行筛选">
+    <div class="tabs" role="tablist" aria-label="排行榜类型">
       <button
         v-for="tab in TABS"
         :key="tab.key"
@@ -61,129 +46,99 @@ function setSort(key) {
     <span class="spacer"></span>
 
     <div class="controls">
-      <template v-if="isHeroes">
-        <SelectMenu
-          v-model="rankingStore.heroes.role"
-          :options="ROLE_OPTIONS"
-          icon="filter"
-          aria-label="按定位筛选"
-          :disabled="loading"
-        />
-      </template>
-      <template v-else>
-        <SelectMenu
-          v-model="rankingStore.augments.level"
-          :options="QUALITY_OPTIONS"
-          icon="filter"
-          aria-label="按品质筛选"
-          :disabled="loading"
-        />
-      </template>
+      <SelectMenu
+        v-if="isHeroes"
+        v-model="rankingStore.heroes.role"
+        :options="ROLE_OPTIONS"
+        icon="filter"
+        aria-label="按定位筛选"
+        :disabled="loading"
+      />
+      <SelectMenu
+        v-else
+        v-model="rankingStore.augments.level"
+        :options="QUALITY_OPTIONS"
+        icon="filter"
+        aria-label="按品质筛选"
+        :disabled="loading"
+      />
 
-      <span class="divider" aria-hidden="true"></span>
-
-      <div class="sort-group">
-        <span class="sort-label">排序</span>
-        <PillSegmented
-          class="segmented"
-          item-class="seg-btn"
-          :model-value="activeSort"
-          :options="sortItems"
-          aria-label="排序方式"
-          :disabled="loading"
-          @update:model-value="setSort"
-        />
+      <div class="count-chip tnum" aria-live="polite">
+        <template v-if="loading">读取数据…</template>
+        <template v-else-if="filtered === total">共 {{ filtered }} {{ unit }}</template>
+        <template v-else><b>{{ filtered }}</b> / {{ total }} {{ unit }}</template>
       </div>
-    </div>
-
-    <div class="count-chip tnum" aria-live="polite">
-      <template v-if="loading">读取数据…</template>
-      <template v-else-if="filtered === total">共 {{ filtered }} {{ unit }}</template>
-      <template v-else><b>{{ filtered }}</b> / {{ total }} {{ unit }}</template>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* 与排行页标题同一行：去掉外层卡片，只保留扁平的工具控件（高 38 = 页签凹槽） */
 .toolbar {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0;
 }
 
+/* 立体卡片分段（DESIGN.md §3.1）：实体凹槽 + 每项独立立体卡 */
 .tabs {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: var(--seg-pad);
+  gap: 3px;
+  padding: 3px;
   border-radius: var(--radius-inner);
-  background: var(--seg-track);
+  background: var(--seg-track-raised);
+  border: 1px solid var(--chip-border);
   flex: none;
 }
 
-/* 选中块：纯樱粉高亮 + 白字 + 柔和阴影（全站选中态同一语言） */
-.tab-pill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 0;
-  border-radius: var(--seg-radius);
-  background: var(--highlight);
-  box-shadow: 0 6px 16px -6px var(--primary-shadow);
-  pointer-events: none;
-  will-change: transform, width, height;
-}
-
-.tab-pill.is-ready {
-  transition:
-    transform 280ms var(--ease-spring),
-    width 280ms var(--ease-spring),
-    height 280ms var(--ease-spring),
-    opacity 160ms ease;
-}
-
-/* 页签是工具栏里最重的一档：图标 + 加粗 + 更宽内距 */
 .tab {
-  position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: var(--seg-h);
-  padding: 0 15px 0 13px;
-  border-radius: var(--seg-radius);
-  color: var(--text-2);
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--radius-control);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--shadow-raised);
+  color: var(--text-1);
   font-size: var(--seg-font);
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-  transition: color var(--dur-fast) ease-out;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    box-shadow 140ms ease-out,
+    transform 140ms ease-out;
+}
+
+.tab:hover:not(.is-active) {
+  background: var(--control-bg-hover);
+}
+
+.tab:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-raised-pressed);
+}
+
+.tab.is-active {
+  background: var(--highlight);
+  border-color: transparent;
+  color: var(--on-primary);
+  font-weight: 700;
+  box-shadow: var(--shadow-raised-active);
 }
 
 .tab .app-icon {
   color: currentColor;
-  opacity: 0.78;
-  transition:
-    opacity var(--dur-fast) ease-out,
-    transform var(--dur-base) var(--ease-spring);
+  opacity: 0.8;
 }
-
-.tab:hover:not(.is-active) {
-  color: var(--text-1);
-}
-
-.tab.is-active {
-  color: var(--on-primary);
-}
-
 .tab.is-active .app-icon {
   opacity: 1;
-  transform: scale(1.06);
 }
 
 .spacer {
@@ -197,36 +152,7 @@ function setSort(key) {
   min-width: 0;
 }
 
-.divider {
-  width: 1px;
-  height: 20px;
-  background: var(--border-neutral);
-  flex: none;
-}
-
-.sort-group {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-}
-
-.sort-label {
-  font-size: 12px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-
-/* 排序分段：由 PillSegmented 提供统一的凹槽 / 选中块，这里只收窄一点内距 */
-.segmented {
-  border-radius: var(--radius-inner);
-}
-
-.segmented :deep(.seg-btn) {
-  padding: 0 11px;
-}
-
-/* 计数胶囊：最轻的一档（无阴影、次要文字色） */
+/* 计数胶囊：中性（DESIGN.md §5.1），数字只加粗不染粉 */
 .count-chip {
   flex: none;
   display: inline-flex;
@@ -245,28 +171,16 @@ function setSort(key) {
 }
 
 .count-chip b {
-  color: var(--primary-text);
+  color: var(--text-1);
   font-weight: 700;
 }
 
-@media (max-width: 1160px) {
-  .sort-label {
-    display: none;
-  }
-  .tab {
-    padding: 0 11px 0 10px;
-  }
-  .segmented :deep(.seg-btn) {
-    padding: 0 8px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .spacer {
-    display: none;
-  }
+@media (max-width: 560px) {
   .toolbar {
     justify-content: space-between;
+  }
+  .spacer {
+    display: none;
   }
 }
 </style>

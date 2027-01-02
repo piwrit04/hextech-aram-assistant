@@ -5,6 +5,7 @@ import RankingTable from '../components/ranking/RankingTable.vue'
 import { rankingStore, currentConfig } from '../composables/useRankingStore'
 import { useRankingData } from '../services/rankingData'
 import { useRoute } from '../composables/useRoute'
+import { matchScore } from '../utils/search'
 
 const { data, status, error, reload } = useRankingData()
 const { navigate } = useRoute()
@@ -23,15 +24,12 @@ const tableRef = ref(null)
 const heroRows = computed(() => {
   if (!data.value) return []
   const { role, sort, dir } = rankingStore.heroes
-  const q = rankingStore.query.heroes.trim().toLowerCase()
+  const q = rankingStore.query.heroes.trim()
   const mult = dir === 'asc' ? 1 : -1
   const list = []
   for (const hero of data.value.heroes) {
     if (role !== 'all' && !hero.roles.includes(role)) continue
-    if (q) {
-      const hay = (hero.name + ' ' + hero.title + ' ' + hero.roles.join(' ')).toLowerCase()
-      if (!hay.includes(q)) continue
-    }
+    if (q && matchScore(hero, q, 'hero') <= 0) continue
     list.push({ id: hero.id, raw: hero, aug: data.value.recommendedFor(hero.id) })
   }
   list.sort((a, b) => {
@@ -45,15 +43,12 @@ const heroRows = computed(() => {
 const augmentRows = computed(() => {
   if (!data.value) return []
   const { level, sort, dir } = rankingStore.augments
-  const q = rankingStore.query.augments.trim().toLowerCase()
+  const q = rankingStore.query.augments.trim()
   const mult = dir === 'asc' ? 1 : -1
   const list = []
   for (const aug of data.value.augments) {
     if (level !== 'all' && aug.level !== level) continue
-    if (q) {
-      const hay = (aug.name + ' ' + (aug.desc || '')).toLowerCase()
-      if (!hay.includes(q)) continue
-    }
+    if (q && matchScore(aug, q, 'augment') <= 0) continue
     list.push({ id: aug.id, raw: aug })
   }
   list.sort((a, b) => {
@@ -116,10 +111,13 @@ watch(
 
 <template>
   <main class="ranking-view">
+    <!-- DESIGN.md §5.1：标题独占一排，切换/筛选另起一排 -->
     <header class="page-head">
       <h1>强度排行</h1>
-      <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
     </header>
+    <div class="page-toolbar">
+      <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
+    </div>
 
     <RankingTable
       ref="tableRef"
@@ -145,17 +143,16 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  /* 主内容 p-6（左右 24）；顶部由 --space-page-top 让出悬浮搜索区域，底部留 24 */
+  gap: var(--space-title-gap);
+  /* 主内容 p-6（左右 24）；顶部由 --space-page-top 让出搜索区域，底部留 24 */
   padding: var(--space-page-top) var(--space-page) var(--space-page);
 }
 
-/* 标题与筛选工具栏合并为一行：只留标题「强度排行」，右侧页签 / 筛选 / 排序 / 计数 */
+/* 标题独占一排 */
 .page-head {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
   min-height: 38px;
 }
 
@@ -170,14 +167,11 @@ watch(
   white-space: nowrap;
 }
 
-/* 窄窗口下标题与工具栏折成两行，保证工具栏控件完整可用 */
-@media (max-width: 1180px) {
-  .page-head {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-  .page-head h1 {
-    flex: 1 1 100%;
-  }
+/* 切换/筛选独立成行 */
+.page-toolbar {
+  flex: none;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
 }
 </style>

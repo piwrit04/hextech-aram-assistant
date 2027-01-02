@@ -4,11 +4,11 @@ import AppIcon from '../ui/AppIcon.vue'
 import { useRankingData } from '../../services/rankingData'
 import { useRoute } from '../../composables/useRoute'
 import { iconSrc } from '../../services/icons'
+import { searchByRelevance, splitHighlight } from '../../utils/search'
 
-// 全局搜索（方案 B，对齐狸Sir工具箱）：
-// 关闭态 = 顶栏内居中的 384px 搜索按钮（“搜索…” + Ctrl K 键帽）；
-// 打开态（点击 / Ctrl+K）= 遮罩 + 480px 浮窗（标题栏可拖拽，位置记在 localStorage，双击标题栏回中）。
-// 结果按英雄 / 海克斯分组（每组最多 6 条），↑↓ 选择、Enter 跳转详情、Esc / 点遮罩关闭。
+// 全局搜索（DESIGN.md §6）：顶栏居中 384px 触发器（双键帽 Ctrl + K）→ 遮罩 + 600px 白卡浮窗。
+// 匹配：归一化 + 分层（精确/前缀/子串/描述/有序子序列）+ 全拼/首字母 + 外号；每组 ≤ 6 条。
+// 拖拽标题栏移动、双击回中、位置记在 localStorage；底部不设提示条。
 const LIMIT = 6
 const STORAGE_KEY = 'hexarchive.search-window'
 const LEVEL_LABEL = { prismatic: '棱彩', gold: '黄金', silver: '白银', special: '特殊' }
@@ -19,7 +19,7 @@ const { navigate } = useRoute()
 const modalOpen = ref(false)
 const keyword = ref('')
 const activeIndex = ref(0)
-// null = 默认居中（顶部 100px）；否则为浮窗左上角坐标
+// null = 默认居中（顶部 88px）；否则为浮窗左上角坐标
 const pos = ref(null)
 const dragging = ref(false)
 
@@ -27,46 +27,37 @@ const triggerEl = ref(null)
 const panelEl = ref(null)
 const inputEl = ref(null)
 
-const query = computed(() => keyword.value.trim().toLowerCase())
+const query = computed(() => keyword.value.trim())
 
 const heroMatches = computed(() => {
   const d = data.value
-  if (!d) return []
-  const q = query.value
-  const list = d.heroes
-    .filter((h) => {
-      if (!q) return false
-      return `${h.name} ${h.title} ${(h.roles || []).join(' ')}`.toLowerCase().includes(q)
-    })
-    .sort((a, b) => a.rank - b.rank)
-  return list.slice(0, LIMIT).map((h) => ({
-    key: `hero-${h.id}`,
-    type: 'hero',
-    id: h.id,
-    name: h.name,
-    sub: `${h.title} · ${(h.roles || []).join(' / ')}`,
-    icon: iconSrc('champ', h.id),
-  }))
+  if (!d || !query.value) return []
+  return searchByRelevance(d.heroes, query.value, 'hero')
+    .slice(0, LIMIT)
+    .map((h) => ({
+      key: `hero-${h.id}`,
+      type: 'hero',
+      id: h.id,
+      name: h.name,
+      sub: `${h.title} · ${(h.roles || []).join(' / ')}`,
+      icon: iconSrc('champ', h.id),
+    }))
 })
 
 const augmentMatches = computed(() => {
   const d = data.value
-  if (!d) return []
-  const q = query.value
-  const list = d.augments
-    .filter((a) => {
-      if (!q) return false
-      return `${a.name} ${a.desc || ''}`.toLowerCase().includes(q)
-    })
-    .sort((a, b) => a.rank - b.rank)
-  return list.slice(0, LIMIT).map((a) => ({
-    key: `aug-${a.id}`,
-    type: 'augment',
-    id: a.id,
-    name: a.name,
-    sub: `${LEVEL_LABEL[a.level] || '海克斯'} · ${a.desc || ''}`,
-    icon: iconSrc('aug', a.id),
-  }))
+  if (!d || !query.value) return []
+  return searchByRelevance(d.augments, query.value, 'augment')
+    .slice(0, LIMIT)
+    .map((a) => ({
+      key: `aug-${a.id}`,
+      type: 'augment',
+      id: a.id,
+      name: a.name,
+      sub: `${LEVEL_LABEL[a.level] || '海克斯'} · ${a.desc || ''}`,
+      icon: iconSrc('aug', a.id),
+      tone: a.iconTone || 'dark',
+    }))
 })
 
 const groups = computed(() => {
@@ -85,14 +76,14 @@ watch(query, () => {
 })
 
 const panelStyle = computed(() => {
-  if (!pos.value) return { left: '50%', top: '100px', transform: 'translateX(-50%)' }
+  if (!pos.value) return { left: '50%', top: '88px', transform: 'translateX(-50%)' }
   return { left: pos.value.left + 'px', top: pos.value.top + 'px', transform: 'none' }
 })
 
 function clampPos(left, top) {
   const el = panelEl.value
-  const w = el && el.offsetWidth ? el.offsetWidth : 480
-  const h = el && el.offsetHeight ? el.offsetHeight : 220
+  const w = el && el.offsetWidth ? el.offsetWidth : 600
+  const h = el && el.offsetHeight ? el.offsetHeight : 240
   const maxX = Math.max(8, window.innerWidth - w - 8)
   const maxY = Math.max(8, window.innerHeight - h - 8)
   return { left: Math.min(Math.max(8, left), maxX), top: Math.min(Math.max(8, top), maxY) }
@@ -273,7 +264,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- 关闭态：顶栏内居中的搜索按钮 -->
+  <!-- 关闭态：顶栏内居中的立体白卡搜索触发器（两枚独立键帽 Ctrl + K） -->
   <button
     v-if="!modalOpen"
     ref="triggerEl"
@@ -285,10 +276,13 @@ onBeforeUnmount(() => {
   >
     <AppIcon name="search" :size="15" :stroke="1.9" class="st-icon" />
     <span class="st-text">搜索英雄或海克斯…</span>
-    <kbd class="kbd st-kbd" aria-hidden="true">Ctrl K</kbd>
+    <span class="st-keys" aria-hidden="true">
+      <kbd class="kbd">Ctrl</kbd>
+      <kbd class="kbd">K</kbd>
+    </span>
   </button>
 
-  <!-- 打开态：遮罩 + 可拖拽浮窗 -->
+  <!-- 打开态：遮罩 + 600px 白卡浮窗 -->
   <Transition name="search-modal">
     <div v-if="modalOpen" class="search-overlay" @pointerdown.self="closeModal">
       <section
@@ -304,7 +298,6 @@ onBeforeUnmount(() => {
           <AppIcon name="grip" :size="16" :stroke="2" class="sh-grip" />
           <span class="sh-title">全局搜索</span>
           <span class="sh-right">
-            <kbd class="kbd sh-esc" aria-hidden="true">Esc</kbd>
             <button type="button" class="search-close" v-tip="'关闭'" aria-label="关闭搜索" @click="closeModal">
               <AppIcon name="x" :size="14" :stroke="2.1" />
             </button>
@@ -312,7 +305,7 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="search-field">
-          <AppIcon name="search" :size="17" :stroke="1.9" class="sf-icon" />
+          <AppIcon name="search" :size="18" :stroke="1.9" class="sf-icon" />
           <input
             ref="inputEl"
             v-model="keyword"
@@ -361,9 +354,16 @@ onBeforeUnmount(() => {
                 @click="selectItem(item)"
               >
                 <img v-if="item.type === 'hero'" class="res-icon res-avatar" :src="item.icon" alt="" draggable="false" />
-                <img v-else class="res-icon res-aug" :src="item.icon" alt="" draggable="false" />
+                <span v-else class="res-icon res-aug">
+                  <img :class="{ 'is-light-ink': item.tone === 'light' }" :src="item.icon" alt="" draggable="false" />
+                </span>
                 <span class="res-lines">
-                  <span class="res-name">{{ item.name }}</span>
+                  <span class="res-name">
+                    <template v-for="(part, i) in splitHighlight(item.name, keyword)" :key="i">
+                      <mark v-if="part.hit" class="res-hit">{{ part.text }}</mark>
+                      <template v-else>{{ part.text }}</template>
+                    </template>
+                  </span>
                   <span class="res-sub">{{ item.sub }}</span>
                 </span>
                 <AppIcon name="chevronRight" :size="14" :stroke="2" class="res-arrow" />
@@ -372,45 +372,40 @@ onBeforeUnmount(() => {
           </template>
 
           <div v-else-if="hasKeyword" class="search-empty">
-            <span class="search-empty-icon"><AppIcon name="search" :size="18" :stroke="1.9" /></span>
-            <strong>未找到「{{ keyword.trim() }}」</strong>
-            <p>试试英雄名、称号、定位，或海克斯名称与效果关键词</p>
+            <span class="search-empty-icon"><AppIcon name="search" :size="20" :stroke="1.9" /></span>
+            <strong>没有找到「{{ keyword.trim() }}」</strong>
+            <p>换个关键词，或试试英雄外号、拼音首字母。</p>
           </div>
 
           <div v-else class="search-empty">
-            <span class="search-empty-icon"><AppIcon name="search" :size="18" :stroke="1.9" /></span>
+            <span class="search-empty-icon"><AppIcon name="search" :size="20" :stroke="1.9" /></span>
             <strong>输入关键词开始搜索</strong>
-            <p>英雄名、称号、定位，或海克斯名称与效果关键词</p>
+            <p>英雄名、称号、定位、外号或拼音首字母，海克斯名称与效果关键词。</p>
           </div>
         </div>
-
-        <footer class="search-foot">
-          <span class="sf-hint">拖动顶部标题栏可移动窗口 · 双击标题栏回到中间</span>
-          <span class="sf-count tnum">{{ hasKeyword ? `共 ${flat.length} 条` : '英雄 / 海克斯' }}</span>
-        </footer>
       </section>
     </div>
   </Transition>
 </template>
 
 <style scoped>
-/* ===== 关闭态：顶栏中央 384px 搜索按钮 ===== */
+/* ===== 关闭态：顶栏居中 384px 立体白卡触发器 ===== */
 .search-trigger {
   position: fixed;
-  top: 10px;
-  left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2);
+  top: calc((var(--topbar-h) - 36px) / 2);
+  left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   width: var(--search-w);
   max-width: calc(100vw - var(--sidebar-w) - 160px);
-  height: 32px;
+  height: 36px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 6px 0 11px;
-  border-radius: var(--radius-nav);
+  padding: 0 7px 0 12px;
+  border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  border: 1px solid var(--border-pink-strong);
+  border: 1px solid var(--search-trigger-border);
   box-shadow: var(--shadow-control);
   color: var(--text-3);
   transition:
@@ -420,9 +415,8 @@ onBeforeUnmount(() => {
 }
 
 .search-trigger:hover {
-  border-color: var(--accent);
+  border-color: var(--control-border-strong);
   color: var(--text-1);
-  box-shadow: var(--shadow-card);
 }
 
 .st-icon {
@@ -442,46 +436,40 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.st-kbd {
+.st-keys {
   flex: none;
-  height: 20px;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: 12px;
-  border-bottom-width: 1px;
-  box-shadow: none;
-  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-/* ===== 打开态：遮罩 + 浮窗 ===== */
+/* ===== 打开态：遮罩 + 600px 白卡浮窗 ===== */
 .search-overlay {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(24, 18, 38, 0.22);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: var(--search-overlay-bg);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
 .search-panel {
   position: fixed;
-  width: min(var(--search-panel-w), calc(100vw - 16px));
-  max-height: calc(100vh - 24px);
+  width: min(var(--search-panel-w), calc(100vw - 48px));
+  max-height: min(560px, calc(100vh - 160px));
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-card);
   background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
-  box-shadow: var(--shadow-modal);
+  border: 1px solid var(--border-lavender);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
   will-change: transform, left, top;
 }
 
 .search-panel.is-dragging {
   user-select: none;
-  box-shadow:
-    0 0 0 1px var(--border-lavender),
-    var(--shadow-modal);
+  -webkit-user-select: none;
 }
 
 /* 40px 标题栏：整条可拖 */
@@ -491,8 +479,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 8px 0 12px;
-  border-bottom: 1px solid var(--divider);
+  padding: 0 8px 0 14px;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -508,36 +495,25 @@ onBeforeUnmount(() => {
 }
 
 .sh-title {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
-  color: var(--text-2);
-  letter-spacing: 0.02em;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
 }
 
 .sh-right {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.sh-esc {
-  height: 22px;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: 12px;
-  border-bottom-width: 1px;
-  box-shadow: none;
-  color: var(--text-3);
 }
 
 .search-close {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-control);
   color: var(--text-3);
   transition:
     background var(--dur-fast) ease-out,
@@ -549,18 +525,18 @@ onBeforeUnmount(() => {
   color: var(--text-1);
 }
 
-/* 44px 输入框 */
+/* 48px 输入框 */
 .search-field {
   flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  margin: 12px 12px 4px;
-  padding: 0 8px 0 12px;
+  height: 48px;
+  margin: 0 16px 12px;
+  padding: 0 10px 0 14px;
   border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
-  border: 1px solid transparent;
+  background: var(--inset-bg);
+  border: 1px solid var(--control-border);
   transition:
     background var(--dur-fast) ease-out,
     border-color var(--dur-fast) ease-out,
@@ -570,7 +546,7 @@ onBeforeUnmount(() => {
 .search-field:focus-within {
   background: var(--bg-surface);
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-ring);
+  box-shadow: 0 0 0 3px var(--focus-glow);
 }
 
 .sf-icon {
@@ -590,7 +566,7 @@ onBeforeUnmount(() => {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   color: var(--text-1);
   user-select: text;
@@ -603,11 +579,11 @@ onBeforeUnmount(() => {
 
 .search-clear {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-control);
   color: var(--text-3);
   transition:
     background var(--dur-fast) ease-out,
@@ -624,7 +600,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 2px 8px 4px;
+  padding: 0 10px 12px;
 }
 
 .search-body::-webkit-scrollbar {
@@ -637,7 +613,7 @@ onBeforeUnmount(() => {
 }
 
 .search-group + .search-group {
-  margin-top: 4px;
+  margin-top: 2px;
   padding-top: 4px;
   border-top: 1px solid var(--table-divider);
 }
@@ -645,50 +621,50 @@ onBeforeUnmount(() => {
 .search-group-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px 4px;
+  height: 30px;
+  padding: 0 8px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: var(--text-3);
 }
 
 .search-group-count {
   margin-left: auto;
-  padding: 0 6px;
-  height: 18px;
-  min-width: 18px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--primary-text);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--text-2);
   letter-spacing: 0;
 }
 
 .search-result {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 7px 8px;
+  height: 50px;
+  padding: 0 10px;
   border-radius: var(--radius-control);
   text-align: left;
   color: var(--text-1);
   transition: background-color var(--dur-fast) ease-out;
 }
 
+.search-result:hover {
+  background: var(--bg-hover);
+}
+
 .search-result.is-active {
-  background: var(--primary-wash);
+  background: var(--row-selected);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .res-icon {
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: var(--radius-control);
+  border-radius: 8px;
   object-fit: cover;
 }
 
@@ -698,11 +674,19 @@ onBeforeUnmount(() => {
 }
 
 .res-aug {
-  padding: 2px;
-  object-fit: contain;
+  display: grid;
+  place-items: center;
+  padding: 3px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
+}
+
+.res-aug img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .res-lines {
@@ -723,8 +707,12 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.search-result.is-active .res-name {
-  color: var(--primary-text);
+.res-hit {
+  background: var(--res-hit-bg);
+  color: var(--text-1);
+  font-weight: 700;
+  border-radius: 3px;
+  padding: 0 1px;
 }
 
 .res-sub {
@@ -757,24 +745,24 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 28px 16px 30px;
+  padding: 34px 16px 38px;
   text-align: center;
 }
 
 .search-empty-icon {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   border-radius: var(--radius-inner);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-lavender);
-  color: var(--primary-text);
+  background: var(--bg-subtle);
+  color: var(--primary);
 }
 
 .search-empty strong {
   font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--text-1);
   word-break: break-all;
@@ -783,33 +771,8 @@ onBeforeUnmount(() => {
 .search-empty p {
   margin: 0;
   font-size: 12px;
-  line-height: 16px;
+  line-height: 17px;
   color: var(--text-3);
-}
-
-/* 底部提示条 */
-.search-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
-  border-top: 1px solid var(--divider);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
-}
-
-.sf-hint {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sf-count {
-  flex: none;
 }
 
 /* 浮窗进出：0.15s 淡入 + 轻微缩放 / 上收 */

@@ -11,13 +11,12 @@ const { back } = useRoute()
 </script>
 
 <template>
+  <!-- DESIGN.md §3.1 / §10：次级动作 = 立体白卡按钮；不再显示 Esc 键帽提示 -->
   <div class="back-row">
-    <!-- L2：返回属于次级动作，用平面描边按钮（不再是 3D 按压） -->
     <button type="button" class="flat-btn back-btn" :aria-label="label" @click="back(props.fallback)">
       <AppIcon name="arrowLeft" :size="15" :stroke="2" />
       <span>{{ label }}</span>
     </button>
-    <kbd class="kbd back-hint" aria-hidden="true">Esc</kbd>
   </div>
 </template>
 
@@ -33,11 +32,5 @@ const { back } = useRoute()
   padding: 0 12px 0 10px;
   gap: 5px;
   font-size: 12.5px;
-}
-
-.back-hint {
-  height: 22px;
-  min-width: 28px;
-  font-size: 12px;
 }
 </style>

@@ -71,7 +71,7 @@ watch(
 <template>
   <section class="table-card" :aria-busy="loading">
     <div ref="scrollEl" class="table-scroll scroll-area">
-      <!-- 表头（吸顶）：与数据行共用同一组网格轨道；排序箭头绝对定位，不占文字位置 -->
+      <!-- 表头（吸顶）：与数据行共用同一组网格轨道；排序箭头紧贴文字右侧 4px 并始终占位 -->
       <div class="table-head" :class="gridClass">
         <template v-if="isHeroes">
           <span class="th th-center">排名</span>
@@ -207,14 +207,16 @@ watch(
             </span>
             <span class="cell cell-best">
               <span v-if="row.aug" class="best-aug">
-                <img
-                  class="aug-icon sm"
-                  :src="iconSrc('aug', row.aug.id)"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  draggable="false"
-                />
+                <span class="aug-icon sm">
+                  <img
+                    :class="{ 'is-light-ink': row.aug.iconTone === 'light' }"
+                    :src="iconSrc('aug', row.aug.id)"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                </span>
                 <span class="best-name">{{ row.aug.name }}</span>
               </span>
               <span v-else class="muted">暂无</span>
@@ -227,14 +229,16 @@ watch(
               <span class="rank-num tnum">{{ index + 1 }}</span>
             </span>
             <span class="cell cell-main">
-              <img
-                class="aug-icon md"
-                :src="iconSrc('aug', row.id)"
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable="false"
-              />
+              <span class="aug-icon md">
+                <img
+                  :class="{ 'is-light-ink': row.raw.iconTone === 'light' }"
+                  :src="iconSrc('aug', row.id)"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable="false"
+                />
+              </span>
               <span class="name-lines">
                 <span class="name">{{ row.raw.name }}</span>
                 <span class="sub desc">{{ row.raw.desc }}</span>
@@ -287,17 +291,17 @@ watch(
   padding: 0 12px;
 }
 
-/* ---- 网格列宽（表头与行共用同一组轨道，列间距 12） ---- */
+/* ---- 网格列宽（DESIGN.md §4.2：英雄列吃剩余宽度，推荐海克斯固定 200px 靠右） ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1.2fr) 64px 84px 84px 96px minmax(0, 1fr) 24px;
+  grid-template-columns: 48px minmax(180px, 1fr) 64px 84px 84px 96px 200px 24px;
   align-items: center;
   column-gap: 12px;
 }
 
 .grid-augments {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 64px 84px 96px 84px 96px 24px;
+  grid-template-columns: 48px minmax(180px, 1fr) 76px 84px 96px 84px 96px 24px;
   align-items: center;
   column-gap: 12px;
 }
@@ -333,6 +337,7 @@ watch(
 
 .th-sort {
   justify-content: center;
+  gap: 4px;
   padding: 0;
   border-radius: var(--radius-xs);
   font: inherit;
@@ -344,14 +349,11 @@ watch(
   transition: color var(--dur-fast) ease-out;
 }
 
-/* 排序箭头绝对定位：不占表头文字位置，常显 / hover 显隐都不会挤动文字 */
+/* 排序箭头紧贴文字右侧 4px，始终占位（避免 hover/激活抖动） */
 .th-sort .app-icon {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-  pointer-events: none;
+  flex: none;
+  opacity: 0.45;
+  color: var(--text-3);
   transition:
     opacity var(--dur-fast) ease-out,
     color var(--dur-fast) ease-out;
@@ -366,7 +368,8 @@ watch(
 }
 
 .th-sort.is-active {
-  color: var(--primary-text);
+  color: var(--text-1);
+  font-weight: 700;
 }
 .th-sort.is-active .app-icon {
   opacity: 1;
@@ -545,7 +548,8 @@ watch(
 }
 
 .rank-row.is-selected .name {
-  color: var(--primary-text);
+  color: var(--text-1);
+  font-weight: 700;
 }
 
 .sub {
@@ -662,27 +666,35 @@ watch(
   text-overflow: ellipsis;
 }
 
-/* 海克斯图标：浅色线稿，统一加深紫底衬 + 亮边，深浅色下都清晰 */
+/* 海克斯图标：DESIGN.md §7.6 底衬在外层 span（深色沿用深紫渐变），白墨图标滤镜只作用于内层 img */
 .aug-icon {
   flex: none;
-  object-fit: contain;
+  display: inline-grid;
+  place-items: center;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
 }
 
+.aug-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 .aug-icon.sm {
   width: 28px;
   height: 28px;
-  padding: 2px;
-  border-radius: var(--radius-control);
+  padding: 3px;
+  border-radius: 8px;
 }
 
 .aug-icon.md {
   width: 30px;
   height: 30px;
   padding: 3px;
-  border-radius: var(--radius-control);
+  border-radius: 8px;
 }
 
 .muted {
@@ -718,15 +730,15 @@ watch(
 }
 
 .state-icon {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   margin-bottom: 8px;
-  border-radius: var(--radius-window);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-pink);
-  color: var(--primary-text);
+  border-radius: var(--radius-inner);
+  background: var(--bg-subtle);
+  border: none;
+  color: var(--primary);
 }
 
 .state-box strong {

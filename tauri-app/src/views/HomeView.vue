@@ -32,9 +32,6 @@ const topAugments = computed(() => {
         <p v-if="data">{{ data.meta.region }} · {{ data.meta.patch }} · 数据更新 {{ data.meta.date }} · 收录 {{ data.meta.heroCount }} 位英雄 / {{ data.meta.augmentCount }} 个海克斯</p>
         <p v-else>海克斯大乱斗数据助手</p>
       </div>
-      <div class="view-head-extra">
-        <span class="chip"><AppIcon name="database" :size="14" :stroke="1.9" />数据源 101</span>
-      </div>
     </header>
 
     <div class="home-body">
@@ -93,7 +90,16 @@ const topAugments = computed(() => {
               <li v-for="(a, i) in topAugments" :key="a.id">
                 <button type="button" class="board-row" @click="navigate('augment', { id: a.id })">
                   <span class="board-rank tnum" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
-                  <span class="board-aug"><img :src="iconSrc('aug', a.id)" alt="" loading="lazy" decoding="async" draggable="false" /></span>
+                  <span class="board-aug">
+                    <img
+                      :class="{ 'is-light-ink': a.iconTone === 'light' }"
+                      :src="iconSrc('aug', a.id)"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable="false"
+                    />
+                  </span>
                   <span class="board-name">{{ a.name }}</span>
                   <QualityPill :level="a.level" />
                   <span class="wr tnum board-val" :class="winClass(a.wr)">{{ fmt2(a.wr) }}<small>%</small></span>
@@ -114,7 +120,7 @@ const topAugments = computed(() => {
 .home-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* ---- 快捷入口卡 ---- */
@@ -248,7 +254,8 @@ const topAugments = computed(() => {
 }
 
 .board-more:hover {
-  color: var(--primary-text);
+  color: var(--text-1);
+  font-weight: 600;
 }
 
 .board-list {
@@ -305,14 +312,15 @@ const topAugments = computed(() => {
 .board-aug {
   display: grid;
   place-items: center;
+  padding: 3px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
 }
 
 .board-aug img {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
 
@@ -356,4 +364,6 @@ const topAugments = computed(() => {
 .board .quality-pill {
   flex: none;
 }
+/* DESIGN.md §5.1：无工具栏页面 标题→内容 16px */
+.home-view .view-head { margin-bottom: 16px; }
 </style>

@@ -88,6 +88,7 @@ async function go(item) {
       </span>
       <span class="brand-text" data-tauri-drag-region>
         <strong data-tauri-drag-region>海克斯档案</strong>
+        <span class="brand-slogan" data-tauri-drag-region>海克斯大乱斗数据助手</span>
       </span>
     </div>
 
@@ -144,8 +145,8 @@ async function go(item) {
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  /* 纵向留白对齐 LeitBox：顶部 24px 起、Logo 与首项之间约 30px、组间约 24px */
-  padding: 24px 12px 12px;
+  /* 纵向留白（DESIGN.md §5.2）：顶部 20、品牌下 14、组标题上 12 下 4 收紧分组 */
+  padding: 20px 12px 12px;
   background: var(--shell-bg);
   -webkit-backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
   backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
@@ -160,7 +161,7 @@ async function go(item) {
   align-items: center;
   gap: 10px;
   /* 左右 10：Logo 左缘与导航图标 / 分组标题 / 底部状态文字同一条 x=22 竖线 */
-  padding: 0 10px 30px;
+  padding: 0 10px 14px;
   flex: none;
 }
 
@@ -192,6 +193,19 @@ async function go(item) {
   white-space: nowrap;
 }
 
+/* slogan 槽位（DESIGN.md §5.2：高度固定 16px，文案后定不推动导航） */
+.brand-slogan {
+  margin-top: 2px;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .nav {
   position: relative;
   display: flex;
@@ -200,10 +214,10 @@ async function go(item) {
   flex: none;
 }
 
-/* 分组标题：12px 弱化灰紫文字；上方留出组间空白（对齐 LeitBox 的分组节奏） */
+/* 分组标题：12px 弱化灰紫文字；DESIGN.md §5.2 收紧为 上 12 / 下 4 */
 .nav-group-label {
   flex: none;
-  padding: 22px 10px 6px;
+  padding: 12px 10px 4px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
@@ -357,6 +371,9 @@ async function go(item) {
   height: 20px;
   padding: 0 8px;
   border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-pink);
+  color: var(--text-1);
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
@@ -364,15 +381,11 @@ async function go(item) {
   font-variant-numeric: tabular-nums;
 }
 
-/* 多色只落在数值上：游戏版本=樱粉色系，数据更新=辅色蓝色系 */
-.status-value.is-version {
-  background: var(--primary-wash);
-  color: var(--primary-text);
-}
-
+/* DESIGN.md §1.2：数值胶囊统一中性，不再一粉一蓝 */
+.status-value.is-version,
 .status-value.is-updated {
-  background: var(--win-soft);
-  color: var(--win-text);
+  background: var(--bg-subtle);
+  color: var(--text-1);
 }
 
 .sr-only {

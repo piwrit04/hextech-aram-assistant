@@ -14,6 +14,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   // 等宽铺满（备用；动效三选项默认改为紧凑分段）
   fill: { type: Boolean, default: false },
+  // 立体卡片分段（DESIGN.md §3.1；只给非设置页使用，默认 false 保持设置页旧样式）
+  raised: { type: Boolean, default: false },
   // 每个选项按钮附带的类名（兼容既有样式 / 自检选择器）
   itemClass: { type: [String, Array, Object], default: '' },
 })
@@ -28,11 +30,11 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   <div
     ref="el"
     class="pill-seg"
-    :class="{ 'is-fill': fill, 'is-disabled': disabled }"
+    :class="{ 'is-fill': fill, 'is-disabled': disabled, 'is-raised': raised }"
     role="group"
     :aria-label="ariaLabel"
   >
-    <span class="pill-seg-thumb" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
+    <span v-if="!raised" class="pill-seg-thumb" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
     <button
       v-for="opt in options"
       :key="opt.value"
@@ -125,5 +127,43 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   z-index: 2;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ===== 立体卡片分段（DESIGN.md §3.1：未选中=白底描边立体卡，选中=粉色立体卡） ===== */
+.pill-seg.is-raised {
+  gap: 3px;
+  padding: 3px;
+  background: var(--seg-track-raised);
+  border: 1px solid var(--chip-border);
+}
+
+.pill-seg.is-raised .pill-item {
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  color: var(--text-1);
+  box-shadow: var(--shadow-raised);
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    box-shadow 140ms ease-out,
+    transform 140ms ease-out;
+}
+
+.pill-seg.is-raised .pill-item:hover:not(:disabled):not(.is-active) {
+  background: var(--control-bg-hover);
+  color: var(--text-1);
+}
+
+.pill-seg.is-raised .pill-item:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-raised-pressed);
+}
+
+.pill-seg.is-raised .pill-item.is-active {
+  background: var(--highlight);
+  border-color: transparent;
+  color: var(--on-primary);
+  font-weight: 700;
+  box-shadow: var(--shadow-raised-active);
 }
 </style>

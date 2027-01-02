@@ -33,6 +33,6 @@ const { theme, setTheme } = useTheme()
 }
 .theme-btn:hover {
   background: var(--primary-wash);
-  color: var(--primary-text);
+  color: var(--primary);
 }
 </style>
