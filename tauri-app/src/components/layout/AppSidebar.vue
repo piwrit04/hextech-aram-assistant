@@ -71,7 +71,10 @@ async function go(item) {
       </span>
       <span class="brand-text" data-tauri-drag-region>
         <strong data-tauri-drag-region>海克斯档案</strong>
-        <small data-tauri-drag-region>大乱斗数据助手</small>
+        <small data-tauri-drag-region>
+          <template v-if="data">{{ data.meta.region }} · {{ data.meta.patch }}<span class="brand-date">{{ data.meta.date }}</span></template>
+          <template v-else>大乱斗数据助手</template>
+        </small>
       </span>
     </div>
 
@@ -97,24 +100,6 @@ async function go(item) {
       </button>
     </nav>
 
-    <div class="sidebar-foot">
-      <button type="button" class="version-card" title="关于海克斯档案" @click="goRoot('about')">
-        <template v-if="data">
-          <div class="version-row">
-            <AppIcon name="clock" :size="13" :stroke="1.9" />
-            <span>数据更新于 <b class="tnum">{{ data.meta.date }}</b></span>
-          </div>
-          <div class="version-sub">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span>{{ data.meta.region }} · 版本 <b class="tnum">{{ data.meta.patch }}</b></span>
-          </div>
-        </template>
-        <div v-else class="version-skeleton" aria-hidden="true">
-          <span></span>
-          <span></span>
-        </div>
-      </button>
-    </div>
   </aside>
 </template>
 
@@ -124,23 +109,24 @@ async function go(item) {
   z-index: 3;
   width: var(--sidebar-w);
   flex: none;
-  height: 100%;
+  height: calc(100% - 24px);
+  margin: 12px 0 12px 12px;
   display: flex;
   flex-direction: column;
-  padding: 0 14px 14px;
-  background: var(--bg-window-glass);
-  backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  border-right: 1px solid var(--border-pink);
+  padding: 18px 16px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-pink);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(219, 39, 119, 0.08), 0 2px 8px rgba(0,0,0,0.04);
   transition: width var(--dur-base) var(--ease-out);
 }
 
 .brand {
-  height: var(--topbar-h);
+  height: auto;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 10px;
+  padding: 6px 8px 18px;
   flex: none;
 }
 
@@ -181,6 +167,10 @@ async function go(item) {
   color: var(--text-3);
   letter-spacing: 0.04em;
   white-space: nowrap;
+}
+
+.brand-date {
+  display: block;
 }
 
 .nav-label {

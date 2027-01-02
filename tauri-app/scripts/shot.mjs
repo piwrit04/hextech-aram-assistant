@@ -67,10 +67,10 @@ async function evaluate(expression) {
 
 if (theme) {
   const clicked = await evaluate(`(() => {
-    const idx = ${JSON.stringify(theme)} === 'dark' ? 1 : 0
-    const btn = document.querySelectorAll('.t-btn')[idx]
+    const want = ${JSON.stringify(theme)} === 'dark' ? 'dark' : 'light'
+    const btn = document.querySelector('.theme-btn')
     if (!btn) return false
-    if (!btn.classList.contains('is-active')) btn.click()
+    if ((document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light') !== want) btn.click()
     return true
   })()`)
   if (!clicked) {

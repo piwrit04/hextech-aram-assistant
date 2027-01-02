@@ -1,7 +1,5 @@
 <script setup>
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import AppIcon from '../components/ui/AppIcon.vue'
-import RollingNumber from '../components/ui/RollingNumber.vue'
 import RankingToolbar from '../components/ranking/RankingToolbar.vue'
 import RankingTable from '../components/ranking/RankingTable.vue'
 import { rankingStore, currentConfig } from '../composables/useRankingStore'
@@ -125,22 +123,6 @@ watch(
           海克斯大乱斗 · 国服 101 数据
           <template v-if="meta"> · 统计日期 {{ meta.date }}</template>
         </p>
-      </div>
-      <div class="head-stats">
-        <div v-tilt="{ max: 6 }" class="stat-chip tilt-card" title="英雄排行收录数量">
-          <span class="stat-icon"><AppIcon name="users" :size="16" /></span>
-          <div class="stat-text">
-            <b class="tnum"><RollingNumber :value="meta ? meta.heroCount : null" /></b>
-            <span>位英雄</span>
-          </div>
-        </div>
-        <div v-tilt="{ max: 6 }" class="stat-chip tilt-card" title="海克斯排行收录数量">
-          <span class="stat-icon"><AppIcon name="gem" :size="16" /></span>
-          <div class="stat-text">
-            <b class="tnum"><RollingNumber :value="meta ? meta.augmentCount : null" /></b>
-            <span>个海克斯</span>
-          </div>
-        </div>
       </div>
     </header>
 

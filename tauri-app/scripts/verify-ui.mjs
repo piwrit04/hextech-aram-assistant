@@ -153,9 +153,20 @@ checkTrue('默认动效下排行行过渡时长 > 0（0.15~0.35s）', defaultDur
 const visRows = await evaluate(`(() => { const card = document.querySelector('.ranking-view .table-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= card.top - 0.5 && b.bottom <= card.bottom + 0.5 }).length })()`)
 checkTrue('一屏完整可见行数 ≥ 12（按列表容器可视区计）', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
 
-const versionCard = await evaluate(`document.querySelector('.version-card')?.innerText.replace(/\\s+/g, ' ').trim()`)
-check('侧边栏底部版本小卡', versionCard, `数据更新于 ${DS.meta.date} ${DS.meta.region} · 版本 ${DS.meta.patch}`)
-check(`统计数字为滚动数字组件（${HERO_N} / ${AUG_N}）`, await evaluate(`[...document.querySelectorAll('.stat-chip .rolling-num')].map((e) => e.getAttribute('aria-label'))`), [String(HERO_N), String(AUG_N)])
+const brandMeta = await evaluate(`document.querySelector('.brand-text small')?.innerText.replace(/\\s+/g, ' ').trim()`)
+check('侧边栏品牌副标题合并显示数据源 / 版本 / 日期', brandMeta, `${DS.meta.region} · ${DS.meta.patch} ${DS.meta.date}`)
+checkTrue('顶栏数据标签、排行页统计卡与侧栏版本小卡已移除', await evaluate(`!document.querySelector('.meta-chip') && !document.querySelector('.head-stats') && !document.querySelector('.stat-chip') && !document.querySelector('.version-card')`), true)
+const shell = await evaluate(`(() => {
+  const sb = document.querySelector('.sidebar')
+  const r = sb.getBoundingClientRect()
+  const cs = getComputedStyle(sb)
+  const sub = document.querySelector('.brand-text small')
+  const main = document.querySelector('.app-main').getBoundingClientRect()
+  const se = document.querySelector('.search').getBoundingClientRect()
+  return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), vh: innerHeight, radius: cs.borderRadius, shadow: cs.boxShadow !== 'none', subOverflow: sub.scrollWidth - sub.clientWidth, searchOff: Math.round(Math.abs(se.left + se.width / 2 - (main.left + main.width / 2))), themeBtn: !!document.querySelector('.theme-btn'), oldToggle: !!document.querySelector('.theme-toggle') }
+})()`)
+checkTrue('侧边栏为悬浮圆角卡片（左 / 上下留白 12px，圆角 18px，带阴影）', shell.x === 12 && shell.y === 12 && shell.h === shell.vh - 24 && shell.radius === '18px' && shell.shadow, JSON.stringify({ x: shell.x, y: shell.y, h: shell.h, vh: shell.vh, radius: shell.radius }))
+checkTrue('品牌副标题不溢出卡片；顶栏搜索在内容区居中；主题切换为单按钮', shell.subOverflow <= 0 && shell.searchOff <= 8 && shell.themeBtn && !shell.oldToggle, JSON.stringify({ subOverflow: shell.subOverflow, searchOff: shell.searchOff, themeBtn: shell.themeBtn }))
 
 const wrInfo = await evaluate(`(() => {
   const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
@@ -561,20 +572,10 @@ const tilt = await evaluate(`(async () => {
   out.row2rx = row2.style.getPropertyValue('--tilt-rx')
   out.row2ry = row2.style.getPropertyValue('--tilt-ry')
   row2.dispatchEvent(new PointerEvent('pointerleave'))
-  const chip = document.querySelector('.stat-chip')
-  const c = chip.getBoundingClientRect()
-  chip.dispatchEvent(new PointerEvent('pointerenter', { clientX: c.left + c.width * 0.2, clientY: c.top + c.height * 0.7 }))
-  chip.dispatchEvent(new PointerEvent('pointermove', { clientX: c.left + c.width * 0.2, clientY: c.top + c.height * 0.7 }))
-  await new Promise((res) => setTimeout(res, 180))
-  out.chip = [chip.style.getPropertyValue('--tilt-rx'), chip.style.getPropertyValue('--tilt-ry')]
-  out.statNum = document.querySelector('.stat-chip .rolling-num')?.getAttribute('aria-label')
-  out.rollDur = document.querySelector('.stat-chip .roll-strip')?.style.transitionDuration
   return out
 })()`)
 checkTrue('行悬停倾斜 + 高光定位（指针 80% / 30%）', tilt.cls && tilt.rx === '0.48deg' && tilt.ry === '0.72deg' && tilt.mx === '80.0%' && tilt.my === '30.0%', JSON.stringify({ rx: tilt.rx, ry: tilt.ry, mx: tilt.mx, my: tilt.my, rowDur: tilt.rowDur }))
 checkTrue('行悬停倾斜方向随指针位置变化', tilt.row2rx !== '' && tilt.row2rx !== tilt.rx && tilt.row2ry !== tilt.ry, `${tilt.row2rx} / ${tilt.row2ry}`)
-checkTrue('统计卡片悬停倾斜（更大角度）', tilt.chip[0] === '-2.40deg' && tilt.chip[1] === '-3.60deg', JSON.stringify(tilt.chip))
-checkTrue('统计数字使用数字滚动条（340ms 逐位错开）', tilt.rollDur === '340ms' && tilt.statNum === String(HERO_N), JSON.stringify({ rollDur: tilt.rollDur, statNum: tilt.statNum }))
 
 // 标签胶囊：切换后逐帧采样，应出现中间位置；最终贴合目标，切回后回位
 const pillMove = await evaluate(`(async () => {

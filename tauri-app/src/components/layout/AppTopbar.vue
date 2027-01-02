@@ -70,18 +70,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </label>
 
     <div class="topbar-right">
-      <div class="meta-chip" :class="{ 'is-loading': !meta }" :title="meta ? '数据来源：' + meta.source : '数据加载中'">
-        <span class="live-dot" aria-hidden="true"></span>
-        <template v-if="meta">
-          <span class="meta-region">{{ meta.region }}</span>
-          <i aria-hidden="true">·</i>
-          <span class="meta-version tnum">{{ meta.patch }}</span>
-          <i aria-hidden="true">·</i>
-          <span class="meta-date tnum">{{ meta.date }}</span>
-        </template>
-        <span v-else class="meta-loading">数据加载中…</span>
-      </div>
-
       <ThemeToggle />
       <WindowControls />
     </div>
@@ -92,13 +80,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .topbar {
   height: var(--topbar-h);
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
   padding: 0 14px 0 var(--space-page);
 }
 
 .search {
+  grid-column: 2;
+  justify-self: center;
   position: relative;
   display: flex;
   align-items: center;
@@ -178,7 +169,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .topbar-right {
-  margin-left: auto;
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -234,6 +226,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 @media (max-width: 1180px) {
   .search {
+  grid-column: 2;
+  justify-self: center;
     width: 290px;
   }
 }

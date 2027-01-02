@@ -276,16 +276,16 @@ watch(
 /* ---- 网格列宽（表头与行共用） ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 42px minmax(160px, 1.2fr) minmax(100px, 0.72fr) 60px 86px 92px minmax(138px, 1fr) 24px;
+  grid-template-columns: 48px minmax(180px, 1.35fr) 132px 64px 92px 92px minmax(160px, 1fr) 24px;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 14px;
 }
 
 .grid-augments {
   display: grid;
-  grid-template-columns: 42px minmax(230px, 1.68fr) 92px 96px 118px 92px 24px;
+  grid-template-columns: 48px minmax(260px, 1.8fr) 96px 96px 118px 92px 24px;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 14px;
 }
 
 /* ---- 表头 ---- */
