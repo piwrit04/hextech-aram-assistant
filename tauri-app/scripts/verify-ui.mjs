@@ -113,16 +113,17 @@ const shell = await evaluate(`(() => {
   const active = document.querySelector('.nav-item.is-active')
   const label = document.querySelector('.nav-group-label')
   const slogan = document.querySelector('.brand-slogan')
+  const navEl = document.querySelector('.nav')
   const vals = [...document.querySelectorAll('.status-value')].map((v) => ({ bg: cs(v).backgroundColor, color: cs(v).color }))
   return {
-    navRadius: cs(nav).borderRadius, pillRadius: cs(pill).borderRadius, navH: cs(nav).height,
+    navRadius: cs(nav).borderRadius, pillRadius: cs(pill).borderRadius, navH: cs(nav).height, navGap: cs(navEl).rowGap,
     activeBg: cs(pill).backgroundColor, activeImg: cs(pill).backgroundImage, activeColor: cs(active).color,
-    labelPad: cs(label).padding, labelSize: cs(label).fontSize, sloganH: slogan ? cs(slogan).height : null,
+    labelPad: cs(label).padding, labelMarginTop: cs(label).marginTop, labelSize: cs(label).fontSize, labelColor: cs(label).color, sloganH: slogan ? cs(slogan).height : null,
     vals,
   }
 })()`)
-checkTrue('侧边栏：导航项与选中块圆角 10px（与按钮同档），选中纯粉平铺白字', shell.navRadius === '10px' && shell.pillRadius === '10px' && shell.navH === '36px' && shell.activeBg === 'rgb(238, 112, 147)' && shell.activeImg === 'none' && shell.activeColor === 'rgb(255, 255, 255)', JSON.stringify({ navRadius: shell.navRadius, pillRadius: shell.pillRadius, bg: shell.activeBg }))
-checkTrue('侧边栏：分组收紧（标题 padding 12px 10px 4px / 12px），品牌下 slogan 槽位高 16px', shell.labelPad === '12px 10px 4px' && shell.labelSize === '12px' && shell.sloganH === '16px', JSON.stringify({ pad: shell.labelPad, sloganH: shell.sloganH }))
+checkTrue('侧边栏：导航项与选中块圆角 12px（与按钮/按钮组同档），项高 34、间距 2，选中纯粉平铺白字', shell.navRadius === '12px' && shell.pillRadius === '12px' && shell.navH === '34px' && shell.navGap === '2px' && shell.activeBg === 'rgb(238, 112, 147)' && shell.activeImg === 'none' && shell.activeColor === 'rgb(255, 255, 255)', JSON.stringify({ navRadius: shell.navRadius, pillRadius: shell.pillRadius, navH: shell.navH, gap: shell.navGap }))
+checkTrue('侧边栏：分组收紧（标题 margin-top 10 / padding 0 10 4 / 字号 11 灰），slogan 槽位高 16px', shell.labelPad === '0px 10px 4px' && shell.labelMarginTop === '10px' && shell.labelSize === '11px' && shell.labelColor === 'rgb(110, 103, 132)' && shell.sloganH === '16px', JSON.stringify({ pad: shell.labelPad, mt: shell.labelMarginTop, size: shell.labelSize, color: shell.labelColor, sloganH: shell.sloganH }))
 checkTrue('侧边栏底部两个数值胶囊统一中性（无蓝无粉字）', shell.vals.length === 2 && shell.vals.every((v) => v.bg === 'rgb(245, 245, 248)' && v.color === 'rgb(74, 62, 96)'), JSON.stringify(shell.vals))
 
 /* ================= 1. 设计令牌 ================= */
@@ -140,7 +141,7 @@ const tk = await evaluate(`(() => {
 checkTrue('唯一高亮粉 #ee7093：primary / highlight / tooltip 底同色', tk.primary === '#ee7093' && tk.highlight === '#ee7093' && tk.tooltipBg === '#ee7093', JSON.stringify([tk.primary, tk.highlight, tk.tooltipBg]))
 checkTrue('深粉废弃：primary-hover / press 不再输出旧深粉，primary-text 回归墨色', !['#e25c83', '#d14870', '#b8375e', '#e05a83'].includes(tk.hover) && !['#e25c83', '#d14870', '#b8375e'].includes(tk.press) && tk.ptext === '#4a3e60', JSON.stringify([tk.hover, tk.press, tk.ptext]))
 checkTrue('胜率语义色：高绿 #15803d / 低红 #c22f4c（无蓝）', tk.pos === '#15803d' && tk.neg === '#c22f4c', JSON.stringify([tk.pos, tk.neg]))
-checkTrue('圆角 5 档：10 / 10 / 14 / 24 / 9999（nav 并入 10，window 并入 14）', tk.rControl === '10px' && tk.rNav === '10px' && tk.rInner === '14px' && tk.rCard === '24px' && tk.rPill === '9999px', JSON.stringify(tk))
+checkTrue('圆角统一：卡片 16 / 按钮与选中态 12（nav、inner 同步 12）/ 标签 9999', tk.rControl === '12px' && tk.rNav === '12px' && tk.rInner === '12px' && tk.rCard === '16px' && tk.rPill === '9999px', JSON.stringify(tk))
 checkTrue('搜索 384/600、图标底衬统一深紫渐变（浅色沿用深色样式，不再用浅紫底）', tk.searchW === '384px' && tk.searchPanelW === '600px' && tk.augTile.includes('linear-gradient') && tk.augTile.includes('#453659'), JSON.stringify([tk.searchW, tk.searchPanelW, tk.augTile]))
 
 /* ================= 2. 排行页 ================= */
@@ -165,12 +166,13 @@ const selStat = await evaluate(`(() => {
   const kids = [...t.children].map((e) => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2 })
   const mid = (Math.min(...kids) + Math.max(...kids)) / 2
   const val = t.querySelector('.trigger-value')
-  return { w: Math.round(tr.width), h: Math.round(tr.height), radius: cs.borderRadius, bg: cs.backgroundColor, centerDiff: +Math.abs(mid - (tr.left + tr.right) / 2).toFixed(2), text: val.innerText, truncated: val.scrollWidth > val.clientWidth + 0.5, shadow: cs.boxShadow }
+  const icon = t.querySelector('.trigger-icon'); const arrow = t.querySelector('.trigger-arrow')
+  return { w: Math.round(tr.width), h: Math.round(tr.height), radius: cs.borderRadius, bg: cs.backgroundColor, pad: cs.padding, gap: cs.gap, iconSize: Math.round(icon.getBoundingClientRect().width), arrowSize: Math.round(arrow.getBoundingClientRect().width), centerDiff: +Math.abs(mid - (tr.left + tr.right) / 2).toFixed(2), text: val.innerText, truncated: val.scrollWidth > val.clientWidth + 0.5, shadow: cs.boxShadow }
 })()`)
-checkTrue('筛选下拉：固定 112px、图标+文字+箭头整组居中（偏差 ≤0.5px）、文字不截断、白卡 + 轻阴影（无立体底沿）', selStat.w === 112 && selStat.h === 32 && selStat.centerDiff <= 0.5 && !selStat.truncated && selStat.radius === '10px' && selStat.bg === 'rgb(255, 255, 255)' && selStat.shadow !== 'none' && !selStat.shadow.includes('0px 2px 0px'), JSON.stringify(selStat))
+checkTrue('筛选下拉：固定 112×32、padding 0 12、gap 6、图标 14 / 箭头 12、整组居中（偏差 ≤0.5px）、不截断、白卡轻阴影', selStat.w === 112 && selStat.h === 32 && selStat.pad === '0px 12px' && selStat.gap === '6px' && selStat.iconSize === 14 && selStat.arrowSize === 12 && selStat.centerDiff <= 0.5 && !selStat.truncated && selStat.radius === '12px' && selStat.bg === 'rgb(255, 255, 255)' && selStat.shadow !== 'none' && !selStat.shadow.includes('0px 2px 0px'), JSON.stringify(selStat))
 await clickSel('.select-trigger'); await sleep(250)
 const selOpt = await evaluate(`(() => { const opt = document.querySelector('.select-option'); const menu = document.querySelector('.select-menu'); return { first: opt?.innerText.trim(), menuRadius: menu ? getComputedStyle(menu).borderRadius : null } })()`)
-checkTrue('下拉面板：首项「全部定位」、圆角 14', selOpt.first === '全部定位' && selOpt.menuRadius === '14px', JSON.stringify(selOpt))
+checkTrue('下拉面板：首项「全部定位」、圆角 12', selOpt.first === '全部定位' && selOpt.menuRadius === '12px', JSON.stringify(selOpt))
 await clickSel('.select-option'); await sleep(200)
 const heroRow = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
@@ -179,15 +181,17 @@ const heroRow = await evaluate(`(() => {
   const best = row.querySelector('.cell-best'); const arrow = row.querySelector('.cell-arrow')
   const tier = row.querySelector('.tier-badge')
   const wr = row.querySelector('.wr')
+  const bestHead = head.querySelector('.th-best')
   return {
     heads: [...head.children].map((c) => c.innerText.trim()), cells: row.children.length, cols,
     bestW: Math.round(best.getBoundingClientRect().width), gapBestArrow: Math.round(arrow.getBoundingClientRect().left - best.getBoundingClientRect().right),
+    bestPad: cs(best).paddingLeft, bestHeadPad: bestHead ? cs(bestHead).paddingLeft : null,
     tier: { text: tier.innerText.trim(), w: Math.round(tier.getBoundingClientRect().width), h: Math.round(tier.getBoundingClientRect().height), radius: cs(tier).borderRadius, bg: cs(tier).backgroundColor, color: cs(tier).color },
     wrColor: cs(wr).color,
   }
 })()`)
 check('英雄排行 8 列结构', heroRow.heads, ['排名', '英雄', '强度', '胜率', '登场率', '场次', '推荐海克斯', ''])
-checkTrue('列宽：推荐海克斯固定 200px 靠右（紧邻 24px 箭头列，间距 12）', heroRow.bestW === 200 && heroRow.gapBestArrow === 12 && heroRow.cols[heroRow.cols.length - 2] === 200 && heroRow.cols[heroRow.cols.length - 1] === 24, JSON.stringify({ bestW: heroRow.bestW, gap: heroRow.gapBestArrow, cols: heroRow.cols }))
+checkTrue('列宽：推荐海克斯列 minmax(180px,1.1fr) 且左 padding 16（表头/单元格一致）、场次列 88px、紧邻 24px 箭头列', heroRow.bestPad === '16px' && heroRow.bestHeadPad === '16px' && heroRow.gapBestArrow === 12 && heroRow.cols[5] === 88 && Math.abs(heroRow.cols[6] / heroRow.cols[1] - 1.1) < 0.06 && heroRow.bestW === Math.round(heroRow.cols[6]) && heroRow.cols[heroRow.cols.length - 1] === 24, JSON.stringify({ bestW: heroRow.bestW, ratio: +(heroRow.cols[6] / heroRow.cols[1]).toFixed(3), pad: heroRow.bestPad, headPad: heroRow.bestHeadPad, cols: heroRow.cols }))
 checkTrue('强度胶囊新体系：OP 为 44×24 胶囊、粉底白字（不再 S/A/B 方块）', heroRow.tier.text === 'OP' && heroRow.tier.w === 44 && heroRow.tier.h === 24 && heroRow.tier.radius === '9999px' && heroRow.tier.bg === 'rgb(238, 112, 147)' && heroRow.tier.color === 'rgb(255, 255, 255)', JSON.stringify(heroRow.tier))
 check('头部数据档位分布（当前快照）', tierCounts, { OP: 6, T0: 15, T1: 44, T2: 108 })
 const align = await evaluate(`(() => {
@@ -228,11 +232,11 @@ const augTab = await evaluate(`(() => {
   const icon = document.querySelector('.rank-row .aug-icon'); const lighter = document.querySelector('.rank-row .aug-icon img.is-light-ink')
   const heads = [...document.querySelectorAll('.table-head .th')].map((h) => h.innerText.trim())
   const sortBtn = [...document.querySelectorAll('.th-sort')].find((b) => b.innerText.includes('胜率变化'))
-  return { pills, iconBgImg: cs(icon).backgroundImage, iconW: Math.round(icon.getBoundingClientRect().width), lightInkCount: document.querySelectorAll('.aug-icon img.is-light-ink').length, lighterFilter: lighter ? cs(lighter).filter : null, heads, sortLabels: [...document.querySelectorAll('.th-sort .th-label')].map((l) => l.innerText) , sortH: sortBtn ? Math.round(sortBtn.getBoundingClientRect().height) : null }
+  return { pills, iconBgImg: cs(icon).backgroundImage, iconW: Math.round(icon.getBoundingClientRect().width), iconPad: cs(icon).padding, iconBorder: cs(icon).borderTopColor, lightInkCount: document.querySelectorAll('.aug-icon img.is-light-ink').length, lighterFilter: lighter ? cs(lighter).filter : null, heads, sortLabels: [...document.querySelectorAll('.th-sort .th-label')].map((l) => l.innerText) , sortH: sortBtn ? Math.round(sortBtn.getBoundingClientRect().height) : null }
 })()`)
 check('海克斯排行 8 列结构', augTab.heads, ['排名', '海克斯', '品质', '胜率', '胜率变化', '登场率', '场次', ''])
 checkTrue('品质胶囊四档同构：60×24、实心纯色 + 白字 + 图标 + 阴影（无描边/虚线，四档底色齐全）', augTab.pills.length > 20 && augTab.pills.every((p) => p.w === 60 && p.h === 24 && p.color === 'rgb(255, 255, 255)' && p.shadow && p.border === '0px' && p.icon) && new Set(augTab.pills.map((p) => p.bg)).size === 4, JSON.stringify({ n: augTab.pills.length, bgs: [...new Set(augTab.pills.map((p) => p.bg))], sample: augTab.pills[0] }))
-checkTrue('海克斯图标浅色底衬 = 深色深紫渐变（图标浅色线稿清晰可辨）；白墨图标不再加剪影滤镜', augTab.iconBgImg.includes('linear-gradient') && augTab.iconBgImg.includes('69, 54, 89') && augTab.iconW === 30 && augTab.lightInkCount === lightInkCount && augTab.lighterFilter === 'none', JSON.stringify({ bg: augTab.iconBgImg, w: augTab.iconW, lightInk: augTab.lightInkCount, filter: augTab.lighterFilter }))
+checkTrue('海克斯图标浅色底衬 = 深色深紫渐变、描边提亮 #8b70b3、padding 4 contain；白墨图标不再加剪影滤镜', augTab.iconBgImg.includes('linear-gradient') && augTab.iconBgImg.includes('69, 54, 89') && augTab.iconPad === '4px' && augTab.iconBorder === 'rgb(139, 112, 179)' && augTab.iconW === 30 && augTab.lightInkCount === lightInkCount && augTab.lighterFilter === 'none', JSON.stringify({ bg: augTab.iconBgImg, pad: augTab.iconPad, border: augTab.iconBorder, w: augTab.iconW, lightInk: augTab.lightInkCount, filter: augTab.lighterFilter }))
 checkTrue('海克斯排序列：胜率 / 胜率变化 / 登场率 / 场次 可排序', JSON.stringify(augTab.sortLabels) === JSON.stringify(['胜率', '胜率变化', '登场率', '场次']) && augTab.sortH > 30, JSON.stringify([augTab.sortLabels, augTab.sortH]))
 await shot('desktop-02-ranking-augments.png')
 
@@ -242,16 +246,18 @@ const trig = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
   const t = document.querySelector('.search-trigger'); const r = t.getBoundingClientRect()
   const ks = [...t.querySelectorAll('.kbd')]
-  return { w: Math.round(r.width), h: Math.round(r.height), centerOff: +Math.abs((r.left + r.right) / 2 - window.innerWidth / 2).toFixed(2), radius: cs(t).borderRadius, keycaps: ks.map((k) => k.innerText.trim()), kbdH: ks[0] ? cs(ks[0]).height : null, gap: ks.length === 2 ? Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) : null }
+  const last = ks[ks.length - 1]; const lastR = last ? last.getBoundingClientRect() : null
+  const k = ks[0] ? cs(ks[0]) : null
+  return { w: Math.round(r.width), h: Math.round(r.height), centerOff: +Math.abs((r.left + r.right) / 2 - window.innerWidth / 2).toFixed(2), radius: cs(t).borderRadius, keycaps: ks.map((x) => x.innerText.trim()), kbdH: k ? k.height : null, kbdRadius: k ? k.borderRadius : null, kbdPad: k ? k.padding : null, kbdMinW: k ? k.minWidth : null, kbdFont: k ? k.fontSize : null, kbdShadow: k ? k.boxShadow : null, kbdW: ks.map((x) => Math.round(x.getBoundingClientRect().width)), gap: ks.length === 2 ? Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) : null, rightInset: lastR ? Math.round(r.right - lastR.right) : null }
 })()`)
-checkTrue('搜索触发器：384×36 胶囊白卡、窗口水平居中（误差 ≤1px）、两枚独立键帽 Ctrl + K（高 22、间距 4）', trig.w === 384 && trig.h === 36 && trig.centerOff <= 1 && trig.radius === '9999px' && trig.keycaps.join('+') === 'Ctrl+K' && trig.kbdH === '22px' && trig.gap === 4, JSON.stringify(trig))
+checkTrue('搜索触发器：384×36 胶囊白卡居中；双键帽 Ctrl + K 各 20 高/最小宽 20/padding 0 5/圆角 5/11 号等宽/底部 2px 键程阴影，间距 3 且贴右', trig.w === 384 && trig.h === 36 && trig.centerOff <= 1 && trig.radius === '9999px' && trig.keycaps.join('+') === 'Ctrl+K' && trig.kbdH === '20px' && trig.kbdMinW === '20px' && trig.kbdPad === '0px 5px' && trig.kbdRadius === '5px' && trig.kbdFont === '11px' && trig.kbdShadow.includes('-2px') && trig.gap === 3 && trig.kbdW.every((w) => w >= 20) && trig.rightInset <= 10, JSON.stringify(trig))
 await clickSel('.search-trigger'); await sleep(350)
 const modal = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
   const p = document.querySelector('.search-panel'); const r = p.getBoundingClientRect(); const inp = document.querySelector('.search-field')
   return { w: Math.round(r.width), centerOff: +Math.abs((r.left + r.right) / 2 - window.innerWidth / 2).toFixed(2), radius: cs(p).borderRadius, bg: cs(p).backgroundColor, inputH: Math.round(inp.getBoundingClientRect().height), footer: !!document.querySelector('.search-foot, .sf-hint, .sf-count'), escKbd: document.querySelectorAll('.search-panel .kbd').length, focused: document.activeElement?.classList.contains('search-input') }
 })()`)
-checkTrue('浮窗：600px 白卡圆角 24、输入框高 48、无底栏提示、无 Esc 键帽、打开即聚焦', modal.w === 600 && modal.centerOff <= 1 && modal.radius === '24px' && modal.bg === 'rgb(255, 255, 255)' && modal.inputH === 48 && !modal.footer && modal.escKbd === 0 && modal.focused, JSON.stringify(modal))
+checkTrue('浮窗：600px 白卡圆角 16、输入框高 48、无底栏提示、无 Esc 键帽、打开即聚焦', modal.w === 600 && modal.centerOff <= 1 && modal.radius === '16px' && modal.bg === 'rgb(255, 255, 255)' && modal.inputH === 48 && !modal.footer && modal.escKbd === 0 && modal.focused, JSON.stringify(modal))
 await setInput('.search-input', '风男'); await sleep(400)
 const r1 = await evaluate(`(() => ({ names: [...document.querySelectorAll('.search-result .res-name')].map((e) => e.innerText.trim()), groups: [...document.querySelectorAll('.search-group-head')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()), activeBg: getComputedStyle(document.querySelector('.search-result.is-active')).backgroundColor, activeBar: getComputedStyle(document.querySelector('.search-result.is-active')).boxShadow }))()`)
 checkTrue('外号搜索「风男」→ 亚索（分组头中性计数、当前项浅粉底 + 左粉条）', r1.names[0] === '亚索' && r1.groups[0] === '英雄 1' && r1.activeBg === 'rgb(253, 238, 243)' && r1.activeBar.includes('238, 112, 147'), JSON.stringify(r1))
@@ -282,23 +288,27 @@ const hd = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
   const h1 = document.querySelector('.hero-detail h1')?.innerText.trim()
   const tiles = [...document.querySelectorAll('.hero-head .stat-tile')].map((t) => ({ bg: cs(t).backgroundColor, border: cs(t).borderTopWidth, shadow: cs(t).boxShadow, align: cs(t).alignItems, radius: cs(t).borderRadius }))
-  const chips = [...document.querySelectorAll('.hero-tags .role-chip')].map((c) => ({ w: Math.round(c.getBoundingClientRect().width), h: Math.round(c.getBoundingClientRect().height), bg: cs(c).backgroundColor }))
+  const tagEl = document.querySelector('.hero-tags')
+  const roleText = tagEl ? tagEl.innerText.trim() : null
+  const roleFont = tagEl ? cs(tagEl).fontSize : null
+  const roleChipCount = document.querySelectorAll('.hero-tags .role-chip').length
   const sections = [...document.querySelectorAll('.detail-wrap > *')].map((e) => e.className)
   const guide = document.querySelector('.guide-card')
   const headIcon = guide ? cs(guide.querySelector('.guide-card-head .app-icon')).color : null
   const tier = document.querySelector('.hero-head .tier-badge')
-  const builds = [...document.querySelectorAll('.hero-grid .build-section')].map((b) => { const starts = [...b.querySelectorAll('.bs-copy')].map((c) => Math.round(c.getBoundingClientRect().left)); return { title: b.querySelector('h3').innerText, uniqueStarts: [...new Set(starts)].length, rows: starts.length } })
+  const builds = [...document.querySelectorAll('.hero-grid .build-section')].filter((b) => !b.classList.contains('is-spell')).map((b) => { const starts = [...b.querySelectorAll('.bs-copy')].map((c) => Math.round(c.getBoundingClientRect().left)); const row = b.querySelector('.bs-row'); return { title: b.querySelector('h3').innerText, uniqueStarts: [...new Set(starts)].length, rows: starts.length, rail: row ? Math.round(parseFloat(cs(row).gridTemplateColumns.split(' ')[0])) : null } })
   const spell = document.querySelector('.build-section.is-spell'); const spellRows = spell ? [...spell.querySelectorAll('.bs-row')].map((r) => Math.round(r.getBoundingClientRect().height)) : []
   const skillCard = document.querySelector('.skill-card'); const skillH = skillCard ? Math.round(skillCard.getBoundingClientRect().height) : 0; const spellH = spell ? Math.round(spell.getBoundingClientRect().height) : 0
   const stepColors = {}; document.querySelectorAll('.sk-step').forEach((s) => { const k = s.querySelector('b').innerText; stepColors[k] = cs(s.querySelector('b')).backgroundColor })
   const filter = document.querySelector('.pairs-card .select-trigger')
-  return { h1, tiles, chips, sections, guideCard: !!guide, guideChips: guide ? guide.querySelectorAll('.guide-chip').length : 0, headIcon, hasEscHint: !!document.querySelector('.back-row .kbd, .back-hint'), hasMode: !!document.querySelector('.hero-mode'), tierText: tier?.innerText.trim(), builds, spellRows, skillH, spellH, stepColors, filterW: filter ? Math.round(filter.getBoundingClientRect().width) : null, filterText: filter?.innerText.trim(), maxW: cs(document.querySelector('.detail-wrap')).maxWidth }
+  return { h1, tiles, roleText, roleFont, roleChipCount, sections, guideCard: !!guide, guideChips: guide ? guide.querySelectorAll('.guide-chip').length : 0, headIcon, hasEscHint: !!document.querySelector('.back-row .kbd, .back-hint'), hasMode: !!document.querySelector('.hero-mode'), tierText: tier?.innerText.trim(), builds, spellRows, skillH, spellH, stepColors, filterW: filter ? Math.round(filter.getBoundingClientRect().width) : null, filterText: filter?.innerText.trim(), maxW: cs(document.querySelector('.detail-wrap')).maxWidth }
 })()`)
 checkTrue('进入英雄详情（亚索）并返回按钮无 Esc 键帽、无「海克斯大乱斗 · 国服 101」旧文案', hd.h1 === '亚索' && !hd.hasEscHint && !hd.hasMode, JSON.stringify({ h1: hd.h1, esc: hd.hasEscHint, mode: hd.hasMode }))
-checkTrue('头部 4 个 stat-tile = B 级内嵌块：无描边无阴影 #f7f6fb 圆角 14 内容居中', hd.tiles.length === 4 && hd.tiles.every((t) => t.border === '0px' && t.shadow === 'none' && t.radius === '14px' && t.align === 'center' && (t.bg === 'rgb(247, 246, 251)' || t.bg === 'rgba(238, 112, 147, 0.08)')), JSON.stringify(hd.tiles))
-checkTrue('定位标签统一 40×22 中性胶囊', hd.chips.length === 2 && hd.chips.every((c) => c.w === 40 && c.h === 22 && c.bg === 'rgb(245, 245, 248)'), JSON.stringify(hd.chips))
+checkTrue('头部 4 个 stat-tile = B 级内嵌块：无描边无阴影 #f7f6fb 圆角 12 内容居中', hd.tiles.length === 4 && hd.tiles.every((t) => t.border === '0px' && t.shadow === 'none' && t.radius === '12px' && t.align === 'center' && (t.bg === 'rgb(247, 246, 251)' || t.bg === 'rgba(238, 112, 147, 0.08)')), JSON.stringify(hd.tiles))
+checkTrue('定位全站纯文字小字（战士 · 刺客，无胶囊标签）', hd.roleText === '战士 · 刺客' && hd.roleFont === '12px' && hd.roleChipCount === 0, JSON.stringify({ text: hd.roleText, font: hd.roleFont, chips: hd.roleChipCount }))
 checkTrue('特殊玩法为独立 A 级卡片（位于头部卡与出装网格之间），标题图标粉色，chips = 攻略数', hd.guideCard && hd.sections.findIndex((s) => s.includes('guide-card')) === 2 && hd.sections.findIndex((s) => s.includes('hero-grid')) === 3 && hd.guideChips === yasuoGuideCount && hd.headIcon === 'rgb(238, 112, 147)', JSON.stringify({ sections: hd.sections, chips: hd.guideChips, icon: hd.headIcon }))
-checkTrue('出装卡文字固定起始点（每卡各行 .bs-copy 左缘唯一）', hd.builds.every((b) => b.uniqueStarts === 1), JSON.stringify(hd.builds))
+const expectRails = { 核心三件套: 96, 鞋子: 96, 单件装备: 96, 出门装备: 128 }
+checkTrue('出装卡：图标区固定宽 96px（3 图标）/ 出门 128px（4 图标），四卡同一规则，各行文字同一 x 起始', hd.builds.length === 4 && hd.builds.every((b) => b.uniqueStarts === 1 && b.rail === expectRails[b.title]), JSON.stringify(hd.builds))
 checkTrue('召唤师技能三行等高且与技能卡底部对齐（均分空白）', hd.spellRows.length === 3 && new Set(hd.spellRows).size === 1 && Math.abs(hd.skillH - hd.spellH) <= 1, JSON.stringify({ rows: hd.spellRows, skillH: hd.skillH, spellH: hd.spellH }))
 checkTrue('技能 Q/W/E/R 四色区分', ['Q', 'W', 'E', 'R'].every((k) => hd.stepColors[k]) && new Set(Object.values(hd.stepColors)).size === 4, JSON.stringify(hd.stepColors))
 checkTrue('推荐海克斯品质筛选为统一下拉（112px，全部品质）', hd.filterW === 112 && hd.filterText === '全部品质', JSON.stringify({ w: hd.filterW, t: hd.filterText }))
@@ -319,35 +329,76 @@ await waitFor(`document.querySelector('.augment-detail')`)
 const ad = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
   const titleRow = document.querySelector('.title-row')
-  const tag = document.querySelector('.accent-tag'); const cta = document.querySelector('.guide-cta'); const tile = document.querySelector('.aug-tile')
+  const tag = document.querySelector('.accent-tag'); const cta = document.querySelector('.aug-head .data-cta'); const tile = document.querySelector('.aug-tile')
+  const headEl = document.querySelector('.aug-head')
   const stats = [...document.querySelectorAll('.aug-head .stat-tile span')].map((s) => s.innerText.trim())
   const tiles = [...document.querySelectorAll('.aug-head .stat-tile')].map((t) => ({ border: cs(t).borderTopWidth, bg: cs(t).backgroundColor, align: cs(t).alignItems }))
-  const chips = [...document.querySelectorAll('.role-chip')].slice(0, 2).map((c) => [Math.round(c.getBoundingClientRect().width), Math.round(c.getBoundingClientRect().height), cs(c).backgroundColor])
   const thead = [...document.querySelectorAll('.pair-thead span')].map((s) => cs(s).justifyContent)
-  return { titleRow: titleRow.innerText.replace(/\\s+/g, ' ').trim(), tagBg: tag ? cs(tag).backgroundColor : null, tagColor: tag ? cs(tag).color : null, ctaH: cta ? Math.round(cta.getBoundingClientRect().height) : null, ctaBg: cta ? cs(cta.querySelector('.press-face')).backgroundColor : null, tileBgImg: cs(tile).backgroundImage, tileRadius: cs(tile).borderRadius, stats, tiles, chips, thead, hasGuideTag: !!document.querySelector('.guide-tag'), escHint: !!document.querySelector('.back-row .kbd'), maxW: cs(document.querySelector('.detail-wrap')).maxWidth }
+  const roleSelect = document.querySelector('.heroes-card .select-trigger')
+  const headStyle = {
+    pad: cs(headEl).padding, radius: cs(headEl).borderRadius, bgImg: cs(headEl).backgroundImage,
+    titleSize: cs(document.querySelector('.aug-head h1')).fontSize, tileSize: Math.round(tile.getBoundingClientRect().width),
+    statsCols: cs(document.querySelector('.aug-head .head-stats')).gridTemplateColumns.split(' ').length,
+    ctaH: cta ? Math.round(cta.getBoundingClientRect().height) : null, ctaFont: cta ? cs(cta).fontSize : null,
+    ctaBg: cta ? cs(cta).backgroundColor : null, ctaColor: cta ? cs(cta).color : null,
+    ctaShadow: cta ? cs(cta).boxShadow : null, ctaTag: cta ? cta.tagName : null,
+  }
+  return { titleRow: titleRow.innerText.replace(/\\s+/g, ' ').trim(), ctaText: cta ? cta.innerText.replace(/\\s+/g, ' ').trim() : null, tagBg: tag ? cs(tag).backgroundColor : null, tagColor: tag ? cs(tag).color : null, tileBgImg: cs(tile).backgroundImage, tileRadius: cs(tile).borderRadius, tilePad: cs(tile).padding, stats, tiles, thead, hasGuideTag: !!document.querySelector('.guide-tag'), escHint: !!document.querySelector('.back-row .kbd'), maxW: cs(document.querySelector('.detail-wrap')).maxWidth, roleChipCount: document.querySelectorAll('.role-chip').length, roleText: document.querySelector('.pair-row .role-cell')?.innerText.trim(), roleSelect: roleSelect ? roleSelect.innerText.trim() : null, roleSelectW: roleSelect ? Math.round(roleSelect.getBoundingClientRect().width) : null, headStyle }
 })()`)
-checkTrue('海克斯详情头部：标题行 = 名称 + 品质胶囊 + 特殊玩法标签 + 主 CTA「查看玩法攻略」（粉底 34px）', ad.titleRow === '秘术冲拳 棱彩 特殊玩法 · 技能循环 查看玩法攻略' && ad.ctaH === 34 && ad.ctaBg === 'rgb(238, 112, 147)' && ad.tagBg === 'rgba(238, 112, 147, 0.1)' && ad.tagColor === 'rgb(74, 62, 96)', JSON.stringify(ad))
-checkTrue('海克斯详情头部：64px 图标深紫渐变底衬圆角 14、5 个 B 级数据块（排名/胜率/胜率变化/登场率/对局数）', ad.tileBgImg.includes('linear-gradient') && ad.tileRadius === '14px' && ad.stats.join('/') === '海克斯排名/胜率/胜率变化/登场率/对局数' && ad.tiles.every((t) => t.border === '0px' && t.bg === 'rgb(247, 246, 251)' && t.align === 'center'), JSON.stringify({ tile: ad.tileBgImg, stats: ad.stats }))
-checkTrue('适配英雄：定位标签统一 40×22；数值列表头居中；无 Esc 提示；容器 1180', ad.chips.length === 2 && ad.chips.every((c) => c[0] === 40 && c[1] === 22 && c[2] === 'rgb(245, 245, 248)') && ad.thead.slice(2, 7).every((j) => j === 'center') && !ad.escHint && ad.maxW === '1180px', JSON.stringify({ chips: ad.chips, thead: ad.thead }))
+checkTrue('海克斯详情头部与攻略详情同构：标题行 = 名称 + 品质胶囊 + 特殊玩法标签；右上「查看玩法攻略」为白卡次级按钮（与海克斯数据同款，非粉底主 CTA）', ad.titleRow === '秘术冲拳 棱彩 特殊玩法 · 技能循环' && ad.ctaText === '查看玩法攻略' && ad.headStyle.ctaTag === 'BUTTON' && ad.headStyle.ctaH === 34 && ad.headStyle.ctaBg === 'rgb(255, 255, 255)' && ad.headStyle.ctaShadow !== 'none' && !ad.headStyle.ctaShadow.includes('0px 2px 0px') && ad.tagBg === 'rgba(238, 112, 147, 0.1)' && ad.tagColor === 'rgb(74, 62, 96)', JSON.stringify(ad))
+checkTrue('海克斯详情头部：64px 深紫渐变图标（padding 4）圆角 12、卡片圆角 16、5 个 B 级数据块', ad.tileBgImg.includes('linear-gradient') && ad.tilePad === '4px' && ad.tileRadius === '12px' && ad.headStyle.radius === '16px' && ad.stats.join('/') === '海克斯排名/胜率/胜率变化/登场率/对局数' && ad.tiles.every((t) => t.border === '0px' && t.bg === 'rgb(247, 246, 251)' && t.align === 'center') && ad.headStyle.statsCols === 5, JSON.stringify({ tile: ad.tileBgImg, tileR: ad.tileRadius, cardR: ad.headStyle.radius, stats: ad.stats }))
+checkTrue('适配英雄：定位为纯文字（无胶囊）；有搜索框且带定位筛选下拉（112px「全部定位」）；数值列表头居中；无 Esc 提示；容器 1180', ad.roleChipCount === 0 && !!ad.roleText && ad.roleText.includes(' · ') && ad.roleSelect === '全部定位' && ad.roleSelectW === 112 && ad.thead.slice(2, 7).every((j) => j === 'center') && !ad.escHint && ad.maxW === '1180px', JSON.stringify({ chips: ad.roleChipCount, role: ad.roleText, sel: ad.roleSelect, w: ad.roleSelectW, thead: ad.thead }))
 await shot('desktop-07-augment-detail.png')
 
-await clickSel('.guide-cta'); await sleep(1300)
+// 适配英雄定位筛选：刺客
+const augRowsAll = await evaluate(`document.querySelectorAll('.pair-row').length`)
+await clickSel('.heroes-card .select-trigger'); await sleep(260)
+await clickText('.heroes-card .select-option', '刺客'); await sleep(380)
+const augFiltered = await evaluate(`({ n: document.querySelectorAll('.pair-row').length, roles: [...document.querySelectorAll('.pair-row .role-cell')].map((e) => e.innerText.trim()), text: document.querySelector('.heroes-card .select-trigger')?.innerText.trim() })`)
+checkTrue('海克斯详情·适配英雄定位筛选生效（选「刺客」后行数减少且每行定位均为纯文字刺客）', augFiltered.n > 0 && augFiltered.n < augRowsAll && augFiltered.roles.every((t) => t.split(' · ').includes('刺客')) && augFiltered.text === '刺客', JSON.stringify({ all: augRowsAll, filtered: augFiltered.n, sample: augFiltered.roles.slice(0, 3), text: augFiltered.text }))
+await clickSel('.heroes-card .select-trigger'); await sleep(260)
+await clickText('.heroes-card .select-option', '全部定位'); await sleep(380)
+
+await clickSel('.aug-head .data-cta'); await sleep(1300)
 await waitFor(`document.querySelector('.guide-detail')`)
 const gd = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
   const titleRow = document.querySelector('.title-row')
-  const tag = document.querySelector('.accent-tag'); const cta = document.querySelector('.data-cta'); const tile = document.querySelector('.aug-tile')
+  const tag = document.querySelector('.accent-tag'); const cta = document.querySelector('.guide-head .data-cta'); const tile = document.querySelector('.aug-tile')
+  const headEl = document.querySelector('.guide-head')
   const stats = [...document.querySelectorAll('.guide-head .stat-tile span')].map((s) => s.innerText.trim())
   const tiles = [...document.querySelectorAll('.guide-head .stat-tile')].map((t) => ({ border: cs(t).borderTopWidth, bg: cs(t).backgroundColor, align: cs(t).alignItems }))
-  const roles = [...document.querySelectorAll('.hero-roles .role-chip')].map((c) => [Math.round(c.getBoundingClientRect().width), Math.round(c.getBoundingClientRect().height)])
-  return { titleRow: titleRow.innerText.replace(/\\s+/g, ' ').trim(), tagText: tag?.innerText.replace(/\\s+/g, ' ').trim(), ctaText: cta?.innerText.replace(/\\s+/g, ' ').trim(), ctaBg: cta ? cs(cta).backgroundColor : null, ctaShadow: cta ? cs(cta).boxShadow : null, tileBgImg: cs(tile).backgroundImage, stats, tiles, roles, hint: !!document.querySelector('.fit-hint'), note: !!document.querySelector('.build-note'), scope: !!document.querySelector('.scope-tag'), workCols: cs(document.querySelector('.workbench')).gridTemplateColumns, maxW: cs(document.querySelector('.detail-wrap')).maxWidth, hasNested: !!document.querySelector('.panel-card .panel-card') }
+  const roleEl = document.querySelector('.hero-roles')
+  const roleText = roleEl ? roleEl.innerText.trim() : null
+  const roleChipCount = document.querySelectorAll('.role-chip').length
+  const fitSel = document.querySelector('.fit-panel .select-trigger')
+  const headStyle = {
+    pad: cs(headEl).padding, radius: cs(headEl).borderRadius, bgImg: cs(headEl).backgroundImage,
+    titleSize: cs(document.querySelector('.guide-head h1')).fontSize, tileSize: Math.round(tile.getBoundingClientRect().width),
+    statsCols: cs(document.querySelector('.guide-head .head-stats')).gridTemplateColumns.split(' ').length,
+    ctaH: cta ? Math.round(cta.getBoundingClientRect().height) : null, ctaFont: cta ? cs(cta).fontSize : null,
+    ctaBg: cta ? cs(cta).backgroundColor : null, ctaColor: cta ? cs(cta).color : null,
+    ctaShadow: cta ? cs(cta).boxShadow : null, ctaTag: cta ? cta.tagName : null,
+  }
+  return { titleRow: titleRow.innerText.replace(/\\s+/g, ' ').trim(), tagText: tag?.innerText.replace(/\\s+/g, ' ').trim(), ctaText: cta?.innerText.replace(/\\s+/g, ' ').trim(), ctaBg: cta ? cs(cta).backgroundColor : null, ctaShadow: cta ? cs(cta).boxShadow : null, tileBgImg: cs(tile).backgroundImage, tilePad: cs(tile).padding, tileRadius: cs(tile).borderRadius, stats, tiles, roleText, roleChipCount, fitSelect: fitSel ? fitSel.innerText.trim() : null, fitSelectW: fitSel ? Math.round(fitSel.getBoundingClientRect().width) : null, headStyle, hint: !!document.querySelector('.fit-hint'), note: !!document.querySelector('.build-note'), scope: !!document.querySelector('.scope-tag'), workCols: cs(document.querySelector('.workbench')).gridTemplateColumns, maxW: cs(document.querySelector('.detail-wrap')).maxWidth, hasNested: !!document.querySelector('.panel-card .panel-card') }
 })()`)
-checkTrue('攻略详情头部与海克斯详情同构：同一标题行结构 + 同一特殊玩法标签 + 次级 CTA「海克斯数据」白卡轻阴影', gd.titleRow === '秘术冲拳 棱彩 特殊玩法 · 技能循环' && gd.tagText === '特殊玩法 · 技能循环' && gd.ctaText === '海克斯数据' && gd.ctaBg === 'rgb(255, 255, 255)' && gd.ctaShadow !== 'none' && !gd.ctaShadow.includes('0px 2px 0px'), JSON.stringify({ title: gd.titleRow, cta: gd.ctaText, bg: gd.ctaBg, shadow: gd.ctaShadow }))
-checkTrue('攻略详情：5 个同名数据块同序 + B 级块 + 64px 深紫渐变图标 + 定位标签 40×22 + 宽度 1180', gd.stats.join('/') === '海克斯排名/胜率/胜率变化/登场率/对局数' && gd.tiles.every((t) => t.border === '0px' && t.align === 'center') && gd.tileBgImg.includes('linear-gradient') && gd.roles.length >= 1 && gd.roles.every((r) => r[0] === 40 && r[1] === 22) && gd.maxW === '1180px', JSON.stringify({ stats: gd.stats, roles: gd.roles }))
+checkTrue('两页头部卡完全同构（内距/圆角 16/渐变/标题字号/64px 图标/5 数据格/34px 白卡按钮全部一致）', JSON.stringify(gd.headStyle) === JSON.stringify(ad.headStyle), JSON.stringify({ aug: ad.headStyle, guide: gd.headStyle }))
+checkTrue('攻略详情：同一标题行 + 特殊玩法标签 + 次级 CTA「海克斯数据」白卡轻阴影', gd.titleRow === '秘术冲拳 棱彩 特殊玩法 · 技能循环' && gd.tagText === '特殊玩法 · 技能循环' && gd.ctaText === '海克斯数据' && gd.ctaBg === 'rgb(255, 255, 255)' && gd.ctaShadow !== 'none' && !gd.ctaShadow.includes('0px 2px 0px'), JSON.stringify({ title: gd.titleRow, cta: gd.ctaText, bg: gd.ctaBg, shadow: gd.ctaShadow }))
+checkTrue('攻略详情：5 个同名数据块同序 + B 级块 + 64px 深紫渐变图标（padding 4、圆角 12）+ 定位纯文字 + 宽度 1180', gd.stats.join('/') === '海克斯排名/胜率/胜率变化/登场率/对局数' && gd.tiles.every((t) => t.border === '0px' && t.align === 'center') && gd.tileBgImg.includes('linear-gradient') && gd.tilePad === '4px' && gd.tileRadius === '12px' && gd.roleChipCount === 0 && !!gd.roleText && gd.roleText.includes(' · ') && gd.maxW === '1180px', JSON.stringify({ stats: gd.stats, role: gd.roleText, chips: gd.roleChipCount }))
+checkTrue('攻略详情·适配英雄：有搜索框且带定位筛选下拉（112px「全部定位」）', gd.fitSelect === '全部定位' && gd.fitSelectW === 112, JSON.stringify({ sel: gd.fitSelect, w: gd.fitSelectW }))
 checkTrue('攻略详情：口径/范围提示全删（fit-hint / build-note / scope-tag），左栏 300px，无 A 套 A 卡片', !gd.hint && !gd.note && !gd.scope && gd.workCols.startsWith('300px') && !gd.hasNested, JSON.stringify({ hint: gd.hint, note: gd.note, scope: gd.scope, cols: gd.workCols, nested: gd.hasNested }))
 const gdSkill = await evaluate(`(() => { const colors = {}; document.querySelectorAll('.sk-step').forEach((s) => { colors[s.querySelector('b').innerText] = getComputedStyle(s.querySelector('b')).backgroundColor }); const spell = document.querySelector('.build-section.is-spell'); const rows = spell ? [...spell.querySelectorAll('.bs-row')].map((r) => Math.round(r.getBoundingClientRect().height)) : []; return { colors, rows } })()`)
 checkTrue('攻略详情：技能 Q/W/E/R 分色 + 召唤师技能三行等高', Object.keys(gdSkill.colors).length === 4 && new Set(Object.values(gdSkill.colors)).size === 4 && gdSkill.rows.length === 3 && new Set(gdSkill.rows).size === 1, JSON.stringify(gdSkill))
 await shot('desktop-08-guide-detail.png')
+const fitRowsAll = await evaluate(`document.querySelectorAll('.fit-row').length`)
+await clickSel('.fit-panel .select-trigger'); await sleep(260)
+await clickText('.fit-panel .select-option', '刺客'); await sleep(380)
+const fitFiltered = await evaluate(`({ n: document.querySelectorAll('.fit-row').length, text: document.querySelector('.fit-panel .select-trigger')?.innerText.trim(), empty: !!document.querySelector('.fit-empty') })`)
+checkTrue('攻略详情·适配英雄定位筛选生效（选「刺客」后列表减少且不为空）', fitFiltered.n > 0 && fitFiltered.n < fitRowsAll && fitFiltered.text === '刺客' && !fitFiltered.empty, JSON.stringify({ all: fitRowsAll, filtered: fitFiltered.n, text: fitFiltered.text }))
+await clickSel('.fit-panel .select-trigger'); await sleep(260)
+await clickText('.fit-panel .select-option', '全部定位'); await sleep(380)
+const gdRails = await evaluate(`[...document.querySelectorAll('.build-grid .build-section')].filter((b) => !b.classList.contains('is-spell')).map((b) => { const rows = b.querySelectorAll('.bs-row'); if (!rows.length) return null; return { title: b.querySelector('h3').innerText, rail: Math.round(parseFloat(getComputedStyle(rows[0]).gridTemplateColumns.split(' ')[0])), uniqueStarts: new Set([...b.querySelectorAll('.bs-copy')].map((c) => Math.round(c.getBoundingClientRect().left))).size } }).filter(Boolean)`)
+checkTrue('攻略详情出装四卡同规则：核心/单件/鞋子 96px、出门 128px，各行文字同一 x 起始', gdRails.length >= 4 && gdRails.every((b) => b.uniqueStarts === 1 && b.rail === expectRails[b.title]), JSON.stringify(gdRails))
 await goNav('guides'); await sleep(500)
 await waitFor(`document.querySelector('.guides-view') && document.querySelector('.guide-card .card-tile')`)
 const gl = await evaluate(`(() => {
@@ -422,7 +473,7 @@ await shot('dark-02-ranking-augments.png')
 await clickSel('.search-trigger'); await sleep(350)
 await setInput('.search-input', '秘术冲拳'); await sleep(420)
 const dsearch = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); const p = document.querySelector('.search-panel'); const r = document.querySelector('.search-result.is-active'); const f = document.querySelector('.search-field'); const sub = document.querySelector('.search-sub, .res-sub'); return { panelBg: cs(p).backgroundColor, panelRadius: cs(p).borderRadius, activeBg: cs(r).backgroundColor, fieldBorder: cs(f).borderTopColor, subColor: sub ? cs(sub).color : null } })()`)
-checkTrue('深色搜索浮窗：面板 #1e1a28、当前项降亮粉浅底 rgba(214,90,130,.18)、输入框聚焦降亮粉边', dsearch.panelBg === 'rgb(30, 26, 40)' && dsearch.panelRadius === '24px' && dsearch.activeBg === 'rgba(214, 90, 130, 0.18)' && dsearch.fieldBorder === 'rgb(214, 90, 130)', JSON.stringify(dsearch))
+checkTrue('深色搜索浮窗：面板 #1e1a28、圆角 16、当前项降亮粉浅底 rgba(214,90,130,.18)、输入框聚焦降亮粉边', dsearch.panelBg === 'rgb(30, 26, 40)' && dsearch.panelRadius === '16px' && dsearch.activeBg === 'rgba(214, 90, 130, 0.18)' && dsearch.fieldBorder === 'rgb(214, 90, 130)', JSON.stringify(dsearch))
 await shot('dark-03-search.png')
 await clickSel('.search-close'); await sleep(300)
 
@@ -433,22 +484,23 @@ await setInput('.search-input', '亚索'); await sleep(400)
 await clickSel('.search-result'); await sleep(1200); await waitFor(`document.querySelector('.hero-detail')`)
 const dhero = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
-  const tile = document.querySelector('.hero-head .stat-tile'); const chip = document.querySelector('.role-chip'); const guide = document.querySelector('.guide-chip'); const card = document.querySelector('.hero-head'); const build = document.querySelector('.build-section')
-  const whites = [...document.querySelectorAll('.hero-detail .panel-card, .hero-detail .stat-tile, .hero-detail .role-chip, .hero-detail .guide-chip, .hero-detail .build-section')].map((el) => cs(el).backgroundColor).filter((c) => c === 'rgb(255, 255, 255)').length
-  return { cardBg: cs(card).backgroundColor, statBg: cs(tile).backgroundColor, roleBg: cs(chip).backgroundColor, guideBg: cs(guide).backgroundColor, buildBg: cs(build).backgroundColor, whites }
+  const tile = document.querySelector('.hero-head .stat-tile'); const guide = document.querySelector('.guide-chip'); const card = document.querySelector('.hero-head'); const build = document.querySelector('.build-section')
+  const whites = [...document.querySelectorAll('.hero-detail .panel-card, .hero-detail .stat-tile, .hero-detail .guide-chip, .hero-detail .build-section')].map((el) => cs(el).backgroundColor).filter((c) => c === 'rgb(255, 255, 255)').length
+  const roleColor = cs(document.querySelector('.hero-tags')).color
+  return { cardBg: cs(card).backgroundColor, statBg: cs(tile).backgroundColor, roleColor, guideBg: cs(guide).backgroundColor, buildBg: cs(build).backgroundColor, whites, roleChip: !!document.querySelector('.role-chip') }
 })()`)
-checkTrue('深色英雄详情：A 级卡 #1e1a28、B 级块 #262134、定位标签 #2a2538、特殊玩法 chips 深底；无白底元素', dhero.cardBg === 'rgb(30, 26, 40)' && dhero.statBg === 'rgb(38, 33, 52)' && dhero.roleBg === 'rgb(42, 37, 56)' && dhero.guideBg === 'rgb(30, 26, 40)' && dhero.buildBg === 'rgb(30, 26, 40)' && dhero.whites === 0, JSON.stringify(dhero))
+checkTrue('深色英雄详情：A 级卡 #1e1a28、B 级块 #262134、定位纯文字、特殊玩法 chips 深底；无白底元素', dhero.cardBg === 'rgb(30, 26, 40)' && dhero.statBg === 'rgb(38, 33, 52)' && dhero.roleColor === 'rgb(154, 146, 178)' && !dhero.roleChip && dhero.guideBg === 'rgb(30, 26, 40)' && dhero.buildBg === 'rgb(30, 26, 40)' && dhero.whites === 0, JSON.stringify(dhero))
 await shot('dark-04-hero-detail.png')
 
 // 深色攻略详情 + 海克斯详情
 await goNav('guides'); await sleep(650); await waitFor(`document.querySelector('.guide-card')`)
 await clickSel('.guide-card'); await sleep(1200); await waitFor(`document.querySelector('.guide-detail')`)
-const dguide = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); const card = document.querySelector('.guide-head'); const tag = document.querySelector('.accent-tag'); const chip = document.querySelector('.hero-roles .role-chip'); return { cardBg: cs(card).backgroundColor, tagBg: cs(tag).backgroundColor, tagColor: cs(tag).color, chipBg: cs(chip).backgroundColor, ctaBg: cs(document.querySelector('.data-cta')).backgroundColor, ctaBorder: cs(document.querySelector('.data-cta')).borderTopColor } })()`)
-checkTrue('深色攻略详情：头部 A 卡深底、特殊玩法标签半透明粉底浅墨字、定位标签深底、次级 CTA 深色立体卡', dguide.cardBg === 'rgb(30, 26, 40)' && dguide.tagBg === 'rgba(214, 90, 130, 0.18)' && dguide.tagColor === 'rgb(244, 241, 248)' && dguide.chipBg === 'rgb(42, 37, 56)' && dguide.ctaBg === 'rgb(38, 33, 51)' && dguide.ctaBorder === 'rgb(61, 52, 80)', JSON.stringify(dguide))
+const dguide = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); const card = document.querySelector('.guide-head'); const tag = document.querySelector('.accent-tag'); const roles = document.querySelector('.hero-roles'); const cta = document.querySelector('.guide-head .data-cta'); return { cardBg: cs(card).backgroundColor, tagBg: cs(tag).backgroundColor, tagColor: cs(tag).color, roleColor: cs(roles).color, roleChip: !!document.querySelector('.role-chip'), ctaBg: cs(cta).backgroundColor, ctaBorder: cs(cta).borderTopColor, cardRadius: cs(card).borderRadius } })()`)
+checkTrue('深色攻略详情：头部 A 卡深底圆角 16、特殊玩法标签半透明粉底浅墨字、定位纯文字、次级 CTA 深色卡片按钮', dguide.cardBg === 'rgb(30, 26, 40)' && dguide.cardRadius === '16px' && dguide.tagBg === 'rgba(214, 90, 130, 0.18)' && dguide.tagColor === 'rgb(244, 241, 248)' && dguide.roleColor === 'rgb(154, 146, 178)' && !dguide.roleChip && dguide.ctaBg === 'rgb(38, 33, 51)' && dguide.ctaBorder === 'rgb(61, 52, 80)', JSON.stringify(dguide))
 await shot('dark-05-guide-detail.png')
 await clickSel('.data-cta'); await sleep(1200); await waitFor(`document.querySelector('.augment-detail')`)
-const daugDetail = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); const card = document.querySelector('.aug-head'); const cta = document.querySelector('.guide-cta .press-face'); const stat = document.querySelector('.aug-head .stat-tile'); const role = document.querySelector('.role-chip'); return { cardBg: cs(card).backgroundColor, ctaBg: cs(cta).backgroundColor, ctaColor: cs(cta).color, statBg: cs(stat).backgroundColor, roleBg: cs(role).backgroundColor } })()`)
-checkTrue('深色海克斯详情：头卡深底、主 CTA 粉底白字、数据块与定位标签均深色令牌', daugDetail.cardBg === 'rgb(30, 26, 40)' && daugDetail.ctaBg === 'rgb(214, 90, 130)' && daugDetail.ctaColor === 'rgb(255, 255, 255)' && daugDetail.statBg === 'rgb(38, 33, 52)' && daugDetail.roleBg === 'rgb(42, 37, 56)', JSON.stringify(daugDetail))
+const daugDetail = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); const card = document.querySelector('.aug-head'); const cta = document.querySelector('.aug-head .data-cta'); const stat = document.querySelector('.aug-head .stat-tile'); const roleEl = document.querySelector('.pair-row .role-cell'); return { cardBg: cs(card).backgroundColor, cardRadius: cs(card).borderRadius, ctaBg: cs(cta).backgroundColor, ctaColor: cs(cta).color, ctaBorder: cs(cta).borderTopColor, statBg: cs(stat).backgroundColor, roleColor: cs(roleEl).color, roleChip: !!document.querySelector('.role-chip') } })()`)
+checkTrue('深色海克斯详情：头卡深底圆角 16、右上「查看玩法攻略」为深色卡片次级按钮、数据块深色、定位纯文字', daugDetail.cardBg === 'rgb(30, 26, 40)' && daugDetail.cardRadius === '16px' && daugDetail.ctaBg === 'rgb(38, 33, 51)' && daugDetail.ctaColor === 'rgb(244, 241, 248)' && daugDetail.ctaBorder === 'rgb(61, 52, 80)' && daugDetail.statBg === 'rgb(38, 33, 52)' && daugDetail.roleColor === 'rgb(154, 146, 178)' && !daugDetail.roleChip, JSON.stringify(daugDetail))
 await shot('dark-06-augment-detail.png')
 
 // 深色攻略列表 & 首页

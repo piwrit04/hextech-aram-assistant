@@ -6,6 +6,7 @@ import PressButton from '../components/ui/PressButton.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import SkillPlanCard from '../components/detail/SkillPlanCard.vue'
 import BuildSection from '../components/detail/BuildSection.vue'
+import SelectMenu from '../components/ui/SelectMenu.vue'
 import { useRoute } from '../composables/useRoute'
 import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra, loadHeroExtra } from '../services/extrasData'
@@ -14,6 +15,7 @@ import { guideGroupOf } from '../constants/guides'
 import { equipmentRows } from '../utils/build'
 import { filterByQuery } from '../utils/search'
 import { fmt2, fmtPct, fmtDelta, fmtDeltaNum, fmtInt, winClass, deltaClass } from '../utils/format'
+import { ROLE_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
 const { data, status: rankingStatus } = useRankingData()
@@ -40,6 +42,7 @@ const pairsExtra = shallowRef(null)
 const pairsLoading = ref(true)
 const pairsError = ref('')
 const fitQuery = ref('')
+const fitRole = ref('all')
 const selectedId = ref(null)
 let wantedHero = Number(route.params.hero) || null
 let pairSeq = 0
@@ -50,6 +53,7 @@ async function loadPairs() {
   pairsError.value = ''
   pairsExtra.value = null
   fitQuery.value = ''
+  fitRole.value = 'all'
   try {
     const res = await loadAugmentExtra(augId.value)
     if (seq !== pairSeq) return
@@ -86,10 +90,17 @@ watch(
 )
 
 const fitList = computed(() => {
+  const role = fitRole.value
+  const base = role === 'all' ? sortedPairs.value : sortedPairs.value.filter((p) => p.hero.roles.includes(role))
   const q = fitQuery.value.trim()
-  if (!q) return sortedPairs.value
-  return filterByQuery(sortedPairs.value, q, 'hero')
+  if (!q) return base
+  return filterByQuery(base, q, 'hero')
 })
+
+function clearFitFilters() {
+  fitQuery.value = ''
+  fitRole.value = 'all'
+}
 
 const selectedPair = computed(() => sortedPairs.value.find((p) => p.id === selectedId.value) || null)
 
@@ -130,7 +141,7 @@ watch(selectedId, (id) => loadExtra(id), { immediate: true })
 const cores = computed(() => equipmentRows(heroExtra.value?.cores, 'items', 3))
 const shoes = computed(() => equipmentRows(heroExtra.value?.shoes, null, 3))
 const items = computed(() => equipmentRows(heroExtra.value?.items, null, 3))
-const starting = computed(() => equipmentRows(heroExtra.value?.starting, 'items', 3))
+const starting = computed(() => equipmentRows(heroExtra.value?.starting, 'items', 4))
 const spells = computed(() => equipmentRows(heroExtra.value?.spells, 'spells', 3))
 
 // 初始进入与切换攻略时加载适配列表
@@ -236,21 +247,29 @@ watch(dataVersion, () => {
                   {{ sortedPairs.length ? `共 ${fitList.length} 位` : '暂无数据' }}
                 </span>
               </div>
-              <label class="search-field fit-search">
-                <AppIcon name="search" :size="14" :stroke="2" />
-                <input
-                  v-model="fitQuery"
-                  type="text"
-                  placeholder="搜索英雄 / 称号 / 定位"
-                  autocomplete="off"
-                  spellcheck="false"
-                  aria-label="搜索适配英雄"
-                  @keydown.esc.stop="fitQuery ? (fitQuery = '') : $event.target.blur()"
+              <div class="fit-filters">
+                <SelectMenu
+                  v-model="fitRole"
+                  :options="ROLE_OPTIONS"
+                  icon="filter"
+                  aria-label="按定位筛选"
                 />
-                <button v-if="fitQuery" type="button" class="fit-clear" aria-label="清空搜索" @click="fitQuery = ''">
-                  <AppIcon name="x" :size="12" :stroke="2.2" />
-                </button>
-              </label>
+                <label class="search-field fit-search">
+                  <AppIcon name="search" :size="14" :stroke="2" />
+                  <input
+                    v-model="fitQuery"
+                    type="text"
+                    placeholder="搜索英雄 / 称号"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="搜索适配英雄"
+                    @keydown.esc.stop="fitQuery ? (fitQuery = '') : $event.target.blur()"
+                  />
+                  <button v-if="fitQuery" type="button" class="fit-clear" aria-label="清空搜索" @click="fitQuery = ''">
+                    <AppIcon name="x" :size="12" :stroke="2.2" />
+                  </button>
+                </label>
+              </div>
             </header>
 
             <div class="fit-list scroll-area">
@@ -276,7 +295,7 @@ watch(dataVersion, () => {
               <div v-else-if="!fitList.length" class="fit-empty">
                 <strong>没有找到匹配的英雄</strong>
                 <p>换个关键词或筛选条件试试。</p>
-                <button type="button" class="flat-btn mini-btn" @click="fitQuery = ''">清除搜索</button>
+                <button type="button" class="flat-btn mini-btn" @click="clearFitFilters">清除筛选</button>
               </div>
 
               <div v-else role="list">
@@ -320,9 +339,7 @@ watch(dataVersion, () => {
                   <img class="hero-avatar" :src="iconSrc('champ', selectedPair.id)" alt="" draggable="false" />
                   <div class="hero-copy">
                     <strong>{{ selectedPair.hero.name }}</strong>
-                    <span class="hero-roles">
-                      <span v-for="role in selectedPair.hero.roles" :key="role" class="role-chip">{{ role }}</span>
-                    </span>
+                    <span class="hero-roles">{{ selectedPair.hero.roles.join(' · ') }}</span>
                   </div>
                   <button type="button" class="flat-btn hero-link" @click="navigate('hero', { id: selectedPair.id })">
                     查看英雄详情
@@ -399,9 +416,12 @@ watch(dataVersion, () => {
   padding-bottom: 8px;
 }
 
-/* ---- 头部（DESIGN.md §7.3：与海克斯详情同构） ---- */
+/* ---- 头部（与海克斯详情完全同构） ---- */
 .guide-head {
   padding: 16px 18px 14px;
+  background:
+    radial-gradient(460px 180px at 0% 0%, var(--accent-soft), transparent 78%),
+    var(--bg-surface);
 }
 
 .head-top {
@@ -424,7 +444,7 @@ watch(dataVersion, () => {
   flex: none;
   display: grid;
   place-items: center;
-  padding: 6px;
+  padding: 4px;
   border-radius: var(--radius-inner);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
@@ -594,12 +614,13 @@ watch(dataVersion, () => {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 24px);
-  padding: 16px 10px 10px 14px;
+  padding: 16px 12px 10px 18px;
   overflow: hidden;
 }
 
 .fit-head {
-  padding-right: 4px;
+  padding: 0 4px 10px 2px;
+  border-bottom: 1px solid var(--divider);
   flex: none;
 }
 
@@ -633,10 +654,17 @@ watch(dataVersion, () => {
   white-space: nowrap;
 }
 
-.fit-search {
-  width: 100%;
-  height: 32px;
+.fit-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 10px;
+}
+
+.fit-search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
 }
 
 .fit-clear {
@@ -707,7 +735,7 @@ watch(dataVersion, () => {
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
   border: 1px solid var(--border-pink);
   background: var(--bg-subtle);
@@ -918,27 +946,12 @@ watch(dataVersion, () => {
 }
 
 .hero-roles {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
-.role-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 40px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-2);
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
+  line-height: 16px;
+  color: var(--text-3);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-link {

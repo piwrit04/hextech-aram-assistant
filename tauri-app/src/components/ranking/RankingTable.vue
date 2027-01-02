@@ -89,7 +89,7 @@ watch(
             <span class="th-label">场次</span>
             <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
           </button>
-          <span class="th">推荐海克斯</span>
+          <span class="th th-best">推荐海克斯</span>
           <span class="th" aria-hidden="true"></span>
         </template>
         <template v-else>
@@ -294,14 +294,14 @@ watch(
 /* ---- 网格列宽（DESIGN.md §4.2：英雄列吃剩余宽度，推荐海克斯固定 200px 靠右） ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 48px minmax(180px, 1fr) 64px 84px 84px 96px 200px 24px;
+  grid-template-columns: 48px minmax(180px, 1fr) 64px 84px 84px 88px minmax(180px, 1.1fr) 24px;
   align-items: center;
   column-gap: 12px;
 }
 
 .grid-augments {
   display: grid;
-  grid-template-columns: 48px minmax(180px, 1fr) 76px 84px 96px 84px 96px 24px;
+  grid-template-columns: 48px minmax(180px, 1fr) 76px 84px 96px 84px 88px 24px;
   align-items: center;
   column-gap: 12px;
 }
@@ -645,6 +645,11 @@ watch(
 
 .cell-best {
   min-width: 0;
+  padding-left: 16px;
+}
+
+.th-best {
+  padding-left: 16px;
 }
 
 .best-aug {
@@ -686,15 +691,15 @@ watch(
 .aug-icon.sm {
   width: 28px;
   height: 28px;
-  padding: 3px;
-  border-radius: 8px;
+  padding: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .aug-icon.md {
   width: 30px;
   height: 30px;
-  padding: 3px;
-  border-radius: 8px;
+  padding: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .muted {

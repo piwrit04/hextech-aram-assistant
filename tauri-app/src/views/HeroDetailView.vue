@@ -123,9 +123,7 @@ function qualityDesc(level) {
                 <h1>{{ hero.name }}</h1>
                 <span class="hero-title">{{ hero.title }}</span>
               </div>
-              <div class="hero-tags">
-                <span v-for="role in hero.roles" :key="role" class="role-chip">{{ role }}</span>
-              </div>
+              <div class="hero-tags">{{ hero.roles.join(' · ') }}</div>
             </div>
           </div>
 
@@ -330,28 +328,11 @@ function qualityDesc(level) {
 }
 
 .hero-tags {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-}
-
-/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
-.role-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 22px;
-  padding: 0;
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-2);
+  margin-top: 6px;
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
+  line-height: 16px;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 
 .hero-stats {
@@ -490,8 +471,8 @@ function qualityDesc(level) {
   flex: none;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
-  padding: 3px;
+  border-radius: var(--radius-xs);
+  padding: 4px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);
@@ -612,8 +593,8 @@ function qualityDesc(level) {
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 8px;
-  padding: 3px;
+  border-radius: var(--radius-xs);
+  padding: 4px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);

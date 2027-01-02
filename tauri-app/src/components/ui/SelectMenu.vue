@@ -95,9 +95,9 @@ onBeforeUnmount(() => {
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <AppIcon :name="icon" :size="15" :stroke="1.9" class="trigger-icon" />
+      <AppIcon :name="icon" :size="14" :stroke="1.9" class="trigger-icon" />
       <span class="trigger-value">{{ current?.label }}</span>
-      <AppIcon name="chevronDown" :size="14" :stroke="2" class="trigger-arrow" />
+      <AppIcon name="chevronDown" :size="12" :stroke="2.1" class="trigger-arrow" />
     </button>
 
     <Transition name="pop">
@@ -132,17 +132,18 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   width: 112px;
   height: 32px;
-  padding: 0 8px;
+  padding: 0 12px;
   border-radius: var(--radius-control);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
   box-shadow: var(--shadow-raised);
   color: var(--text-1);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0;
   white-space: nowrap;
   transition:
     border-color 140ms ease-out,
@@ -194,6 +195,7 @@ onBeforeUnmount(() => {
 
 .trigger-value {
   min-width: 0;
+  line-height: 1;
   overflow: hidden;
   text-overflow: ellipsis;
 }

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import PressButton from '../components/ui/PressButton.vue'
+import SelectMenu from '../components/ui/SelectMenu.vue'
 import BackButton from '../components/detail/BackButton.vue'
 import { useRoute } from '../composables/useRoute'
 import { useRankingData, dataVersion } from '../services/rankingData'
@@ -11,6 +12,7 @@ import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
 import { filterByQuery } from '../utils/search'
 import { guideGroupOf } from '../constants/guides'
+import { ROLE_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
 const { data, status, reload } = useRankingData()
@@ -36,6 +38,7 @@ const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
 const query = ref('')
+const roleFilter = ref('all')
 let requestSeq = 0
 
 async function load() {
@@ -44,6 +47,7 @@ async function load() {
   error.value = ''
   extra.value = null
   query.value = ''
+  roleFilter.value = 'all'
   try {
     const res = await loadAugmentExtra(augId.value)
     if (seq !== requestSeq) return
@@ -75,8 +79,10 @@ const sortedPairs = computed(() => {
 })
 
 const rows = computed(() => {
+  const role = roleFilter.value
+  const base = sortedPairs.value.filter((item) => role === 'all' || item.hero.roles.includes(role))
+  const indexed = base.map((item, i) => ({ ...item, hero: { ...item.hero, rank: i + 1 }, rank: i + 1 }))
   const q = query.value.trim()
-  const indexed = sortedPairs.value.map((item, i) => ({ ...item, hero: { ...item.hero, rank: i + 1 }, rank: i + 1 }))
   if (!q) return indexed
   return filterByQuery(indexed, q, 'hero')
 })
@@ -101,41 +107,43 @@ const rows = computed(() => {
       </div>
 
       <template v-else>
-        <!-- 海克斯头部 -->
+        <!-- 海克斯头部（与攻略详情完全同构） -->
         <section class="aug-head panel-card enter-up" style="--i: 0">
-          <div class="aug-main">
-            <span class="aug-tile">
-              <img
-                :class="{ 'is-light-ink': aug.iconTone === 'light' }"
-                :src="iconSrc('aug', aug.id)"
-                alt=""
-                draggable="false"
-              />
-            </span>
-            <div class="aug-copy">
-              <div class="title-row">
-                <h1>{{ aug.name }}</h1>
-                <QualityPill :level="aug.level" />
-                <span v-if="guideGroup" class="accent-tag">
-                  <AppIcon name="sparkles" :size="12" :stroke="2.2" />
-                  特殊玩法 · {{ guideGroup.title }}
-                </span>
-                <PressButton
-                  v-if="guideGroup"
-                  class="guide-cta"
-                  variant="solid"
-                  @click="navigate('guide', { augId: aug.id })"
-                >
-                  <AppIcon name="book" :size="14" :stroke="2" />
-                  查看玩法攻略
-                  <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
-                </PressButton>
+          <div class="head-top">
+            <div class="head-main">
+              <span class="aug-tile">
+                <img
+                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                  :src="iconSrc('aug', aug.id)"
+                  alt=""
+                  draggable="false"
+                />
+              </span>
+              <div class="head-copy">
+                <div class="title-row">
+                  <h1>{{ aug.name }}</h1>
+                  <QualityPill :level="aug.level" />
+                  <span v-if="guideGroup" class="accent-tag">
+                    <AppIcon name="sparkles" :size="12" :stroke="2.2" />
+                    特殊玩法 · {{ guideGroup.title }}
+                  </span>
+                </div>
+                <p class="aug-desc">{{ aug.desc }}</p>
               </div>
-              <p class="aug-desc">{{ aug.desc }}</p>
             </div>
+            <button
+              v-if="guideGroup"
+              type="button"
+              class="flat-btn data-cta"
+              @click="navigate('guide', { augId: aug.id })"
+            >
+              <AppIcon name="book" :size="14" :stroke="1.9" />
+              查看玩法攻略
+              <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
+            </button>
           </div>
 
-          <div class="aug-stats">
+          <div class="head-stats">
             <div class="stat-tile">
               <span>海克斯排名</span>
               <b class="tnum">{{ rankByDelta ? `第 ${rankByDelta} 名` : '—' }}</b>
@@ -167,10 +175,18 @@ const rows = computed(() => {
               <span v-if="extra">共 {{ extra.heroes.length }} 位 · 按搭配胜率排序</span>
               <span v-else>正在读取适配数据…</span>
             </div>
-            <label class="search-field hero-search">
-              <AppIcon name="search" :size="14" :stroke="2" />
-              <input v-model="query" type="text" placeholder="搜索英雄 / 称号 / 定位" autocomplete="off" spellcheck="false" aria-label="搜索适配英雄" />
-            </label>
+            <div class="hc-filters">
+              <SelectMenu
+                v-model="roleFilter"
+                :options="ROLE_OPTIONS"
+                icon="filter"
+                aria-label="按定位筛选"
+              />
+              <label class="search-field hero-search">
+                <AppIcon name="search" :size="14" :stroke="2" />
+                <input v-model="query" type="text" placeholder="搜索英雄 / 称号 / 定位" autocomplete="off" spellcheck="false" aria-label="搜索适配英雄" />
+              </label>
+            </div>
           </header>
 
           <!-- 适配数据加载中 -->
@@ -217,9 +233,7 @@ const rows = computed(() => {
                     <span class="hero-sub">{{ row.hero.title }}</span>
                   </span>
                 </span>
-                <span class="role-cell">
-                  <span v-for="role in row.hero.roles" :key="role" class="role-chip">{{ role }}</span>
-                </span>
+                <span class="role-cell">{{ row.hero.roles.join(' · ') }}</span>
                 <span class="c-center">
                   <b class="val wr tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
                 </span>
@@ -249,7 +263,7 @@ const rows = computed(() => {
   padding-bottom: 8px;
 }
 
-/* ---- 头部 ---- */
+/* ---- 头部（与攻略详情完全同构） ---- */
 .aug-head {
   padding: 16px 18px 14px;
   background:
@@ -257,10 +271,18 @@ const rows = computed(() => {
     var(--bg-surface);
 }
 
-.aug-main {
+.head-top {
   display: flex;
   align-items: flex-start;
-  gap: 15px;
+  gap: 12px;
+}
+
+.head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
 }
 
 .aug-tile {
@@ -269,7 +291,7 @@ const rows = computed(() => {
   flex: none;
   display: grid;
   place-items: center;
-  padding: 6px;
+  padding: 4px;
   border-radius: var(--radius-inner);
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
@@ -282,7 +304,7 @@ const rows = computed(() => {
   object-fit: contain;
 }
 
-.aug-copy {
+.head-copy {
   min-width: 0;
   flex: 1;
 }
@@ -303,17 +325,6 @@ const rows = computed(() => {
   color: var(--text-1);
 }
 
-.guide-cta {
-  height: 34px;
-  font-size: 13px;
-  margin-left: auto;
-}
-
-.guide-cta :deep(.press-face) {
-  padding: 0 12px 0 10px;
-  gap: 5px;
-}
-
 .aug-desc {
   margin: 7px 0 0;
   font-size: 13px;
@@ -325,7 +336,7 @@ const rows = computed(() => {
   overflow: hidden;
 }
 
-/* 特殊玩法标签（DESIGN.md §1.6：全站统一 accent tag） */
+/* 特殊玩法标签（全站统一 accent tag，圆角 999px） */
 .accent-tag {
   display: inline-flex;
   align-items: center;
@@ -346,7 +357,16 @@ const rows = computed(() => {
   color: var(--primary);
 }
 
-.aug-stats {
+/* 次级按钮：与攻略详情「海克斯数据」同款 */
+.data-cta {
+  height: 34px;
+  padding: 0 12px 0 10px;
+  gap: 5px;
+  font-size: 13px;
+  flex: none;
+}
+
+.head-stats {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
@@ -457,8 +477,15 @@ const rows = computed(() => {
   text-overflow: ellipsis;
 }
 
-.hero-search {
+.hc-filters {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hero-search {
   width: 220px;
   height: 32px;
 }
@@ -555,7 +582,7 @@ const rows = computed(() => {
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
   background: var(--bg-subtle);
   border: 1px solid var(--border-pink);
@@ -591,27 +618,12 @@ const rows = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
   overflow: hidden;
-}
-
-/* 定位标签（DESIGN.md §1.6：全站唯一 40×22 中性胶囊） */
-.role-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 40px;
-  height: 22px;
-  padding: 0;
-  border-radius: var(--radius-pill);
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-2);
   font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
+  line-height: 16px;
+  color: var(--text-3);
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .val {
@@ -814,7 +826,7 @@ const rows = computed(() => {
 }
 
 @media (max-width: 1080px) {
-  .aug-stats {
+  .head-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .pair-thead,
@@ -847,9 +859,14 @@ const rows = computed(() => {
   .pair-row .num {
     display: none;
   }
-  .hero-search {
+  .hc-filters {
     width: 100%;
     margin-left: 0;
+  }
+  .hero-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
   }
 }
 </style>

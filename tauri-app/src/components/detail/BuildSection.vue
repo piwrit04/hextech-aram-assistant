@@ -10,16 +10,8 @@ const props = defineProps({
   kind: { type: String, default: 'item' }, // item | spell
 })
 
-// DESIGN.md §4.3：同卡内图标栏按最长一行定宽，文字从同一 x 起排
-const iconRail = computed(() => {
-  let max = 1
-  for (const row of props.rows || []) {
-    const n = (row.entities || []).length
-    if (n > max) max = n
-  }
-  max = Math.min(max, 4)
-  return `${max * 26 + (max - 1) * 3}px`
-})
+// v0.5.2：图标区固定宽（3 图标=96px / 出门 4 图标=128px），四卡同一规则，文字区同一 x 起始
+const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96px'))
 </script>
 
 <template>
@@ -95,12 +87,12 @@ const iconRail = computed(() => {
   flex: 1;
 }
 
-/* DESIGN.md §4.3：两栏网格，图标栏定宽，各行文字固定起始点 */
+/* 两栏网格：图标区固定 96px（出门 128px），各行文字固定同一 x 起始，不再紧跟图标 */
 .bs-row {
   display: grid;
-  grid-template-columns: var(--icon-rail, 26px) minmax(0, 1fr);
+  grid-template-columns: var(--icon-rail, 96px) minmax(0, 1fr);
   align-items: center;
-  column-gap: 9px;
+  column-gap: 10px;
   min-height: 42px;
   padding: 5px 2px;
   border-bottom: 1px solid var(--divider);
@@ -116,23 +108,35 @@ const iconRail = computed(() => {
   background: var(--primary-wash);
 }
 
-/* DESIGN.md §8.2：召唤师技能三行均分卡片剩余高度 */
+/* 召唤师技能：卡片纵向 flex，三行 flex:1 均分剩余高度，行内容垂直居中，分隔线等距 */
+.build-section.is-spell {
+  height: 100%;
+  min-height: 184px;
+}
+
+.build-section.is-spell .bs-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
 .build-section.is-spell .bs-row {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 44px;
+  align-items: center;
 }
 
 .bs-icons {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
 .bs-icon {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex: none;
   border-radius: var(--radius-xs);
   object-fit: cover;

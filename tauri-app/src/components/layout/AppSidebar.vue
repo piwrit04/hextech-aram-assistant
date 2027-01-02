@@ -214,11 +214,12 @@ async function go(item) {
   flex: none;
 }
 
-/* 分组标题：12px 弱化灰紫文字；DESIGN.md §5.2 收紧为 上 12 / 下 4 */
+/* 分组标题：11px 弱化灰字，上间距 10（v0.5.2 收紧分组） */
 .nav-group-label {
   flex: none;
-  padding: 12px 10px 4px;
-  font-size: 12px;
+  margin-top: 10px;
+  padding: 0 10px 4px;
+  font-size: 11px;
   line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -239,7 +240,7 @@ async function go(item) {
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: var(--radius-nav);
+  border-radius: var(--radius-control);
   background: var(--highlight);
   pointer-events: none;
   will-change: transform, width, height;
@@ -260,9 +261,9 @@ async function go(item) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: var(--radius-nav);
+  border-radius: var(--radius-control);
   color: var(--text-2);
   font-size: 14px;
   font-weight: 500;

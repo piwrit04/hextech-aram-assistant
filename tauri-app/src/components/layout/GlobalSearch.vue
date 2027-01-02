@@ -438,9 +438,10 @@ onBeforeUnmount(() => {
 
 .st-keys {
   flex: none;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 /* ===== 打开态：遮罩 + 600px 白卡浮窗 ===== */
@@ -664,7 +665,7 @@ onBeforeUnmount(() => {
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 
@@ -676,7 +677,7 @@ onBeforeUnmount(() => {
 .res-aug {
   display: grid;
   place-items: center;
-  padding: 3px;
+  padding: 4px;
   background: var(--aug-tile-bg);
   border: 1px solid var(--aug-tile-border);
   box-shadow: var(--aug-tile-shadow);

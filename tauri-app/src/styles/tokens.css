@@ -195,8 +195,8 @@
 
   /* ---- 海克斯图标底衬（DESIGN.md §7.6：浅色直接沿用深色深紫渐变，图标本身为浅色线稿才看得清） ---- */
   --aug-tile-bg: linear-gradient(145deg, #453659 0%, #261d33 100%);
-  --aug-tile-border: #6a5488;
-  --aug-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(40, 28, 65, 0.22);
+  --aug-tile-border: #8b70b3;
+  --aug-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(40, 28, 65, 0.22);
 
   /* ---- 立体按压按钮（深色边沿 + 受光面 + 按压位移） ---- */
   --press-edge: #e3dcee;
@@ -251,13 +251,13 @@
   --press-solid-inset: rgba(255, 255, 255, 0.3);
 
   /* ---- 圆角（DESIGN.md §2：5 档 6/10/14/24/9999；旧 nav/window 并入 10/14） ---- */
-  --radius-xs: 6px; /* 键帽、技能格、≤24px 图标底衬、菜单小项 */
-  --radius-control: 10px; /* 按钮、输入框、分段项、侧栏导航项与选中块、tooltip、下拉 */
-  --radius-nav: 10px; /* 兼容旧引用，等同 control */
-  --radius-inner: 14px; /* 卡片内嵌块、分段凹槽、下拉面板、toast、图标块 */
-  --radius-card: 24px; /* 一级白卡片、搜索浮窗、弹窗 */
-  --radius-window: 14px; /* 兼容旧引用，并入 inner */
-  --radius-pill: 9999px;
+  --radius-xs: 6px; /* 小格、小图标底衬（≤32px）、菜单小项、技能格 */
+  --radius-control: 12px; /* 按钮、按钮组、选中态、输入框、分段项、侧栏导航、下拉、头像 */
+  --radius-nav: 12px; /* 兼容旧引用，等同 control */
+  --radius-inner: 12px; /* 卡片内嵌块、下拉面板、toast、图标块 */
+  --radius-card: 16px; /* 一级白卡片、搜索浮窗、弹窗 */
+  --radius-window: 12px; /* 兼容旧引用，并入 inner */
+  --radius-pill: 9999px; /* 标签、胶囊（999px 档） */
 
   /* ---- 间距（规范） ---- */
   --space-page: 24px; /* p-6 */
@@ -416,8 +416,8 @@
   --shadow-modal: 0 24px 60px -18px rgba(0, 0, 0, 0.65);
 
   --aug-tile-bg: linear-gradient(145deg, #453659 0%, #261d33 100%);
-  --aug-tile-border: #6a5488;
-  --aug-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0, 0, 0, 0.38);
+  --aug-tile-border: #8b70b3;
+  --aug-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(40, 28, 65, 0.22);
 
   --press-edge: #120e19;
   --press-edge-soft: #1b1624;
