@@ -60,6 +60,11 @@ function selectRow(row) {
   navigate('hero', { id: row.id })
 }
 
+/* ---------- 点击推荐海克斯图标：直接进入对应海克斯详情 ---------- */
+function openAug(id) {
+  navigate('augment', { id })
+}
+
 // 从详情页返回时恢复离开前的滚动位置
 onMounted(async () => {
   await nextTick()
@@ -101,6 +106,7 @@ const getScroller = () => tableRef.value?.getScrollEl?.() || null
       :sort-dir="rankingStore.dir"
       @select="selectRow"
       @sort="sortBy"
+      @open-aug="openAug"
       @clear="clearFilters"
       @retry="reload"
     />

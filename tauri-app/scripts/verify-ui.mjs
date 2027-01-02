@@ -173,6 +173,7 @@ check('强度排行：标题独占一行、无副标题 + 模式按钮组 [召�
 checkTrue('英雄榜 173 行、首位亚索 T0（自有六边形晶石徽章：SVG 渐变 + 紫色 #8a4ff0 起，不再用盾形裁剪）、胜率 58.94%', rank.rows === 173 && rank.first === '亚索' && rank.tierText === 'T0' && rank.tierGem && rank.tierClip === 'none' && rank.tierFillOk && rank.tierStop === 'rgb(138, 79, 240)' && rank.firstWr === '58.94%', JSON.stringify({ first: rank.first, tier: rank.tierText, gem: rank.tierGem, clip: rank.tierClip, fill: rank.tierFillOk, stop: rank.tierStop, wr: rank.firstWr, rows: rank.rows }))
 checkTrue('推荐海克斯列：表头文字与 5 枚图标同轴居中（对齐列中心，三者偏差 ≤1px）、图标为 span 非按钮嵌套', rank.augCount === 5 && Math.abs(rank.bestCenter.head - rank.bestCenter.col) <= 1 && Math.abs(rank.bestCenter.content - rank.bestCenter.col) <= 1, JSON.stringify({ n: rank.augCount, ...rank.bestCenter }))
 check('英雄头像 36px（略微放大，弱化素材自带黑边）', rank.avatarW, 36)
+await sleep(300)
 const rankGeo = await evaluate(`(() => { const R = (e) => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) } }; const sc = document.querySelector('.rank-scroll'); const card = document.querySelector('.table-card'); const chip = document.querySelector('.toolbar .count-chip'); const h1 = document.querySelector('.page-head h1'); const tb = document.querySelector('.page-toolbar'); return { h1: R(h1), tb: R(tb), chip: R(chip), card: R(card), sc: R(sc), scrollW: sc.offsetWidth - sc.clientWidth, titleGap: Math.round(tb.getBoundingClientRect().top - h1.getBoundingClientRect().bottom), pageScroll: document.documentElement.scrollHeight > innerHeight + 1 } })()`)
 checkTrue('强度排行布局：标题顶 82 / 高 28，标题底到工具栏 18，工具栏顶 128 / 高 36；筛选与计数右缘对齐列表右缘；仅列表区滚动', rankGeo.h1.t === 82 && rankGeo.h1.h === 28 && rankGeo.tb.t === 128 && rankGeo.tb.h === 36 && rankGeo.titleGap === 18 && rankGeo.chip.r === rankGeo.card.r && rankGeo.card.r === rankGeo.sc.r - (rankGeo.scrollW + 14) && rankGeo.scrollW === 10 && !rankGeo.pageScroll, JSON.stringify(rankGeo))
 checkTrue('表格滚动条落在卡片外部：滚动容器有 ≥8px 滚动条槽，卡片右缘在滚动条左侧；整页本身不滚动', rank.scrollW >= 8 && rank.cardRight <= rank.scrollRight - rank.scrollW && rank.scrollRight - rank.scrollW - rank.cardRight >= 8 && !rank.pageScrolls, JSON.stringify({ scrollW: rank.scrollW, cardRight: rank.cardRight, scrollRight: rank.scrollRight, pageScrolls: rank.pageScrolls }))
@@ -465,8 +466,17 @@ checkTrue('侧栏「查分」不再弹 tooltip', !tipScore || !tipScore.shown, J
 await moveAway()
 await sleep(300)
 const tipAug = await hoverSel('.rank-row .aug-icon', 550)
-checkTrue('推荐海克斯图标悬浮显示名称与胜率，且方向为上下、不越出视口', tipAug && tipAug.shown && ['top', 'bottom'].includes(tipAug.placement) && /胜率/.test(tipAug.text) && tipAug.top >= 0 && tipAug.bottom <= 800, JSON.stringify(tipAug))
+checkTrue('推荐海克斯图标悬浮显示名称与胜率，且方向为上下、不越出视口', tipAug && tipAug.shown && ['top', 'bottom'].includes(tipAug.placement) && /胜率/.test(tipAug.text) && /点击查看/.test(tipAug.text) && tipAug.top >= 0 && tipAug.bottom <= 800, JSON.stringify(tipAug))
 await moveAway()
+await sleep(250)
+await clickSel('.rank-row .cell-best .aug-icon')
+await waitFor(`document.querySelector('.augment-detail h1')`, 3000)
+await sleep(450)
+checkTrue('英雄列表点击推荐海克斯图标直接进入对应海克斯详情（不进入英雄详情）', await evaluate(`document.querySelector('.augment-detail h1')?.innerText.trim() === '弹跳蜜蜂' && !document.querySelector('.hero-detail')`))
+await clickSel('.back-btn')
+await waitFor(`document.querySelector('.ranking-view .rank-row')`, 3000)
+await sleep(450)
+checkTrue('从海克斯详情返回后回到强度排行（按来路返回）', await evaluate(`document.querySelector('.page-head h1')?.innerText.trim() === '强度排行' && !!document.querySelector('.ranking-view')`))
 
 const native = await evaluate(`(() => {
   const badRole = [...document.querySelectorAll('[role="button"]')].filter((e) => e.tagName !== 'BUTTON' && e.tagName !== 'A').length

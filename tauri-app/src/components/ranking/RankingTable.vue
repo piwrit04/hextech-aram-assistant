@@ -14,7 +14,7 @@ const props = defineProps({
   sortKey: { type: String, default: '' },
   sortDir: { type: String, default: 'desc' },
 })
-const emit = defineEmits(['select', 'sort', 'clear', 'retry'])
+const emit = defineEmits(['select', 'sort', 'clear', 'retry', 'open-aug'])
 
 const scrollEl = ref(null)
 
@@ -163,11 +163,13 @@ watch(
           </span>
           <span class="cell cell-best">
             <span v-if="row.augs && row.augs.length" class="best-augs">
+              <!-- 图标点击直接进对应海克斯详情（阻止冒泡，不触发整行进英雄详情） -->
               <span
                 v-for="aug in row.augs"
                 :key="aug.id"
                 class="aug-icon sm"
-                v-tip="`${aug.name} · 胜率 ${fmt2(aug.wr)}%`"
+                v-tip="`${aug.name} · 胜率 ${fmt2(aug.wr)}% · 点击查看`"
+                @click.stop="emit('open-aug', aug.id)"
               >
                 <img
                   :class="{ 'is-light-ink': aug.iconTone === 'light' }"
@@ -552,6 +554,7 @@ watch(
 }
 
 .best-augs .aug-icon {
+  cursor: pointer;
   transition:
     transform 160ms var(--ease-spring),
     border-color 140ms ease-out;
