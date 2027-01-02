@@ -33,7 +33,7 @@ defineProps({
           </template>
         </span>
         <span class="bs-copy">
-          <strong :title="row.entities.map((e) => e.name).join(' · ')">{{ row.entities.map((e) => e.name).join(' · ') }}</strong>
+          <strong v-tip="row.entities.map((e) => e.name).join(' · ')">{{ row.entities.map((e) => e.name).join(' · ') }}</strong>
           <small>
             <span :class="winClass(row.wr)">胜率 {{ fmtPct(row.wr) }}</span>
             <i aria-hidden="true">·</i>

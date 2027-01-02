@@ -35,19 +35,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="hasDesktopWindow" class="window-controls" role="group" aria-label="窗口控制">
-    <button type="button" class="win-btn" title="最小化" aria-label="最小化" @click="minimizeWindow">
+    <button type="button" class="win-btn" v-tip="'最小化'" aria-label="最小化" @click="minimizeWindow">
       <AppIcon name="minus" :size="15" :stroke="1.9" />
     </button>
     <button
       type="button"
       class="win-btn"
-      :title="maximized ? '还原' : '最大化'"
+      v-tip="maximized ? '还原' : '最大化'"
       :aria-label="maximized ? '还原' : '最大化'"
       @click="toggleMaximizeWindow"
     >
       <AppIcon :name="maximized ? 'restore' : 'square'" :size="14" :stroke="1.9" />
     </button>
-    <button type="button" class="win-btn win-close" title="关闭" aria-label="关闭" @click="closeWindow">
+    <button type="button" class="win-btn win-close" v-tip="'关闭'" aria-label="关闭" @click="closeWindow">
       <AppIcon name="x" :size="16" :stroke="1.9" />
     </button>
   </div>

@@ -65,7 +65,7 @@ const match = computed(() => buildLiveMatch(data.value))
           <div class="slot-list" role="list">
             <div v-for="slot in team" :key="slot.seat" class="live-row" role="listitem">
               <span class="seat tnum">{{ slot.seat }}</span>
-              <button type="button" class="champ-cell" :title="`查看 ${slot.champion.name} 英雄详情`" @click="navigate('hero', { id: slot.champion.id })">
+              <button type="button" class="champ-cell" v-tip="`查看 ${slot.champion.name} 英雄详情`" @click="navigate('hero', { id: slot.champion.id })">
                 <img class="champ-avatar" :src="iconSrc('champ', slot.champion.id)" alt="" loading="lazy" draggable="false" />
                 <span class="champ-copy">
                   <strong>{{ slot.champion.name }}</strong>
@@ -78,7 +78,7 @@ const match = computed(() => buildLiveMatch(data.value))
                   :key="ai"
                   class="aug-slot"
                   :class="{ 'is-empty': !aug }"
-                  :title="aug ? `${aug.name}（推荐位 ${ai + 1}）` : `推荐位 ${ai + 1}`"
+                  v-tip="aug ? `${aug.name}（推荐位 ${ai + 1}）` : `推荐位 ${ai + 1}`"
                 >
                   <template v-if="aug">
                     <img :src="iconSrc('aug', aug.id)" alt="" loading="lazy" draggable="false" />

@@ -162,12 +162,11 @@ watch(
         <PressButton variant="solid" class="state-btn" @click="emit('clear')">清除筛选</PressButton>
       </div>
 
-      <!-- 数据行：逐条淡入上浮 + 悬停轻微倾斜高光 -->
+      <!-- 数据行：逐条淡入上浮 + 悬停浅色底 -->
       <div v-else :key="renderKey" class="rows" role="list">
         <button
           v-for="(row, index) in rows"
           :key="row.id"
-          v-tilt="{ max: 1.2 }"
           type="button"
           role="listitem"
           class="rank-row"
@@ -395,17 +394,7 @@ watch(
   border-bottom: 1px solid var(--table-divider);
   border-radius: 0;
   background: transparent;
-  transform: perspective(1100px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
-  transition:
-    background var(--dur-fast) ease-out,
-    transform 180ms var(--ease-out);
-  will-change: transform;
-}
-
-.rank-row.is-tilting {
-  transition:
-    background var(--dur-fast) ease-out,
-    transform 70ms linear;
+  transition: background var(--dur-fast) ease-out;
 }
 
 .rank-row:last-child {
@@ -430,25 +419,8 @@ watch(
     transform var(--dur-fast) var(--ease-out);
 }
 
-/* 指针跟随高光（位置由 v-tilt 写入 --mx / --my） */
-.rank-row::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--row-glare), transparent 72%);
-  transition: opacity var(--dur-base) ease-out;
-}
-
 .rank-row:hover {
   background: var(--row-hover);
-}
-
-.rank-row:hover::after,
-.rank-row.is-tilting::after {
-  opacity: 1;
 }
 
 .rank-row:hover::before,

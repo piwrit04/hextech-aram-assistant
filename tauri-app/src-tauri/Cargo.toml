@@ -1,6 +1,6 @@
 [package]
 name = "hextech-archive"
-version = "0.4.1"
+version = "0.4.2"
 description = "海克斯档案 · 英雄联盟海克斯大乱斗助手"
 authors = ["Hextech Archive"]
 edition = "2021"

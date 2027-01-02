@@ -73,9 +73,8 @@ const total = computed(() => groups.value.reduce((sum, g) => sum + g.items.lengt
             <button
               v-for="(aug, i) in group.items"
               :key="aug.id"
-              v-tilt="{ max: 3.2 }"
               type="button"
-              class="guide-card panel-card tilt-card enter-up"
+              class="guide-card panel-card enter-up"
               :style="{ '--i': gi * 2 + 1 + i }"
               @click="navigate('guide', { augId: aug.id })"
             >

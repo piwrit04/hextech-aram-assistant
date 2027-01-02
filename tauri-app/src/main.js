@@ -3,6 +3,6 @@ import App from './App.vue'
 import './styles/tokens.css'
 import './styles/base.css'
 import './composables/useMotion'
-import { vTilt } from './directives/tilt'
+import { vTip } from './directives/tooltip'
 
-createApp(App).directive('tilt', vTilt).mount('#app')
+createApp(App).directive('tip', vTip).mount('#app')

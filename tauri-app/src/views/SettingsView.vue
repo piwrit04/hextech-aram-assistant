@@ -901,7 +901,7 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 0;
   border-radius: var(--seg-radius);
-  background: var(--grad-highlight);
+  background: var(--highlight);
   box-shadow: 0 6px 16px -6px var(--primary-shadow);
   pointer-events: none;
   will-change: transform, width, height;
@@ -1134,12 +1134,12 @@ onBeforeUnmount(() => {
 }
 
 .theme-preview.light {
-  --tp-canvas: #fdf0f4;
-  --tp-side: rgba(255, 255, 255, 0.62);
+  --tp-canvas: #f7f8fc;
+  --tp-side: rgba(252, 250, 253, 0.92);
   --tp-surface: #ffffff;
-  --tp-line: #ebe1f2;
-  --tp-track: #f4eef3;
-  --tp-border: #e4dbf3;
+  --tp-line: #e6e0f0;
+  --tp-track: #f4f2f8;
+  --tp-border: #e2d9f2;
 }
 
 .theme-preview.dark {
@@ -1186,8 +1186,8 @@ onBeforeUnmount(() => {
 }
 
 .tp-nav.is-on {
-  background: var(--primary);
-  opacity: 0.85;
+  background: var(--highlight);
+  opacity: 1;
 }
 
 .tp-main {

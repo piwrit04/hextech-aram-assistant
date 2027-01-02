@@ -192,9 +192,8 @@ async function openLink(url, okText) {
   display: grid;
   place-items: center;
   border-radius: var(--radius-window);
-  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  background: var(--primary);
   color: var(--on-primary);
-  box-shadow: var(--shadow-brand);
 }
 
 .ver-copy {

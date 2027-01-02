@@ -4,6 +4,7 @@ import AppBackdrop from './components/layout/AppBackdrop.vue'
 import AppSidebar from './components/layout/AppSidebar.vue'
 import AppTopbar from './components/layout/AppTopbar.vue'
 import GlobalSearch from './components/layout/GlobalSearch.vue'
+import HomeView from './views/HomeView.vue'
 import RankingView from './views/RankingView.vue'
 import HeroDetailView from './views/HeroDetailView.vue'
 import AugmentDetailView from './views/AugmentDetailView.vue'
@@ -31,6 +32,7 @@ useRankingData()
 const { route, back, goRoot } = useRoute()
 
 const VIEWS = {
+  home: HomeView,
   ranking: RankingView,
   hero: HeroDetailView,
   augment: AugmentDetailView,
@@ -50,7 +52,7 @@ const DETAIL_FALLBACK = {
   about: 'settings',
 }
 
-const view = computed(() => VIEWS[route.name] || RankingView)
+const view = computed(() => VIEWS[route.name] || HomeView)
 const viewKey = computed(() => {
   switch (route.name) {
     case 'hero':

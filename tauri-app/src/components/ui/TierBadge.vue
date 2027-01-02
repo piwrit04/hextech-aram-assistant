@@ -9,7 +9,7 @@ const cls = computed(() => 't-' + String(props.tier || 'C').toLowerCase())
 </script>
 
 <template>
-  <span class="tier-badge" :class="cls" :title="'强度 ' + tier" :aria-label="'强度 ' + tier">{{ tier }}</span>
+  <span class="tier-badge" :class="cls" v-tip="'强度 ' + tier" :aria-label="'强度 ' + tier">{{ tier }}</span>
 </template>
 
 <style scoped>

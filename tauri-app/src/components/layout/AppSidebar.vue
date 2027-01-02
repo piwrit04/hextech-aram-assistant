@@ -7,15 +7,31 @@ import { useSlidingPill } from '../../composables/useSlidingPill'
 import { showToast } from '../../composables/useToast'
 import { LINKS, openExternal } from '../../services/externalLinks'
 
-// 导航配置：查分为外部入口（HexData 海斗查分页，系统浏览器打开），其余为应用内页面
-const NAV_ITEMS = [
-  { id: 'profile', label: '资料', icon: 'user', ready: true },
-  { id: 'live', label: '对局中', icon: 'activity', ready: true },
-  { id: 'ranking', label: '强度排行', icon: 'trophy', ready: true },
-  { id: 'guides', label: '攻略', icon: 'book', ready: true },
-  { id: 'score', label: '查分', icon: 'chart', ready: true, external: true },
-  { id: 'tools', label: '工具集', icon: 'tools', ready: true },
-  { id: 'settings', label: '设置', icon: 'settings', ready: true },
+// 导航配置（对齐工具箱分组）：首页单独置顶无组名 → 对局 → 数据；设置降级为左下角图标，工具集暂不入口
+const NAV_GROUPS = [
+  {
+    label: '',
+    items: [{ id: 'home', label: '首页', icon: 'home', ready: true }],
+  },
+  {
+    label: '对局',
+    items: [
+      { id: 'profile', label: '资料', icon: 'user', ready: true },
+      { id: 'live', label: '对局中', icon: 'activity', ready: true },
+    ],
+  },
+  {
+    label: '数据',
+    items: [
+      { id: 'ranking', label: '强度排行', icon: 'trophy', ready: true },
+      { id: 'guides', label: '攻略', icon: 'book', ready: true },
+      { id: 'score', label: '查分', icon: 'chart', ready: true, external: true },
+    ],
+  },
+  {
+    label: '',
+    items: [{ id: 'settings', label: '设置', icon: 'settings', ready: true }],
+  },
 ]
 
 const { data } = useRankingData()
@@ -24,6 +40,8 @@ const { route, goRoot } = useRoute()
 // 详情页（英雄 / 海克斯）高亮「强度排行」，攻略详情高亮「攻略」，关于页归在「设置」下
 const activeId = computed(() => {
   switch (route.name) {
+    case 'home':
+      return 'home'
     case 'ranking':
     case 'hero':
     case 'augment':
@@ -31,13 +49,12 @@ const activeId = computed(() => {
     case 'guides':
     case 'guide':
       return 'guides'
+    case 'profile':
+    case 'live':
+      return route.name
     case 'settings':
     case 'about':
       return 'settings'
-    case 'profile':
-    case 'live':
-    case 'tools':
-      return route.name
     default:
       return ''
   }
@@ -48,7 +65,7 @@ const { pillStyle, ready, measure } = useSlidingPill(navEl, '.nav-item.is-active
   enabled: () => !!activeId.value,
 })
 
-// 滑块在 7 项导航里上下移动时同时过渡高度，切换页面后重新量一次
+// 滑块在 6 项导航里上下移动时同时过渡高度，切换页面后重新量一次
 watch(activeId, () => nextTick(measure))
 
 async function go(item) {
@@ -71,37 +88,53 @@ async function go(item) {
       </span>
       <span class="brand-text" data-tauri-drag-region>
         <strong data-tauri-drag-region>海克斯档案</strong>
-        <small v-if="data" class="brand-meta" data-tauri-drag-region>{{ data.meta.region }}·{{ data.meta.patch }}·{{ data.meta.date }}</small>
-        <small v-else class="brand-meta" data-tauri-drag-region>大乱斗数据助手</small>
       </span>
     </div>
 
-    <div class="nav-label">导航</div>
     <nav ref="navEl" class="nav" aria-label="主导航">
       <span class="nav-pill" :class="{ 'is-ready': ready }" :style="pillStyle" aria-hidden="true"></span>
-      <button
-        v-for="item in NAV_ITEMS"
-        :key="item.id"
-        type="button"
-        class="nav-item"
-        :class="{ 'is-active': item.ready && item.id === activeId, 'is-soon': !item.ready }"
-        :aria-current="item.ready && !item.external && item.id === activeId ? 'page' : undefined"
-        :disabled="!item.ready"
-        :title="item.ready ? (item.external ? item.label + ' · 在浏览器打开 HexData 海斗查分页' : item.label) : item.label + ' · 即将推出'"
-        :data-nav="item.id"
-        @click="go(item)"
-      >
-        <AppIcon :name="item.icon" :size="18" :stroke="item.ready ? 1.9 : 1.7" class="nav-icon" />
-        <span class="nav-text">{{ item.label }}</span>
-        <AppIcon v-if="item.external" name="external" :size="13" :stroke="1.9" class="nav-ext" />
-        <span v-if="!item.ready" class="nav-tag">即将推出</span>
-      </button>
+      <template v-for="(group, gi) in NAV_GROUPS" :key="gi">
+        <div v-if="group.label" class="nav-group-label">{{ group.label }}</div>
+        <span v-else-if="gi > 0" class="nav-gap" aria-hidden="true"></span>
+        <button
+          v-for="item in group.items"
+          :key="item.id"
+          type="button"
+          class="nav-item"
+          :class="{ 'is-active': item.ready && item.id === activeId, 'is-soon': !item.ready }"
+          :aria-current="item.ready && !item.external && item.id === activeId ? 'page' : undefined"
+          :disabled="!item.ready"
+          v-tip="item.external ? item.label + ' · 在浏览器打开 HexData 海斗查分页' : ''"
+          :data-nav="item.id"
+          @click="go(item)"
+        >
+          <AppIcon :name="item.icon" :size="18" :stroke="item.ready ? 1.9 : 1.7" class="nav-icon" />
+          <span class="nav-text">{{ item.label }}</span>
+          <AppIcon v-if="item.external" name="external" :size="13" :stroke="1.9" class="nav-ext" />
+          <span v-if="!item.ready" class="nav-tag">即将推出</span>
+        </button>
+      </template>
     </nav>
+
+    <!-- 底部状态区（分割线下方独占底栏）：标签退后、数值进胶囊成为视觉重点 -->
+    <div v-if="data" class="side-status">
+      <div class="status-row">
+        <span class="status-label">游戏版本</span>
+        <span class="status-value is-version">{{ data.meta.patch }}</span>
+      </div>
+      <div class="status-row">
+        <span class="status-label">数据更新</span>
+        <span class="status-value is-updated">{{ data.meta.date }}</span>
+      </div>
+    </div>
+    <div v-else class="side-status">
+      <span class="status-label">大乱斗数据助手</span>
+    </div>
   </aside>
 </template>
 
 <style scoped>
-/* 左侧固定侧边栏：240px 全高，半透明毛玻璃（白 55% + blur），与悬浮搜索同一浮层材质 */
+/* 左侧固定侧边栏：232px 全高，近白半透明材质（#FCFAFD 92% + blur 24px + 右细边 #E8E1F0 + 紫灰投影，对齐工具箱） */
 .sidebar {
   position: fixed;
   left: 0;
@@ -111,14 +144,13 @@ async function go(item) {
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  padding: 22px 14px 18px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
-  border-right: 1px solid var(--glass-border);
-  box-shadow:
-    inset -1px 0 0 var(--glass-edge),
-    10px 0 34px -22px rgba(190, 118, 152, 0.4);
+  /* 纵向留白对齐 LeitBox：顶部 24px 起、Logo 与首项之间约 30px、组间约 24px */
+  padding: 24px 12px 12px;
+  background: var(--shell-bg);
+  -webkit-backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
+  border-right: 1px solid var(--shell-border);
+  box-shadow: var(--shell-shadow);
   transition: width var(--dur-base) var(--ease-out);
 }
 
@@ -127,11 +159,12 @@ async function go(item) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 6px 20px;
+  /* 左右 10：Logo 左缘与导航图标 / 分组标题 / 底部状态文字同一条 x=22 竖线 */
+  padding: 0 10px 30px;
   flex: none;
 }
 
-/* 粉紫渐变圆角图标块 */
+/* 纯樱粉圆角图标块（无渐变无投影） */
 .brand-mark {
   width: 38px;
   height: 38px;
@@ -139,11 +172,8 @@ async function go(item) {
   display: grid;
   place-items: center;
   border-radius: var(--radius-inner);
-  color: #ffffff;
-  background: var(--grad-brand);
-  box-shadow:
-    var(--shadow-brand),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  color: var(--on-primary);
+  background: var(--primary);
 }
 
 .brand-text {
@@ -162,44 +192,41 @@ async function go(item) {
   white-space: nowrap;
 }
 
-.brand-meta {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.nav-label {
-  padding: 6px 12px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--text-3);
-  flex: none;
-}
-
 .nav {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   flex: none;
 }
 
-/* 选中态滑块：粉紫渐变底 + 柔和阴影，位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
+/* 分组标题：12px 弱化灰紫文字；上方留出组间空白（对齐 LeitBox 的分组节奏） */
+.nav-group-label {
+  flex: none;
+  padding: 22px 10px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  user-select: none;
+}
+
+/* 首页 / 设置这两个单独项之间的留白 */
+.nav-gap {
+  display: block;
+  height: 8px;
+  flex: none;
+}
+
+/* 选中态滑块：纯樱粉平铺无阴影（对齐狸Sir工具箱），位置 / 宽高由 useSlidingPill 量出 */
 .nav-pill {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: var(--radius-inner);
-  background: var(--grad-highlight);
-  box-shadow: 0 10px 20px -8px rgba(238, 112, 147, 0.55);
+  border-radius: var(--radius-nav);
+  background: var(--highlight);
   pointer-events: none;
   will-change: transform, width, height;
 }
@@ -219,24 +246,24 @@ async function go(item) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: var(--radius-inner);
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-nav);
   color: var(--text-2);
   font-size: 14px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
+  flex: none;
   transition:
     background var(--dur-fast) ease-out,
     color var(--dur-fast) ease-out;
 }
 
-/* 悬停提亮：半透明白浮起 */
+/* 悬停提亮：浅灰紫底（对齐工具箱 hover 浅底） */
 .nav-item:not(:disabled):not(.is-active):hover {
-  background: var(--glass-hover);
+  background: var(--bg-hover);
   color: var(--text-1);
-  box-shadow: inset 0 0 0 1px var(--glass-border);
 }
 
 .nav-item:active:not(:disabled) {
@@ -244,7 +271,7 @@ async function go(item) {
 }
 
 .nav-item.is-active {
-  color: #ffffff;
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -255,15 +282,10 @@ async function go(item) {
 
 .nav-item.is-active .nav-icon {
   transform: scale(1.06);
-  filter: drop-shadow(0 1px 2px rgba(80, 20, 60, 0.22));
 }
 
 .nav-text {
   flex: none;
-}
-
-.nav-item.is-active .nav-text {
-  text-shadow: 0 1px 2px rgba(80, 20, 60, 0.22);
 }
 
 .nav-tag {
@@ -300,6 +322,68 @@ async function go(item) {
   opacity: 0.72;
 }
 
+/* 底部状态区（分割线下方、独占底栏）：标签是安静的灰字，胶囊只包住数值，强调重点在内容 */
+.side-status {
+  margin-top: auto;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--divider);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  white-space: nowrap;
+}
+
+/* 两个标签都是四个字 → 等宽，右侧胶囊起点自然对齐成一列 */
+.status-label {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+}
+
+.status-value {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 多色只落在数值上：游戏版本=樱粉色系，数据更新=辅色蓝色系 */
+.status-value.is-version {
+  background: var(--primary-wash);
+  color: var(--primary-text);
+}
+
+.status-value.is-updated {
+  background: var(--win-soft);
+  color: var(--win-text);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 /* ---- 窄窗口：收成图标栏（Slim Rail） ---- */
 @media (max-width: 1120px) {
   .sidebar {
@@ -311,18 +395,19 @@ async function go(item) {
     padding: 2px 0 14px;
   }
   .brand-text,
-  .nav-label,
-  .nav-tag {
+  .nav-group-label,
+  .nav-tag,
+  .side-status {
     display: none;
   }
   .nav {
-    gap: 6px;
+    gap: 4px;
   }
   .nav-item {
     flex-direction: column;
     justify-content: center;
     gap: 3px;
-    height: 56px;
+    height: 52px;
     padding: 0;
     font-size: 12px;
     font-weight: 500;
@@ -332,6 +417,9 @@ async function go(item) {
     height: 20px;
   }
   .nav-ext {
+    display: none;
+  }
+  .nav-gap {
     display: none;
   }
 }

@@ -23,6 +23,10 @@ import WindowControls from './WindowControls.vue'
   align-items: center;
   justify-content: flex-end;
   padding: 0 14px 0 var(--space-page);
+  background: var(--topbar-bg);
+  -webkit-backdrop-filter: blur(var(--shell-blur));
+  backdrop-filter: blur(var(--shell-blur));
+  border-bottom: 1px solid var(--topbar-border);
 }
 
 .topbar-right {

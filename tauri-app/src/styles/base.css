@@ -77,16 +77,14 @@ img {
   isolation: isolate;
 }
 
-/* 背景：浅粉画布 + 极淡粉 / 淡紫光晕（不铺满深粉，保持干净留白） */
+/* 背景：冷灰白画布 + 顶部中央一层极淡粉光晕（对齐狸Sir工具箱实际浅色渲染） */
 .app-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(680px 440px at 92% -14%, var(--glow-1), transparent 70%),
-    radial-gradient(600px 480px at 0% 108%, var(--glow-2), transparent 72%),
-    radial-gradient(520px 320px at 50% -10%, var(--glow-3), transparent 75%),
+    var(--backdrop-layers),
     var(--bg-canvas);
 }
 
@@ -99,15 +97,6 @@ img {
   box-shadow:
     0 0 0 1px var(--glass-edge),
     var(--glass-shadow);
-}
-
-/* 装饰性小星光：降低透明度，避免在内容页抢焦点 */
-.backdrop-spark {
-  position: absolute;
-  color: var(--accent);
-  opacity: 0.14;
-  pointer-events: none;
-  animation: spark-float 7s ease-in-out infinite;
 }
 
 /* 外壳分层：主内容 1 < 顶栏 10 < 侧栏浮层 30 < 悬浮搜索 40 < Toast 90 */
@@ -123,18 +112,6 @@ img {
 @media (max-width: 1120px) {
   :root {
     --sidebar-w: 76px;
-  }
-}
-
-@keyframes spark-float {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 0.12;
-  }
-  50% {
-    transform: translateY(-4px) scale(1.05);
-    opacity: 0.2;
   }
 }
 
@@ -386,53 +363,6 @@ img {
    动效原语
    ============================================================ */
 
-/* 悬停倾斜 + 跟随指针的高光（v-tilt 指令写入 --tilt-rx / --tilt-ry / --mx / --my） */
-.tilt-card {
-  --tilt-rx: 0deg;
-  --tilt-ry: 0deg;
-  position: relative;
-  transform: perspective(900px) rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry)) translateZ(0);
-  transition:
-    transform var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out),
-    border-color var(--dur-base) var(--ease-out);
-  will-change: transform;
-}
-
-.tilt-card.is-tilting {
-  transition:
-    transform 70ms linear,
-    box-shadow var(--dur-base) var(--ease-out),
-    border-color var(--dur-base) var(--ease-out);
-}
-
-.tilt-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 50%),
-    var(--card-glare),
-    var(--card-glare-tint) 38%,
-    transparent 68%
-  );
-  transition: opacity var(--dur-base) ease-out;
-}
-
-.tilt-card:hover::after,
-.tilt-card.is-tilting::after {
-  opacity: 1;
-}
-
-.tilt-card > * {
-  position: relative;
-  z-index: 1;
-}
-
 /* 逐条上浮入场（--i 为序号，最多错开 10 档） */
 .enter-up {
   animation: enter-up var(--dur-enter) var(--ease-out) both;
@@ -600,4 +530,77 @@ html[data-motion='reduce'] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+/* ============================================================
+   全局气泡提示（v-tip 指令渲染到 body 的单例节点）
+   对齐工具箱 Tooltip：8px 圆角、8px 12px 内边距、13px/500、箭头 10px 旋转方块、0.15s 缩放淡入
+   ============================================================ */
+.app-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  box-shadow: var(--tooltip-shadow);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.app-tooltip.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.app-tooltip::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--tooltip-bg);
+  border-radius: 2px;
+}
+
+.app-tooltip[data-placement='top']::after {
+  left: var(--tip-ax, 16px);
+  bottom: -4px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.app-tooltip[data-placement='bottom']::after {
+  left: var(--tip-ax, 16px);
+  top: -4px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.app-tooltip[data-placement='left']::after {
+  right: -4px;
+  top: var(--tip-ay, 50%);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.app-tooltip[data-placement='right']::after {
+  left: -4px;
+  top: var(--tip-ay, 50%);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tooltip {
+    transition: none;
+  }
 }

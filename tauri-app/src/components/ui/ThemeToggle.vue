@@ -7,7 +7,7 @@ const { theme, setTheme } = useTheme()
   <button
     type="button"
     class="theme-btn"
-    :title="theme === 'dark' ? '切换浅色' : '切换深色'"
+    v-tip="theme === 'dark' ? '切换浅色' : '切换深色'"
     :aria-label="theme === 'dark' ? '切换浅色' : '切换深色'"
     @click="setTheme(theme === 'dark' ? 'light' : 'dark')"
   >

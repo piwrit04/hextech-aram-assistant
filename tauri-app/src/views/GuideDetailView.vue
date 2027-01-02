@@ -277,7 +277,7 @@ watch(dataVersion, () => {
                     type="button"
                     class="fit-select"
                     :aria-pressed="pair.id === selectedId"
-                    :title="`查看 ${pair.hero.name} 的攻略加点`"
+                    v-tip="`查看 ${pair.hero.name} 的攻略加点`"
                     @click="selectHero(pair.id)"
                   >
                     <img class="avatar" :src="iconSrc('champ', pair.id)" alt="" loading="lazy" decoding="async" draggable="false" />
@@ -294,7 +294,7 @@ watch(dataVersion, () => {
                     type="button"
                     class="fit-link"
                     :aria-label="`查看 ${pair.hero.name} 的英雄详情`"
-                    title="查看英雄详情"
+                    v-tip="'查看英雄详情'"
                     @click="navigate('hero', { id: pair.id })"
                   >
                     <AppIcon name="chevronRight" :size="14" :stroke="2.1" />
