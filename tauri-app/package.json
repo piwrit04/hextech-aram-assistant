@@ -1,7 +1,7 @@
 {
   "name": "hextech-archive",
   "private": true,
-  "version": "0.5.4",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "build:data": "node scripts/convert-data.mjs",
+    "data:details": "node scripts/fetch-augment-details.mjs",
     "verify": "node scripts/verify-ui.mjs",
     "sweep": "node scripts/sweep-details.mjs"
   },

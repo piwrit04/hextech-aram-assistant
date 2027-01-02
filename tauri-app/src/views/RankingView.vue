@@ -2,7 +2,8 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import RankingToolbar from '../components/ranking/RankingToolbar.vue'
 import RankingTable from '../components/ranking/RankingTable.vue'
-import { rankingStore, currentConfig } from '../composables/useRankingStore'
+import BackToTop from '../components/ui/BackToTop.vue'
+import { rankingStore } from '../composables/useRankingStore'
 import { useRankingData } from '../services/rankingData'
 import { useRoute } from '../composables/useRoute'
 import { matchScore } from '../utils/search'
@@ -10,27 +11,24 @@ import { matchScore } from '../utils/search'
 const { data, status, error, reload } = useRankingData()
 const { navigate } = useRoute()
 
-const tab = computed(() => rankingStore.tab)
-const isHeroes = computed(() => tab.value === 'heroes')
 const loading = computed(() => status.value === 'idle' || status.value === 'loading')
 const failed = computed(() => status.value === 'error')
 const meta = computed(() => data.value?.meta || null)
 const selectedKey = computed(() => rankingStore.selectedKey)
-const cfg = computed(() => currentConfig())
 
 const tableRef = ref(null)
 
 /* ---------- 英雄排行：定位筛选 + 关键词 + 排序 ---------- */
-const heroRows = computed(() => {
+const rows = computed(() => {
   if (!data.value) return []
-  const { role, sort, dir } = rankingStore.heroes
-  const q = rankingStore.query.heroes.trim()
+  const { role, sort, dir } = rankingStore
+  const q = rankingStore.query.trim()
   const mult = dir === 'asc' ? 1 : -1
   const list = []
   for (const hero of data.value.heroes) {
     if (role !== 'all' && !hero.roles.includes(role)) continue
     if (q && matchScore(hero, q, 'hero') <= 0) continue
-    list.push({ id: hero.id, raw: hero, aug: data.value.recommendedFor(hero.id) })
+    list.push({ id: hero.id, raw: hero, augs: data.value.recommendedListFor(hero.id) })
   }
   list.sort((a, b) => {
     const diff = (Number(a.raw[sort] || 0) - Number(b.raw[sort] || 0)) * mult
@@ -39,54 +37,28 @@ const heroRows = computed(() => {
   return list
 })
 
-/* ---------- 海克斯排行：品质筛选 + 关键词 + 排序 ---------- */
-const augmentRows = computed(() => {
-  if (!data.value) return []
-  const { level, sort, dir } = rankingStore.augments
-  const q = rankingStore.query.augments.trim()
-  const mult = dir === 'asc' ? 1 : -1
-  const list = []
-  for (const aug of data.value.augments) {
-    if (level !== 'all' && aug.level !== level) continue
-    if (q && matchScore(aug, q, 'augment') <= 0) continue
-    list.push({ id: aug.id, raw: aug })
-  }
-  list.sort((a, b) => {
-    const diff = (Number(a.raw[sort] || 0) - Number(b.raw[sort] || 0)) * mult
-    return diff !== 0 ? diff : a.raw.rank - b.raw.rank
-  })
-  return list
-})
-
-const rows = computed(() => (isHeroes.value ? heroRows.value : augmentRows.value))
-const total = computed(() => {
-  if (!data.value) return 0
-  return isHeroes.value ? data.value.meta.heroCount : data.value.meta.augmentCount
-})
+const total = computed(() => data.value?.meta?.heroCount || 0)
 
 /* ---------- 排序 ---------- */
 function sortBy(key) {
-  const c = currentConfig()
-  if (c.sort === key) c.dir = c.dir === 'desc' ? 'asc' : 'desc'
+  if (rankingStore.sort === key) rankingStore.dir = rankingStore.dir === 'desc' ? 'asc' : 'desc'
   else {
-    c.sort = key
-    c.dir = 'desc'
+    rankingStore.sort = key
+    rankingStore.dir = 'desc'
   }
 }
 
 /* ---------- 清除筛选 ---------- */
 function clearFilters() {
-  rankingStore.query[tab.value] = ''
-  if (isHeroes.value) rankingStore.heroes.role = 'all'
-  else rankingStore.augments.level = 'all'
+  rankingStore.query = ''
+  rankingStore.role = 'all'
   rankingStore.selectedKey = null
 }
 
-/* ---------- 点击行：进入详情页（英雄详情 / 海克斯详情） ---------- */
+/* ---------- 点击行：进入英雄详情 ---------- */
 function selectRow(row) {
-  rankingStore.selectedKey = `${tab.value}-${row.id}`
-  if (isHeroes.value) navigate('hero', { id: row.id })
-  else navigate('augment', { id: row.id })
+  rankingStore.selectedKey = `hero-${row.id}`
+  navigate('hero', { id: row.id })
 }
 
 // 从详情页返回时恢复离开前的滚动位置
@@ -96,24 +68,26 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   if (tableRef.value) rankingStore.rankingScroll = tableRef.value.getScrollTop()
-  // 离开排行页（进入详情或切到其它页面）就清掉「上次查看」高亮，返回后不再残留
   rankingStore.selectedKey = null
 })
 
-// 切换标签 / 改变筛选条件时，清掉选中态
+// 改变筛选条件时，清掉选中态
 watch(
-  () => [rankingStore.tab, rankingStore.query.heroes, rankingStore.query.augments, rankingStore.heroes.role, rankingStore.augments.level],
+  () => [rankingStore.query, rankingStore.role],
   () => {
     rankingStore.selectedKey = null
   },
 )
+
+const getScroller = () => tableRef.value?.getScrollEl?.() || null
 </script>
 
 <template>
   <main class="ranking-view">
-    <!-- DESIGN.md §5.1：标题独占一排，切换/筛选另起一排 -->
+    <!-- 标题独占一排，切换/筛选另起一排 -->
     <header class="page-head">
       <h1>强度排行</h1>
+      <span v-if="meta" class="head-meta">{{ meta.patch }} 版本 · {{ meta.date }} 更新</span>
     </header>
     <div class="page-toolbar">
       <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
@@ -121,18 +95,19 @@ watch(
 
     <RankingTable
       ref="tableRef"
-      :tab="tab"
       :rows="rows"
       :loading="loading"
       :error="failed ? error : ''"
       :selected-key="selectedKey"
-      :sort-key="cfg.sort"
-      :sort-dir="cfg.dir"
+      :sort-key="rankingStore.sort"
+      :sort-dir="rankingStore.dir"
       @select="selectRow"
       @sort="sortBy"
       @clear="clearFilters"
       @retry="reload"
     />
+
+    <BackToTop :get-scroller="getScroller" />
   </main>
 </template>
 
@@ -152,7 +127,8 @@ watch(
 .page-head {
   flex: none;
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  gap: 12px;
   min-height: 38px;
 }
 
@@ -164,6 +140,12 @@ watch(
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--text-1);
+  white-space: nowrap;
+}
+
+.head-meta {
+  font-size: 12px;
+  color: var(--text-3);
   white-space: nowrap;
 }
 

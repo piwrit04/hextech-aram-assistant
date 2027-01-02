@@ -14,7 +14,7 @@ import { loadHeroExtra } from '../services/extrasData'
 import { iconSrc } from '../services/icons'
 import { equipmentRows } from '../utils/build'
 import { fmt2, fmtPct, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
-import { guideIdsForHero } from '../constants/guides'
+import BackToTop from '../components/ui/BackToTop.vue'
 import { QUALITY_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
@@ -38,6 +38,8 @@ const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
 const levelFilter = ref('all')
+const visibleCount = ref(10)
+const pageEl = ref(null)
 let requestSeq = 0
 
 async function load() {
@@ -46,6 +48,7 @@ async function load() {
   error.value = ''
   extra.value = null
   levelFilter.value = 'all'
+  visibleCount.value = 10
   try {
     const res = await loadHeroExtra(heroId.value)
     if (seq !== requestSeq) return
@@ -68,16 +71,15 @@ const items = computed(() => equipmentRows(extra.value?.items, null, 4))
 const starting = computed(() => equipmentRows(extra.value?.starting, 'items', 4))
 const spells = computed(() => equipmentRows(extra.value?.spells, 'spells', 3))
 
-const relatedGuides = computed(() => {
-  if (!hero.value || !data.value) return []
-  return guideIdsForHero(hero.value.id)
-    .map((id) => data.value.augById.get(id))
-    .filter(Boolean)
-})
-
 const pairs = computed(() => {
   const list = extra.value?.augments || []
   return levelFilter.value === 'all' ? list : list.filter((p) => p.level === levelFilter.value)
+})
+// 默认只展示前 10 个，其余通过按钮展开 / 收起
+const shownPairs = computed(() => pairs.value.slice(0, visibleCount.value))
+const hasMorePairs = computed(() => pairs.value.length > visibleCount.value)
+watch(levelFilter, () => {
+  visibleCount.value = 10
 })
 
 function qualityDesc(level) {
@@ -86,7 +88,7 @@ function qualityDesc(level) {
 </script>
 
 <template>
-  <main class="page-view scroll-area hero-detail">
+  <main ref="pageEl" class="page-view scroll-area hero-detail">
     <div class="detail-wrap">
       <BackButton label="返回排行" fallback="ranking" />
 
@@ -147,35 +149,6 @@ function qualityDesc(level) {
           </div>
         </section>
 
-        <!-- 特殊玩法：独立 A 级卡片（DESIGN.md §7.4） -->
-        <section v-if="relatedGuides.length" class="guide-card panel-card enter-up" style="--i: 1" aria-label="特殊玩法攻略">
-          <header class="guide-card-head">
-            <AppIcon name="book" :size="16" :stroke="1.9" class="title-icon" />
-            <h2>特殊玩法</h2>
-            <span class="guide-count">{{ relatedGuides.length }} 个套路</span>
-          </header>
-          <div class="guide-chips">
-            <button
-              v-for="aug in relatedGuides"
-              :key="aug.id"
-              type="button"
-              class="guide-chip"
-              @click="navigate('guide', { augId: aug.id, hero: hero.id })"
-            >
-              <span class="aug-mini">
-                <img
-                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
-                  :src="iconSrc('aug', aug.id)"
-                  alt=""
-                  draggable="false"
-                />
-              </span>
-              <span>{{ aug.name }}</span>
-              <AppIcon name="chevronRight" :size="13" :stroke="2.1" />
-            </button>
-          </div>
-        </section>
-
         <!-- 出装与加点 -->
         <div class="hero-grid">
           <BuildSection class="enter-up" style="--i: 2" title="核心三件套" :rows="cores" />
@@ -202,20 +175,19 @@ function qualityDesc(level) {
             />
           </header>
 
-          <div class="pair-table" role="table" aria-label="推荐海克斯列表">
-            <div class="pair-thead" role="row">
-              <span role="columnheader">海克斯</span>
-              <span role="columnheader" class="c-center">品质</span>
-              <span role="columnheader" class="c-center">搭配胜率</span>
-              <span role="columnheader" class="c-center">胜率变化</span>
-              <span role="columnheader" class="c-center">对局数</span>
-              <span role="columnheader" aria-hidden="true"></span>
+          <div class="pair-table" aria-label="推荐海克斯列表">
+            <div class="pair-thead">
+              <span>海克斯</span>
+              <span class="c-center">品质</span>
+              <span class="c-center">搭配胜率</span>
+              <span class="c-center">胜率变化</span>
+              <span class="c-center">对局数</span>
+              <span aria-hidden="true"></span>
             </div>
             <button
-              v-for="(pair, index) in pairs"
+              v-for="(pair, index) in shownPairs"
               :key="pair.id"
               type="button"
-              role="row"
               class="pair-row"
               @click="navigate('augment', { id: pair.id })"
             >
@@ -243,6 +215,17 @@ function qualityDesc(level) {
             </button>
             <p v-if="!pairs.length" class="pair-empty">该品质下暂无推荐海克斯</p>
           </div>
+          <div v-if="pairs.length > 10" class="pairs-more">
+            <button
+              type="button"
+              class="flat-btn pairs-more-btn"
+              :aria-expanded="!hasMorePairs"
+              @click="visibleCount = hasMorePairs ? pairs.length : 10"
+            >
+              <span>{{ hasMorePairs ? `展开全部 ${pairs.length} 个` : '收起，只看前 10 个' }}</span>
+              <AppIcon :name="hasMorePairs ? 'chevronDown' : 'arrowUp'" :size="14" :stroke="2" />
+            </button>
+          </div>
         </section>
       </template>
 
@@ -254,6 +237,7 @@ function qualityDesc(level) {
         <PressButton variant="solid" class="state-btn" @click="navigate('ranking')">回到强度排行</PressButton>
       </div>
     </div>
+    <BackToTop :get-scroller="() => pageEl" />
   </main>
 </template>
 
@@ -403,88 +387,6 @@ function qualityDesc(level) {
   color: var(--text-1);
 }
 
-/* ---- 特殊玩法：独立 A 级卡片（DESIGN.md §7.4） ---- */
-.guide-card {
-  padding: 14px 16px;
-}
-
-.guide-card-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.guide-card-head h2 {
-  margin: 0;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-  color: var(--text-1);
-}
-
-.guide-count {
-  margin-left: auto;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-
-.guide-chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.guide-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 10px 0 6px;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  border: 1px solid var(--control-border);
-  color: var(--text-1);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: var(--shadow-raised);
-  transition:
-    box-shadow var(--dur-fast) ease-out,
-    border-color var(--dur-fast) ease-out;
-}
-
-.guide-chip:hover {
-  border-color: var(--border-pink-strong);
-  box-shadow: var(--shadow-card-hover);
-}
-
-.guide-chip:active {
-  box-shadow: var(--shadow-raised-pressed);
-}
-
-.aug-mini {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-xs);
-  padding: 4px;
-  background: var(--aug-tile-bg);
-  border: 1px solid var(--aug-tile-border);
-  box-shadow: var(--aug-tile-shadow);
-}
-
-.aug-mini img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
 /* ---- 出装 / 加点网格 ---- */
 .hero-grid {
   display: grid;
@@ -534,6 +436,18 @@ function qualityDesc(level) {
   margin-left: auto;
 }
 
+.pairs-more {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 6px;
+}
+
+.pairs-more-btn {
+  height: 32px;
+  padding: 0 14px;
+  color: var(--text-2);
+}
+
 .pair-table {
   display: flex;
   flex-direction: column;
@@ -548,12 +462,17 @@ function qualityDesc(level) {
 }
 
 .pair-thead {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   height: 32px;
   padding: 0 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   letter-spacing: 0.02em;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-pink);
 }
 
 .pair-row {

@@ -3,10 +3,11 @@
 英雄联盟海克斯大乱斗助手（Windows 优先，代码结构为后续 Android 预留）。
 旧版 Electron 程序在 `../app/`，设计稿与数据在 `../design-hex-archive/`，二者均只读、不改动。
 
-## 当前进度（第五阶段 · v0.5.4）
+## 当前进度（第六阶段 · v0.6.0）
 
 第一至三阶段（应用外壳 / 数据迁移 / 排行页 / 动效体系 / 详情与攻略 / 深浅色主题 / 设置页与更新服务）已验收。第四阶段：
 
+- [x] v0.6.0 改版（DESIGN.md v3.0）：移除攻略与 13 个特殊玩法；原攻略页改为「海克斯排行」（239 个海克斯按 T0–T4 梯度分组、卡片 / 列表切换、品质筛选、卡片带适配英雄头像）；海克斯详情改为 101 官方专版数据（概览 5 项、适配英雄收益范围 / 定位 / 搜索、拿取时机、同选联动、对阵关系，剔除小样本）；强度排行改为「召唤师峡谷（待开放，按钮禁用）+ 海克斯大乱斗」模式切换，只展示英雄榜；英雄 T 级改回 101 后端档位（21/26/48/78）；推荐海克斯改为 5 枚图标，英雄详情推荐列表默认 10 个可展开；tooltip 自动四向、滚动条外置、长页面回顶、长表表头吸顶、原生按钮与图标文字居中统一；自检 69 项 + 412 页详情巡检通过
 - [x] v0.5.4 修订：侧边栏展开/收起按钮从顶栏移至侧边栏底部右侧（状态区右侧，收起时在 76px 栏底部居中）
 - [x] v0.5.3 修订：T 级参考 101.qq.com（T0–T4 盾形徽章）、胜率变化去箭头、主题切换/搜索框动效、搜索框圆角 12、侧栏下移 + 展开收起按钮（DESIGN.md v2.5，自检 80 项）
 - [x] v0.5.2 修订：圆角 16/12 统一、键帽 20px、侧栏分组收紧、推荐列右移 16px、出装 96/128 对齐、召唤师技能均分、定位纯文字 + 适配列表定位筛选、两页详情头部完全同构、查看玩法攻略改次级按钮（DESIGN.md v2.3，自检 75 项）
@@ -62,7 +63,8 @@ npm run tauri dev           # 开发模式打开桌面窗口
 npm run tauri build         # 打包 Windows 安装包（NSIS），产物在 src-tauri/target/release/bundle/nsis/
 npm run build:data          # 从 ../design-hex-archive/data.js 重新生成 JSON 与复制图标（含完整性断言）
 npm run verify              # 开发/验收自检（需应用带远程调试端口启动，见下）
-npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 240 海克斯 / 13 攻略详情
+npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 239 海克斯详情
+npm run data:details        # 抓取 101 官方 16.24 海克斯详情数据（详情页数据来源，已抓取入库）
 ```
 
 环境要求：Rust（stable，已配 rsproxy 源）、Visual Studio 2022 生成工具（C++ 桌面开发）、WebView2 Runtime（Win10/11 一般自带）。
@@ -74,13 +76,13 @@ npm run sweep               # 全量冒烟：逐个打开 173 英雄 / 240 海�
 ```bash
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*" npm run tauri dev
 node scripts/shot.mjs out.png --theme dark --eval "document.querySelector('.tab').click()"   # 通过 CDP 操作并截图
-node scripts/verify-ui.mjs                                                                  # 80 项设计标准自检（DESIGN.md v2.4，含深色）
-node scripts/sweep-details.mjs                                                              # 全部详情页冒烟
+node scripts/verify-ui.mjs                                                                  # 69 项自检（功能 / 数据 / 原生交互 / 深浅色）
+node scripts/sweep-details.mjs                                                              # 全部详情页冒烟（173 英雄 + 239 海克斯）
 ```
 
 - `scripts/shot.mjs`：`--theme light|dark`、`--accent pink|violet|blue`、`--motion system|full|reduce` 会点击真实界面按钮，保证与 Vue 状态和持久化一致。
-- `scripts/verify-ui.mjs`：以 1280×800 视口重置为浅色默认后运行 **80 项**（含深色 12 项，DESIGN.md v2.4）：壳层（侧栏圆角 12 / 项高 34 / 分组标题 11 灰上距 10 / slogan 槽位 / 状态胶囊中性）、浅色令牌（唯一粉 `#EE7093`、高绿 `#15803D` / 低红 `#C22F4C`、圆角 16/12/6/9999、搜索 384/600、深紫渐变图标底衬）、排行页（标题与工具栏分行、卡片式页签无背景有轻阴影、筛选 112×32 padding 12 图标 14 箭头 12 居中不截断、推荐列 minmax(180px,1.1fr) 左内距 16 / 场次 88、OP/T0/T1/T2 胶囊 6/15/44/108、数值列居中、排序箭头 4px 紧贴、品质胶囊 60×24、19 个白墨图标无滤镜）、全局搜索（双键帽 20px 间距 3 键程阴影、600px 白卡圆角 16、外号 / 全拼 / 模糊、无底栏无 Esc）、英雄详情（纯文字定位、出装卡图标区 96/128px 文字同起点、召唤师技能三行等高均分、Q/W/E/R 四色、品质下拉）、海克斯详情与攻略详情（头部卡完全同构、右上白卡次级按钮、定位纯文字、搜索 + 定位筛选下拉且筛选生效、图标 padding 4、左栏 300px、无卡套卡）、设置页旧分段保留、深色主题（降亮粉 `#D65A82`、浅绿/浅红胜率、深色表面令牌与纯文字定位）；截图输出到 `.cache/verify/`。
-- `scripts/sweep-details.mjs`：以表格实际行名比对详情标题，检查错误态与控制台异常，报告写入 `.cache/sweep-report.json`。
+- `scripts/verify-ui.mjs`：以 1280×800 视口重置为浅色默认后运行 **69 项**（DESIGN.md v3.0）：数据集口径（英雄 T 级 21/26/48/78、海克斯梯度 10/26/36/24/143）、侧栏（项高 34 / 圆角 12 / 分组 / 展开收起按钮）、浅色令牌（唯一粉 #EE7093、圆角 16/12/6/9999、深紫图标底衬）、强度排行（模式切换与峡谷禁用、173 行、5 枚推荐图标、滚动条在卡片外、表头吸顶、回顶、排序、定位筛选）、全局搜索（双键帽 / 600 白卡 / 外号 / 拼音 / 空态）、英雄详情（纯文字定位、B 级数据块、出装 96/128 对齐、召唤师技能均分、Q/W/E/R 分色、推荐 10 个 + 展开、品质筛选、无多余 tooltip）、海克斯排行（5 梯度分组、239 卡片 / 5 列、品质筛选、msccq 搜索、列表视图）、海克斯详情（头部 5 数据、适配 31 / 正负收益 / 定位筛选、拿取时机最佳轮、同选联动样本 ≥500、对阵样本 ≥1000）、原生语义（全是 button、Enter 进详情）、图标文字居中对齐、设置页旧分段、深色主题；截图输出到 `.cache/verify/`。
+- `scripts/sweep-details.mjs`：按名称/行名逐个打开全部英雄详情（173）与海克斯详情（239），核对标题、推荐 / 适配数据与拿取时机，报告失败与控制台异常。
 
 ## 目录结构
 
@@ -90,10 +92,8 @@ src/
   App.vue                外壳布局、视图切换 <Transition>、Esc 返回
   styles/tokens.css      设计令牌（浅色狸Sir规范 / 深色自有配套 + 三套强调色，全部颜色、渐变、毛玻璃、圆角、间距、字号、动效曲线）
   styles/base.css        基础样式、浅粉画布背景、毛玻璃 `.glass-layer`、滚动条、通用动效类（.enter-up / .tilt-card / 页面转场）、降级规则
-  data/rankings.json     排行数据（meta + 173 英雄 + 240 海克斯，首屏异步加载）
-  data/guides.json       攻略分组索引（4 组 / 13 篇 / 各海克斯适配英雄数）
+  data/rankings.json     排行数据（meta + 173 英雄 + 239 海克斯，含英雄档位 / 推荐前 5 / 海克斯梯度与适配英雄前 5）
   constants/ranking.js   品质 / 定位 / 排序选项与胜率阈值（WIN_HIGH=52 / WIN_LOW=48）
-  constants/guides.js    攻略分组、攻略 id 集合、英雄 → 攻略反查（运行时数据热刷新）
   data/changelog.js      应用本体版本更新日志（设置页弹窗与关于页读取）
   services/rankingData.js 排行数据加载（优先运行时更新数据，缓存 + inflight 去重 + 热刷新）
   services/extrasData.js  英雄 / 海克斯详情按需加载（优先 Tauri active 数据，内存缓存 + 图标 data URL 覆盖）
@@ -109,18 +109,18 @@ src/
   platform/              平台封装：runtime.js（是否 Tauri / 桌面窗口）、window.js（窗口控制 IPC）
   utils/                 format.js（数字 / 百分比 / 胜率与变化着色）、build.js（出装行整理、图标路径）
   components/layout/     侧边栏（232px 近白材质 + 纯樱粉胶囊导航 + 底部版本状态区）、顶栏（主题单按钮 / 窗口按钮）、全局搜索（GlobalSearch，顶栏按钮 + Ctrl K 可拖拽浮窗）、背景
-  components/ui/         图标、下拉（SelectMenu）、品质胶囊、强度徽章、主题开关、PressButton、RollingNumber、PillSegmented（平面滑动胶囊）
-  components/ranking/    排行工具栏（标签胶囊 + 排序分段按钮）、排行表格（共享网格 + 固定列宽）
+  components/ui/         图标、下拉（SelectMenu）、品质胶囊、强度徽章、主题开关、PressButton、RollingNumber、PillSegmented、BackToTop（回顶按钮）
+  components/ranking/    排行工具栏（模式按钮组 + 定位筛选 + 计数）、排行表格（外置滚动条 + 吸顶表头 + 5 枚推荐图标）
   components/detail/     BackButton、BuildSection（出装 / 技能）、SkillPlanCard（加点 15 步）
-  views/                 HomeView（概览首页，默认页）、RankingView、HeroDetailView、AugmentDetailView、GuidesView、GuideDetailView
+  views/                 HomeView（概览首页，默认页）、RankingView（强度排行 · 英雄）、HeroDetailView、AugmentRankingView（海克斯排行）、AugmentDetailView（海克斯专版详情）
                          SettingsView、ProfileView、LiveView、AboutView（ToolsView 页面代码保留，入口已移除）
 public/
-  assets/champ|aug|item|spell/   头像 / 海克斯 / 装备 / 召唤师技能图标（173 / 240 / 164 / 9）
+  assets/champ|aug|item|spell/   头像 / 海克斯 / 装备 / 召唤师技能图标（173 / 240 / 164 / 9；图集不含已剔除的占位海克斯）
   data/hero-extras/{id}.json     英雄详情数据（出装、加点、召唤师技能、推荐海克斯）
-  data/augment-extras/{id}.json  海克斯适配英雄详情
-scripts/                 convert-data（数据迁移）、clean-dist、shot、verify-ui、sweep-details
+  data/augment-extras/{id}.json  海克斯专版详情（官方概览 / 适配英雄 / 拿取时机 / 同选联动 / 对阵关系，239 个）
+scripts/                 convert-data（排行数据迁移）、fetch-augment-details（抓 101 官方海克斯详情）、clean-dist、shot、verify-ui、sweep-details
 src-tauri/               Rust 宿主（lib + main + dataset/builder/updater 数据更新管线 + 托盘 / 快捷键 / 单实例）
-screenshots/             最新一版验收截图（v0.5.4，26 张）
+screenshots/             最新一版验收截图（v0.6.0，23 张）
 .agents/skills/leibox/   LeiBox 官方 Skill（检索组件用，开发期工具，不进入安装包）
 ```
 

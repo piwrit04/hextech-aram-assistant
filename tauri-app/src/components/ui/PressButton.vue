@@ -49,6 +49,7 @@ defineExpose({
   border-radius: var(--radius-control);
   color: var(--face-text);
   font-size: 12px;
+  line-height: 1;
   font-weight: 600;
   white-space: nowrap;
   background: transparent;

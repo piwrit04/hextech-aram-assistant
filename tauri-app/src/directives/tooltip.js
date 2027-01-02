@@ -1,5 +1,6 @@
 // v-tip：全局气泡提示指令（单例，节点挂在 body，position: fixed）。
-// 用法：v-tip="'文字'" 或 v-tip="{ text: '…', placement: 'top' | 'bottom' | 'left' | 'right', delay: 200 }"
+// 用法：v-tip="'文字'"（默认 auto：自动判断上/下/左/右哪边放得下且空间更大）
+//  或 v-tip="{ text: '…', placement: 'auto' | 'top' | 'bottom' | 'left' | 'right', delay: 200 }"
 // 对齐狸Sir工具箱 Tooltip：8px 间距、四边 8px 夹紧、200ms 延迟、0.15s opacity + scale(.95→1)、箭头随方向；
 // 系统开启「减少动态效果」时立即显示且不播放缩放。
 
@@ -24,9 +25,9 @@ function ensureTip() {
 }
 
 function normalize(value) {
-  if (value == null) return { text: '', placement: 'top', delay: 200 }
-  if (typeof value === 'string') return { text: value, placement: 'top', delay: 200 }
-  return { text: value.text || '', placement: value.placement || 'top', delay: value.delay ?? 200 }
+  if (value == null) return { text: '', placement: 'auto', delay: 200 }
+  if (typeof value === 'string') return { text: value, placement: 'auto', delay: 200 }
+  return { text: value.text || '', placement: value.placement || 'auto', delay: value.delay ?? 200 }
 }
 
 function place(el, placement) {
@@ -38,11 +39,34 @@ function place(el, placement) {
   const th = t.offsetHeight
   const vw = window.innerWidth
   const vh = window.innerHeight
+  // 四个方向各自剩余的空间（已扣掉 8px 安全边）
+  const space = {
+    top: r.top - MARGIN - GAP,
+    bottom: vh - r.bottom - MARGIN - GAP,
+    left: r.left - MARGIN - GAP,
+    right: vw - r.right - MARGIN - GAP,
+  }
+  const need = { top: th, bottom: th, left: tw, right: tw }
+  const fits = (d) => space[d] >= need[d]
+  const fitSet = ['top', 'bottom', 'left', 'right'].filter(fits).sort((a, b) => space[b] - space[a])
+
   let p = placement
-  if (p === 'top' && r.top - th - GAP < MARGIN && vh - r.bottom - GAP >= th + MARGIN) p = 'bottom'
-  else if (p === 'bottom' && vh - r.bottom - GAP < th + MARGIN && r.top - GAP >= th + MARGIN) p = 'top'
-  else if (p === 'left' && r.left - tw - GAP < MARGIN && vw - r.right - GAP >= tw + MARGIN) p = 'right'
-  else if (p === 'right' && vw - r.right - GAP < tw + MARGIN && r.left - GAP >= tw + MARGIN) p = 'left'
+  if (!p || p === 'auto') {
+    // 自动：优先上下（更符合阅读方向），上下都放得下时取空间更大的一侧；上下都不行再左右；四边都放不下就取空间最大的一侧并夹紧
+    const vert = fitSet.filter((d) => d === 'top' || d === 'bottom')
+    const horz = fitSet.filter((d) => d === 'left' || d === 'right')
+    if (vert.length) p = vert[0]
+    else if (horz.length) p = horz[0]
+    else p = Object.keys(space).sort((a, b) => space[b] - space[a])[0]
+  } else {
+    // 显式指定：放不下才翻转，尽量保持在同一轴
+    if (!fits(p)) {
+      const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[p]
+      if (fits(opposite)) p = opposite
+      else if (fitSet.length) p = fitSet[0]
+    }
+  }
+
   let left
   let top
   if (p === 'top' || p === 'bottom') {

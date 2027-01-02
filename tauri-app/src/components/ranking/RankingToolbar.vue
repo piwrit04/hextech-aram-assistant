@@ -1,45 +1,43 @@
 <script setup>
-import { computed } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
 import SelectMenu from '../ui/SelectMenu.vue'
 import { rankingStore } from '../../composables/useRankingStore'
-import { ROLE_OPTIONS, QUALITY_OPTIONS } from '../../constants/ranking'
+import { ROLE_OPTIONS } from '../../constants/ranking'
 
-const props = defineProps({
+defineProps({
   loading: { type: Boolean, default: false },
   filtered: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
 })
 
-const TABS = [
-  { key: 'heroes', label: '英雄排行', icon: 'trophy' },
-  { key: 'augments', label: '海克斯排行', icon: 'sparkles' },
+// 两种模式：海克斯大乱斗（可用）/ 召唤师峡谷（入口预留，按钮组已配好但禁止点击）
+const MODES = [
+  { key: 'rift', label: '召唤师峡谷', soon: true },
+  { key: 'aram', label: '海克斯大乱斗', soon: false },
 ]
-
-const isHeroes = computed(() => rankingStore.tab === 'heroes')
-const unit = computed(() => (isHeroes.value ? '位' : '个'))
-
-function switchTab(key) {
-  if (rankingStore.tab !== key) rankingStore.tab = key
-}
 </script>
 
 <template>
-  <!-- DESIGN.md §3.2 / §5.1：工具栏独立成行，只保留页签 + 筛选下拉 + 计数胶囊（排序收口到表头） -->
+  <!-- 工具栏独立成行：模式切换 + 定位筛选 + 计数胶囊（排序收口到表头） -->
   <section class="toolbar" aria-label="排行筛选">
-    <div class="tabs" role="tablist" aria-label="排行榜类型">
+    <div class="tabs" role="tablist" aria-label="排行模式">
       <button
-        v-for="tab in TABS"
-        :key="tab.key"
+        v-for="mode in MODES"
+        :key="mode.key"
         type="button"
         role="tab"
         class="tab"
-        :class="{ 'is-active': rankingStore.tab === tab.key }"
-        :aria-selected="rankingStore.tab === tab.key"
-        @click="switchTab(tab.key)"
+        :class="{ 'is-active': rankingStore.mode === mode.key, 'is-soon': mode.soon }"
+        :aria-selected="!mode.soon && rankingStore.mode === mode.key"
+        :aria-disabled="mode.soon"
+        :disabled="mode.soon"
+        v-tip="mode.soon ? '召唤师峡谷数据待开放' : ''"
+        @click="!mode.soon && (rankingStore.mode = mode.key)"
       >
-        <AppIcon :name="tab.icon" :size="15" :stroke="1.9" />
-        <span>{{ tab.label }}</span>
+        <AppIcon v-if="mode.soon" name="shield" :size="14" :stroke="1.9" />
+        <AppIcon v-else name="sparkles" :size="15" :stroke="1.9" />
+        <span>{{ mode.label }}</span>
+        <span v-if="mode.soon" class="soon-tag">待开放</span>
       </button>
     </div>
 
@@ -47,26 +45,17 @@ function switchTab(key) {
 
     <div class="controls">
       <SelectMenu
-        v-if="isHeroes"
-        v-model="rankingStore.heroes.role"
+        v-model="rankingStore.role"
         :options="ROLE_OPTIONS"
         icon="filter"
         aria-label="按定位筛选"
         :disabled="loading"
       />
-      <SelectMenu
-        v-else
-        v-model="rankingStore.augments.level"
-        :options="QUALITY_OPTIONS"
-        icon="filter"
-        aria-label="按品质筛选"
-        :disabled="loading"
-      />
 
       <div class="count-chip tnum" aria-live="polite">
         <template v-if="loading">读取数据…</template>
-        <template v-else-if="filtered === total">共 {{ filtered }} {{ unit }}</template>
-        <template v-else><b>{{ filtered }}</b> / {{ total }} {{ unit }}</template>
+        <template v-else-if="filtered === total">共 {{ filtered }} 位</template>
+        <template v-else><b>{{ filtered }}</b> / {{ total }} 位</template>
       </div>
     </div>
   </section>
@@ -81,7 +70,7 @@ function switchTab(key) {
   gap: 8px;
 }
 
-/* 卡片式分段（DESIGN.md §3.1 修订）：无凹槽背景、无立体底沿，仅白卡 + 轻微卡片阴影 */
+/* 卡片式分段（与页签同款：无凹槽背景、无立体底沿，白卡 + 轻阴影） */
 .tabs {
   display: inline-flex;
   align-items: center;
@@ -115,11 +104,11 @@ function switchTab(key) {
     box-shadow 140ms ease-out;
 }
 
-.tab:hover:not(.is-active) {
+.tab:hover:not(.is-active):not(:disabled) {
   background: var(--control-bg-hover);
 }
 
-.tab:active {
+.tab:active:not(:disabled) {
   box-shadow: var(--shadow-raised-pressed);
 }
 
@@ -137,6 +126,31 @@ function switchTab(key) {
 }
 .tab.is-active .app-icon {
   opacity: 1;
+}
+
+/* 待开放模式：占位入口，样式配齐但禁用点击 */
+.tab.is-soon,
+.tab.is-soon:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: var(--text-3);
+  background: var(--control-bg);
+  border-style: dashed;
+  border-color: var(--control-border);
+  box-shadow: none;
+}
+
+.soon-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--chip-bg);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .spacer {

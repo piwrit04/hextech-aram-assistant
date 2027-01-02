@@ -4,14 +4,11 @@ import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
 import { useRankingData } from '../services/rankingData'
 import { useRoute } from '../composables/useRoute'
-import { guidesState } from '../constants/guides'
 import { iconSrc } from '../services/icons'
 import { fmt2, winClass } from '../utils/format'
 
 const { data } = useRankingData()
 const { navigate, goRoot } = useRoute()
-
-const guideCount = computed(() => guidesState.groups.reduce((n, g) => n + (g.ids ? g.ids.length : 0), 0))
 
 // 胜率速览：英雄 / 海克斯各取胜率前三（与排行榜口径一致）
 const topHeroes = computed(() => {
@@ -41,15 +38,15 @@ const topAugments = computed(() => {
           <span class="quick-icon"><AppIcon name="trophy" :size="20" :stroke="1.9" /></span>
           <span class="quick-text">
             <strong>强度排行</strong>
-            <small>英雄与海克斯强度榜 · 胜率 / 登场率 / 场次</small>
+            <small>海克斯大乱斗英雄榜 · 胜率 / 登场率 / 场次</small>
           </span>
           <AppIcon name="chevronRight" :size="18" :stroke="1.9" class="quick-arrow" />
         </button>
-        <button type="button" class="quick-card" @click="goRoot('guides')">
-          <span class="quick-icon"><AppIcon name="book" :size="20" :stroke="1.9" /></span>
+        <button type="button" class="quick-card" @click="goRoot('augments')">
+          <span class="quick-icon"><AppIcon name="sparkles" :size="20" :stroke="1.9" /></span>
           <span class="quick-text">
-            <strong>特殊玩法攻略</strong>
-            <small>{{ guideCount }} 个会改变玩法的海克斯：适配英雄、加点与出装思路</small>
+            <strong>海克斯排行</strong>
+            <small>海克斯强度梯度 · 胜率 / 登场率 / 适配英雄</small>
           </span>
           <AppIcon name="chevronRight" :size="18" :stroke="1.9" class="quick-arrow" />
         </button>
@@ -83,7 +80,7 @@ const topAugments = computed(() => {
         <div class="panel-card board">
           <header class="board-head">
             <span class="board-title"><span class="board-ic"><AppIcon name="gem" :size="16" :stroke="1.9" /></span>海克斯胜率 Top 3</span>
-            <button type="button" class="board-more" @click="goRoot('ranking')">查看全部<AppIcon name="chevronRight" :size="14" :stroke="2" /></button>
+            <button type="button" class="board-more" @click="goRoot('augments')">查看全部<AppIcon name="chevronRight" :size="14" :stroke="2" /></button>
           </header>
           <ol class="board-list">
             <template v-if="data">

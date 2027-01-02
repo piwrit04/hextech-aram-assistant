@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   text-align: left;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;

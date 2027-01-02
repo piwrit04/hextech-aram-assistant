@@ -236,6 +236,7 @@ img {
   box-shadow: var(--shadow-raised);
   color: var(--text-1);
   font-size: 12.5px;
+  line-height: 1;
   font-weight: 600;
   white-space: nowrap;
   transition:

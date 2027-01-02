@@ -29,7 +29,7 @@ const NAV_GROUPS = [
     label: '数据',
     items: [
       { id: 'ranking', label: '强度排行', icon: 'trophy', ready: true },
-      { id: 'guides', label: '攻略', icon: 'book', ready: true },
+      { id: 'augments', label: '海克斯排行', icon: 'sparkles', ready: true },
       { id: 'score', label: '查分', icon: 'chart', ready: true, external: true },
     ],
   },
@@ -42,18 +42,17 @@ const NAV_GROUPS = [
 const { data } = useRankingData()
 const { route, goRoot } = useRoute()
 
-// 详情页（英雄 / 海克斯）高亮「强度排行」，攻略详情高亮「攻略」，关于页归在「设置」下
+// 英雄排行与英雄详情高亮「强度排行」；海克斯排行与海克斯详情高亮「海克斯排行」；关于页归在「设置」下
 const activeId = computed(() => {
   switch (route.name) {
     case 'home':
       return 'home'
     case 'ranking':
     case 'hero':
-    case 'augment':
       return 'ranking'
-    case 'guides':
-    case 'guide':
-      return 'guides'
+    case 'augments':
+    case 'augment':
+      return 'augments'
     case 'profile':
     case 'live':
       return route.name
@@ -118,7 +117,6 @@ async function go(item) {
           :class="{ 'is-active': item.ready && item.id === activeId, 'is-soon': !item.ready }"
           :aria-current="item.ready && !item.external && item.id === activeId ? 'page' : undefined"
           :disabled="!item.ready"
-          v-tip="item.external ? item.label + ' · 在浏览器打开 HexData 海斗查分页' : ''"
           :data-nav="item.id"
           @click="go(item)"
         >

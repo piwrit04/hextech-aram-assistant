@@ -1,5 +1,5 @@
 // 轻量页面路由：桌面壳内不需要 URL 路由，用状态机记录当前页面与返回栈。
-// 页面名：home / ranking / hero / augment / guides / guide / settings / profile / live / about
+// 页面名：home / ranking / hero / augment / augments / settings / profile / live / tools / about
 import { reactive, computed, readonly } from 'vue'
 
 const state = reactive({

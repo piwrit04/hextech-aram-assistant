@@ -1,14 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import AppIcon from '../ui/AppIcon.vue'
-import QualityPill from '../ui/QualityPill.vue'
 import TierBadge from '../ui/TierBadge.vue'
 import PressButton from '../ui/PressButton.vue'
 import { WIN_HIGH, WIN_LOW } from '../../constants/ranking'
 import { iconSrc } from '../../services/icons'
 
 const props = defineProps({
-  tab: { type: String, required: true },
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
@@ -19,11 +17,9 @@ const props = defineProps({
 const emit = defineEmits(['select', 'sort', 'clear', 'retry'])
 
 const scrollEl = ref(null)
-const isHeroes = computed(() => props.tab === 'heroes')
-const gridClass = computed(() => (isHeroes.value ? 'grid-heroes' : 'grid-augments'))
 
 // 列表内容或顺序变化时重挂载行容器，让逐条入场动画重新播放
-const renderKey = computed(() => `${props.tab}|${props.sortKey}|${props.sortDir}|${props.rows.map((r) => r.id).join(',')}`)
+const renderKey = computed(() => `${props.sortKey}|${props.sortDir}|${props.rows.map((r) => r.id).join(',')}`)
 
 function fmt2(n) {
   return Number(n || 0).toFixed(2)
@@ -31,17 +27,10 @@ function fmt2(n) {
 function fmtInt(n) {
   return Math.round(Number(n || 0)).toLocaleString('en-US')
 }
-function fmtDelta(n) {
-  const v = Number(n || 0)
-  return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v).toFixed(2) + '%'
-}
 function winClass(wr) {
   if (wr >= WIN_HIGH) return 'is-high'
   if (wr < WIN_LOW) return 'is-low'
   return ''
-}
-function deltaClass(n) {
-  return n > 0 ? 'is-pos' : n < 0 ? 'is-neg' : 'is-zero'
 }
 function sortIcon(key) {
   if (props.sortKey !== key) return 'sort'
@@ -53,15 +42,16 @@ function sortState(key) {
 
 // 供排行页在离开 / 返回时保存与恢复滚动位置
 defineExpose({
+  getScrollEl: () => scrollEl.value,
   getScrollTop: () => scrollEl.value?.scrollTop || 0,
   setScrollTop: (value) => {
     if (scrollEl.value) scrollEl.value.scrollTop = Math.max(0, Number(value) || 0)
   },
 })
 
-// 切换标签 / 筛选 / 排序后回到表格顶部
+// 筛选 / 排序变化后回到表格顶部
 watch(
-  () => [props.tab, props.rows, props.sortKey, props.sortDir],
+  () => [props.rows, props.sortKey, props.sortDir],
   () => {
     if (scrollEl.value) scrollEl.value.scrollTop = 0
   },
@@ -69,56 +59,33 @@ watch(
 </script>
 
 <template>
-  <section class="table-card" :aria-busy="loading">
-    <div ref="scrollEl" class="table-scroll scroll-area">
+  <!-- 原生滚动：滚动容器包在卡片外层，滚动条落在卡片右侧留白里，只滚表格、不滚整页 -->
+  <div ref="scrollEl" class="rank-scroll scroll-area">
+    <section class="table-card" :aria-busy="loading">
       <!-- 表头（吸顶）：与数据行共用同一组网格轨道；排序箭头紧贴文字右侧 4px 并始终占位 -->
-      <div class="table-head" :class="gridClass">
-        <template v-if="isHeroes">
-          <span class="th th-center">排名</span>
-          <span class="th">英雄</span>
-          <span class="th th-center">强度</span>
-          <button type="button" class="th th-sort" :class="sortState('wr')" @click="emit('sort', 'wr')">
-            <span class="th-label">胜率</span>
-            <AppIcon :name="sortIcon('wr')" :size="12" :stroke="2.2" />
-          </button>
-          <button type="button" class="th th-sort" :class="sortState('pick')" @click="emit('sort', 'pick')">
-            <span class="th-label">登场率</span>
-            <AppIcon :name="sortIcon('pick')" :size="12" :stroke="2.2" />
-          </button>
-          <button type="button" class="th th-sort" :class="sortState('games')" @click="emit('sort', 'games')">
-            <span class="th-label">场次</span>
-            <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
-          </button>
-          <span class="th th-best">推荐海克斯</span>
-          <span class="th" aria-hidden="true"></span>
-        </template>
-        <template v-else>
-          <span class="th th-center">排名</span>
-          <span class="th">海克斯</span>
-          <span class="th th-center">品质</span>
-          <button type="button" class="th th-sort" :class="sortState('wr')" @click="emit('sort', 'wr')">
-            <span class="th-label">胜率</span>
-            <AppIcon :name="sortIcon('wr')" :size="12" :stroke="2.2" />
-          </button>
-          <button type="button" class="th th-sort" :class="sortState('delta')" @click="emit('sort', 'delta')">
-            <span class="th-label">胜率变化</span>
-            <AppIcon :name="sortIcon('delta')" :size="12" :stroke="2.2" />
-          </button>
-          <button type="button" class="th th-sort" :class="sortState('pick')" @click="emit('sort', 'pick')">
-            <span class="th-label">登场率</span>
-            <AppIcon :name="sortIcon('pick')" :size="12" :stroke="2.2" />
-          </button>
-          <button type="button" class="th th-sort" :class="sortState('games')" @click="emit('sort', 'games')">
-            <span class="th-label">场次</span>
-            <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
-          </button>
-          <span class="th" aria-hidden="true"></span>
-        </template>
+      <div class="table-head grid-heroes">
+        <span class="th th-center">排名</span>
+        <span class="th">英雄</span>
+        <span class="th th-center">强度</span>
+        <button type="button" class="th th-sort" :class="sortState('wr')" @click="emit('sort', 'wr')">
+          <span class="th-label">胜率</span>
+          <AppIcon :name="sortIcon('wr')" :size="12" :stroke="2.2" />
+        </button>
+        <button type="button" class="th th-sort" :class="sortState('pick')" @click="emit('sort', 'pick')">
+          <span class="th-label">登场率</span>
+          <AppIcon :name="sortIcon('pick')" :size="12" :stroke="2.2" />
+        </button>
+        <button type="button" class="th th-sort" :class="sortState('games')" @click="emit('sort', 'games')">
+          <span class="th-label">场次</span>
+          <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
+        </button>
+        <span class="th th-best">推荐海克斯</span>
+        <span class="th" aria-hidden="true"></span>
       </div>
 
       <!-- 骨架屏：数据异步加载中 -->
       <div v-if="loading" class="skeleton-list" aria-hidden="true">
-        <div v-for="n in 12" :key="n" class="skeleton-row" :class="gridClass">
+        <div v-for="n in 12" :key="n" class="skeleton-row grid-heroes">
           <span class="sk sk-rank"></span>
           <span class="sk-cell">
             <span class="sk sk-avatar"></span>
@@ -127,21 +94,13 @@ watch(
               <span class="sk sk-line w40"></span>
             </span>
           </span>
-          <span class="sk" :class="isHeroes ? 'sk-tier' : 'sk-pill'"></span>
+          <span class="sk sk-tier"></span>
           <span class="sk sk-num"></span>
-          <template v-if="isHeroes">
-            <span class="sk sk-num sm"></span>
-            <span class="sk sk-num"></span>
-            <span class="sk-cell">
-              <span class="sk sk-aug"></span>
-              <span class="sk sk-line w56"></span>
-            </span>
-          </template>
-          <template v-else>
-            <span class="sk sk-num sm"></span>
-            <span class="sk sk-num sm"></span>
-            <span class="sk sk-num"></span>
-          </template>
+          <span class="sk sk-num sm"></span>
+          <span class="sk sk-num"></span>
+          <span class="sk-aus">
+            <span v-for="j in 5" :key="j" class="sk sk-aug"></span>
+          </span>
           <span></span>
         </div>
       </div>
@@ -157,149 +116,111 @@ watch(
       <!-- 空结果 -->
       <div v-else-if="!rows.length" class="state-box">
         <span class="state-icon"><AppIcon name="search" :size="22" /></span>
-        <strong>没有找到匹配的{{ isHeroes ? '英雄' : '海克斯' }}</strong>
+        <strong>没有找到匹配的英雄</strong>
         <p>换个关键词或筛选条件试试。</p>
         <PressButton variant="solid" class="state-btn" @click="emit('clear')">清除筛选</PressButton>
       </div>
 
       <!-- 数据行：逐条淡入上浮 + 悬停浅色底 -->
-      <div v-else :key="renderKey" class="rows" role="list">
+      <div v-else :key="renderKey" class="rows">
         <button
           v-for="(row, index) in rows"
           :key="row.id"
           type="button"
-          role="listitem"
-          class="rank-row"
-          :class="[gridClass, { 'is-selected': selectedKey === tab + '-' + row.id, 'is-podium': index < 3, 'enter-up': index < 24 }]"
+          class="rank-row grid-heroes"
+          :class="{ 'is-selected': selectedKey === 'hero-' + row.id, 'is-podium': index < 3, 'enter-up': index < 24 }"
           :style="{ '--i': Math.min(index, 10) }"
           @click="emit('select', row)"
         >
-          <template v-if="isHeroes">
-            <span class="cell cell-rank">
-              <span class="rank-num tnum">{{ index + 1 }}</span>
-            </span>
-            <span class="cell cell-main">
-              <img
-                class="avatar"
-                :src="iconSrc('champ', row.id)"
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable="false"
-              />
-              <span class="name-lines">
-                <span class="name-row">
-                  <span class="name">{{ row.raw.name }}</span>
-                  <span class="hero-title">{{ row.raw.title }}</span>
-                </span>
-                <span class="sub roles-text">{{ row.raw.roles.join(' · ') }}</span>
+          <span class="cell cell-rank">
+            <span class="rank-num tnum">{{ index + 1 }}</span>
+          </span>
+          <span class="cell cell-main">
+            <img
+              class="avatar"
+              :src="iconSrc('champ', row.id)"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+            <span class="name-lines">
+              <span class="name-row">
+                <span class="name">{{ row.raw.name }}</span>
+                <span class="hero-title">{{ row.raw.title }}</span>
               </span>
+              <span class="sub roles-text">{{ row.raw.roles.join(' · ') }}</span>
             </span>
-            <span class="cell cell-center"><TierBadge :tier="row.raw.tier" /></span>
-            <span class="cell cell-center">
-              <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
-            </span>
-            <span class="cell cell-center">
-              <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>
-            </span>
-            <span class="cell cell-center">
-              <span class="games-num tnum">{{ fmtInt(row.raw.games) }}</span>
-            </span>
-            <span class="cell cell-best">
-              <span v-if="row.aug" class="best-aug">
-                <span class="aug-icon sm">
-                  <img
-                    :class="{ 'is-light-ink': row.aug.iconTone === 'light' }"
-                    :src="iconSrc('aug', row.aug.id)"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    draggable="false"
-                  />
-                </span>
-                <span class="best-name">{{ row.aug.name }}</span>
-              </span>
-              <span v-else class="muted">暂无</span>
-            </span>
-            <span class="cell cell-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
-          </template>
-
-          <template v-else>
-            <span class="cell cell-rank">
-              <span class="rank-num tnum">{{ index + 1 }}</span>
-            </span>
-            <span class="cell cell-main">
-              <span class="aug-icon md">
+          </span>
+          <span class="cell cell-center"><TierBadge :tier="row.raw.tier" /></span>
+          <span class="cell cell-center">
+            <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
+          </span>
+          <span class="cell cell-center">
+            <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>
+          </span>
+          <span class="cell cell-center">
+            <span class="games-num tnum">{{ fmtInt(row.raw.games) }}</span>
+          </span>
+          <span class="cell cell-best">
+            <span v-if="row.augs && row.augs.length" class="best-augs">
+              <span
+                v-for="aug in row.augs"
+                :key="aug.id"
+                class="aug-icon sm"
+                v-tip="`${aug.name} · 胜率 ${fmt2(aug.wr)}%`"
+              >
                 <img
-                  :class="{ 'is-light-ink': row.raw.iconTone === 'light' }"
-                  :src="iconSrc('aug', row.id)"
+                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                  :src="iconSrc('aug', aug.id)"
                   alt=""
                   loading="lazy"
                   decoding="async"
                   draggable="false"
                 />
               </span>
-              <span class="name-lines">
-                <span class="name">{{ row.raw.name }}</span>
-                <span class="sub desc">{{ row.raw.desc }}</span>
-              </span>
             </span>
-            <span class="cell cell-center"><QualityPill :level="row.raw.level" /></span>
-            <span class="cell cell-center">
-              <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
-            </span>
-            <span class="cell cell-center">
-              <span class="delta tnum" :class="deltaClass(row.raw.delta)">{{ fmtDelta(row.raw.delta) }}</span>
-            </span>
-            <span class="cell cell-center">
-              <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>
-            </span>
-            <span class="cell cell-center">
-              <span class="games-num tnum">{{ fmtInt(row.raw.games) }}</span>
-            </span>
-            <span class="cell cell-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
-          </template>
+            <span v-else class="muted">暂无</span>
+          </span>
+          <span class="cell cell-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
         </button>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.table-card {
+/* 原生滚动容器：比卡片宽出一个右侧留白，滚动条就落在卡片外面，只控制表格 */
+.rank-scroll {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.table-card {
+  min-height: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  margin-right: 14px;
+  padding: 0 12px;
   border-radius: var(--radius-card);
   background: var(--bg-surface);
   border: 1px solid var(--border-lavender);
   box-shadow: var(--shadow-card);
-  overflow: hidden;
 }
 
-.table-scroll {
-  flex: 1;
-  min-height: 0;
-  padding: 0 12px;
-}
-
-/* ---- 网格列宽（DESIGN.md §4.2：英雄列吃剩余宽度，推荐海克斯固定 200px 靠右） ---- */
+/* ---- 网格列宽：英雄列吃剩余宽度，推荐海克斯 5 枚图标靠右 ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 48px minmax(180px, 1fr) 64px 84px 84px 88px minmax(180px, 1.1fr) 24px;
+  grid-template-columns: 48px minmax(176px, 1fr) 58px 82px 82px 88px minmax(172px, 0.9fr) 24px;
   align-items: center;
   column-gap: 12px;
 }
 
-.grid-augments {
-  display: grid;
-  grid-template-columns: 48px minmax(180px, 1fr) 76px 84px 96px 84px 88px 24px;
-  align-items: center;
-  column-gap: 12px;
-}
-
-/* ---- 表头 ---- */
+/* ---- 表头（吸顶在滚动容器顶部） ---- */
 .table-head {
   position: sticky;
   top: 0;
@@ -309,6 +230,7 @@ watch(
   padding: 0 12px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-pink-strong);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
 .th {
@@ -335,6 +257,7 @@ watch(
   border-radius: var(--radius-xs);
   font: inherit;
   font-size: 12px;
+  line-height: 1;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--text-3);
@@ -372,6 +295,10 @@ watch(
 .th-sort:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+}
+
+.th-best {
+  padding-left: 12px;
 }
 
 /* ---- 数据行 ---- */
@@ -554,11 +481,6 @@ watch(
   text-overflow: ellipsis;
 }
 
-.sub.desc {
-  color: var(--text-3);
-  opacity: 0.92;
-}
-
 .roles-text {
   letter-spacing: 0.01em;
 }
@@ -616,55 +538,29 @@ watch(
   white-space: nowrap;
 }
 
-.delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.delta.is-pos {
-  color: var(--win-text);
-}
-.delta.is-neg {
-  color: var(--loss-text);
-}
-.delta.is-zero {
-  color: var(--text-3);
-}
-
 .cell-best {
   min-width: 0;
-  padding-left: 16px;
+  padding-left: 12px;
 }
 
-.th-best {
-  padding-left: 16px;
-}
-
-.best-aug {
+.best-augs {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
+  gap: 4px;
 }
 
-.best-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.best-augs .aug-icon {
+  transition:
+    transform 160ms var(--ease-spring),
+    border-color 140ms ease-out;
 }
 
-/* 海克斯图标：DESIGN.md §7.6 底衬在外层 span（深色沿用深紫渐变），白墨图标滤镜只作用于内层 img */
+.best-augs .aug-icon:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--primary);
+}
+
+/* 海克斯图标：底衬在外层 span（深浅色统一深紫渐变），白墨图标滤镜只作用于内层 img */
 .aug-icon {
   flex: none;
   display: inline-grid;
@@ -682,16 +578,9 @@ watch(
 }
 
 .aug-icon.sm {
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-  border-radius: var(--radius-xs);
-}
-
-.aug-icon.md {
-  width: 30px;
-  height: 30px;
-  padding: 4px;
+  width: 27px;
+  height: 27px;
+  padding: 3px;
   border-radius: var(--radius-xs);
 }
 
@@ -751,7 +640,6 @@ watch(
   color: var(--text-3);
 }
 
-/* 空状态 / 错误态主行动：并入唯一 3D 按压家族 PressButton（solid） */
 .state-btn {
   margin-top: 14px;
   height: 34px !important;
@@ -798,10 +686,17 @@ watch(
   flex: none;
 }
 
+.sk-aus {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+}
+
 .sk-aug {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-control);
+  width: 27px;
+  height: 27px;
+  border-radius: var(--radius-xs);
   flex: none;
 }
 
@@ -822,20 +717,10 @@ watch(
 .w40 {
   width: 40%;
 }
-.w56 {
-  width: 56%;
-}
-
-.sk-pill {
-  width: 44px;
-  height: 18px;
-  border-radius: var(--radius-pill);
-  justify-self: center;
-}
 
 .sk-tier {
   width: 24px;
-  height: 24px;
+  height: 26px;
   border-radius: var(--radius-xs);
   justify-self: center;
 }

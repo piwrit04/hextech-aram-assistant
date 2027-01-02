@@ -1,6 +1,5 @@
 import { shallowRef, ref } from 'vue'
 import { isTauri } from '../platform/runtime'
-import { applyGuidesIndex, resetGuidesIndex } from '../constants/guides'
 import { loadIconOverrides } from './icons'
 
 // 首屏不内联排行榜 JSON：通过动态 import 拆成独立分块异步加载，
@@ -29,9 +28,16 @@ function normalize(raw) {
     recommended,
     augById,
     heroById,
+    // 兼容旧调用：返回第一位推荐海克斯
     recommendedFor(heroId) {
-      const id = recommended[heroId]
-      return id == null ? null : augById.get(id) || null
+      const list = this.recommendedListFor(heroId)
+      return list[0] || null
+    },
+    // 每英雄前 5 个推荐海克斯（按搭配排名）
+    recommendedListFor(heroId) {
+      const val = recommended[heroId]
+      const ids = Array.isArray(val) ? val : val == null ? [] : [val]
+      return ids.map((id) => augById.get(Number(id))).filter(Boolean)
     },
   }
 }
@@ -51,13 +57,11 @@ async function readActiveBundle() {
 async function readDataset() {
   const bundle = await readActiveBundle()
   if (bundle) {
-    applyGuidesIndex(bundle.guides)
     // 补齐的新图标按清单异步加载为 data URL；不阻塞首屏排行渲染
     loadIconOverrides(bundle.icons)
     source.value = 'active'
     return bundle.rankings
   }
-  resetGuidesIndex()
   loadIconOverrides([])
   source.value = 'bundled'
   const mod = await import('../data/rankings.json')

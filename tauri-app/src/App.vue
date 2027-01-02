@@ -8,8 +8,7 @@ import HomeView from './views/HomeView.vue'
 import RankingView from './views/RankingView.vue'
 import HeroDetailView from './views/HeroDetailView.vue'
 import AugmentDetailView from './views/AugmentDetailView.vue'
-import GuidesView from './views/GuidesView.vue'
-import GuideDetailView from './views/GuideDetailView.vue'
+import AugmentRankingView from './views/AugmentRankingView.vue'
 import SettingsView from './views/SettingsView.vue'
 import ProfileView from './views/ProfileView.vue'
 import LiveView from './views/LiveView.vue'
@@ -53,8 +52,7 @@ const VIEWS = {
   ranking: RankingView,
   hero: HeroDetailView,
   augment: AugmentDetailView,
-  guides: GuidesView,
-  guide: GuideDetailView,
+  augments: AugmentRankingView,
   settings: SettingsView,
   profile: ProfileView,
   live: LiveView,
@@ -64,8 +62,7 @@ const VIEWS = {
 
 const DETAIL_FALLBACK = {
   hero: 'ranking',
-  augment: 'ranking',
-  guide: 'guides',
+  augment: 'augments',
   about: 'settings',
 }
 
@@ -76,8 +73,6 @@ const viewKey = computed(() => {
       return `hero-${route.params.id}`
     case 'augment':
       return `augment-${route.params.id}`
-    case 'guide':
-      return `guide-${route.params.augId}`
     default:
       return route.name
   }

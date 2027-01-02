@@ -5,7 +5,7 @@ import { iconUrl } from '../../utils/build'
 
 const props = defineProps({
   title: { type: String, required: true },
-  meta: { type: String, default: '按登场率排序' },
+  meta: { type: String, default: '' },
   rows: { type: Array, default: () => [] },
   kind: { type: String, default: 'item' }, // item | spell
 })
@@ -18,7 +18,7 @@ const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96p
   <section class="panel-card build-section" :class="{ 'is-spell': kind === 'spell' }">
     <header class="bs-head">
       <h3>{{ title }}</h3>
-      <span class="bs-meta">{{ rows.length ? meta : '' }}</span>
+      <span v-if="meta" class="bs-meta">{{ meta }}</span>
     </header>
     <div v-if="rows.length" class="bs-list" :style="{ '--icon-rail': iconRail }">
       <div v-for="(row, i) in rows" :key="i" class="bs-row">
@@ -37,7 +37,7 @@ const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96p
           </template>
         </span>
         <span class="bs-copy">
-          <strong v-tip="row.entities.map((e) => e.name).join(' · ')">{{ row.entities.map((e) => e.name).join(' · ') }}</strong>
+          <strong>{{ row.entities.map((e) => e.name).join(' · ') }}</strong>
           <small>
             <span :class="winClass(row.wr)">胜率 {{ fmtPct(row.wr) }}</span>
             <i aria-hidden="true">·</i>

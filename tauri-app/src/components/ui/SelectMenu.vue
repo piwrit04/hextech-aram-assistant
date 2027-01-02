@@ -142,6 +142,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-raised);
   color: var(--text-1);
   font-size: 12px;
+  line-height: 1;
   font-weight: 600;
   letter-spacing: 0;
   white-space: nowrap;

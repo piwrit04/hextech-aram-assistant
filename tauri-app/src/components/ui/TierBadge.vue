@@ -3,6 +3,8 @@ import { computed } from 'vue'
 
 const props = defineProps({
   tier: { type: String, default: 'T4' },
+  // 提示文案前缀：英雄用「强度」，海克斯用「海克斯梯度」，拿取时机用「推荐层级」
+  kind: { type: String, default: '强度' },
 })
 
 // 参考 101.qq.com：按排名百分位分 T0–T4（T0 前 4% / T1 前 15% / T2 前 30% / T3 前 40% / 其余 T4）
@@ -19,7 +21,7 @@ const key = computed(() => {
   return TIER_RULE[k] ? k : 'T4'
 })
 const cls = computed(() => 't-' + key.value.toLowerCase())
-const tip = computed(() => `强度 ${key.value}：${TIER_RULE[key.value]}`)
+const tip = computed(() => `${props.kind} ${key.value}：${TIER_RULE[key.value]}`)
 </script>
 
 <template>

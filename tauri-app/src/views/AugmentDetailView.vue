@@ -2,43 +2,33 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import AppIcon from '../components/ui/AppIcon.vue'
 import QualityPill from '../components/ui/QualityPill.vue'
+import TierBadge from '../components/ui/TierBadge.vue'
 import PressButton from '../components/ui/PressButton.vue'
+import PillSegmented from '../components/ui/PillSegmented.vue'
 import SelectMenu from '../components/ui/SelectMenu.vue'
 import BackButton from '../components/detail/BackButton.vue'
+import BackToTop from '../components/ui/BackToTop.vue'
 import { useRoute } from '../composables/useRoute'
 import { useRankingData, dataVersion } from '../services/rankingData'
 import { loadAugmentExtra } from '../services/extrasData'
 import { iconSrc } from '../services/icons'
 import { fmt2, fmtDelta, fmtInt, winClass, deltaClass } from '../utils/format'
-import { filterByQuery } from '../utils/search'
-import { guideGroupOf } from '../constants/guides'
+import { matchScore } from '../utils/search'
 import { ROLE_OPTIONS } from '../constants/ranking'
 
 const { route, navigate } = useRoute()
-const { data, status, reload } = useRankingData()
+const { data, status } = useRankingData()
 
 const augId = computed(() => Number(route.params.id))
-const aug = computed(() => {
-  if (!data.value) return null
-  return data.value.augById.get(augId.value) || null
-})
-
-// 海克斯排名：与原版一致，按胜率变化（delta）降序排列
-const rankByDelta = computed(() => {
-  if (!data.value) return 0
-  return (
-    data.value.augments
-      .slice()
-      .sort((a, b) => b.delta - a.delta || a.rank - b.rank)
-      .findIndex((a) => a.id === augId.value) + 1
-  )
-})
+const aug = computed(() => (data.value ? data.value.augById.get(augId.value) || null : null))
 
 const extra = shallowRef(null)
 const loading = ref(true)
 const error = ref('')
-const query = ref('')
+const gainFilter = ref('all')
 const roleFilter = ref('all')
+const query = ref('')
+const pageEl = ref(null)
 let requestSeq = 0
 
 async function load() {
@@ -46,8 +36,9 @@ async function load() {
   loading.value = true
   error.value = ''
   extra.value = null
-  query.value = ''
+  gainFilter.value = 'all'
   roleFilter.value = 'all'
+  query.value = ''
   try {
     const res = await loadAugmentExtra(augId.value)
     if (seq !== requestSeq) return
@@ -61,37 +52,105 @@ async function load() {
 }
 
 watch(augId, load, { immediate: true })
-// 数据更新后自动重新读取当前海克斯的详情
 watch(dataVersion, () => load())
 
-const guideGroup = computed(() => (aug.value ? guideGroupOf(aug.value.id) : null))
+const GAIN_OPTIONS = [
+  { value: 'all', label: '全部' },
+  { value: 'pos', label: '正收益' },
+  { value: 'neg', label: '负收益' },
+]
 
-// 适配英雄：按搭配胜率（pair.wr）降序；搜索时保留原始名次
-const sortedPairs = computed(() => {
+// 头部 5 个数据全部取官方详情概览（与海克斯排行同一份数据）
+const stats = computed(() => {
+  const ov = extra.value?.overview || {}
+  const a = aug.value || {}
+  return {
+    wr: ov.wr ?? a.wr ?? 0,
+    delta: ov.reliable ?? a.delta ?? 0,
+    pick: ov.pick ?? a.pick ?? 0,
+    games: ov.sample ?? a.games ?? 0,
+  }
+})
+
+const heroPairs = computed(() => {
   if (!extra.value || !data.value) return []
   const list = []
   for (const pair of extra.value.heroes || []) {
     const hero = data.value.heroById.get(pair.id)
     if (hero) list.push({ ...pair, hero })
   }
-  list.sort((a, b) => Number(b.wr || 0) - Number(a.wr || 0) || Number(b.games || 0) - Number(a.games || 0))
-  return list
+  return list.sort((a, b) => (a.rank || 999) - (b.rank || 999))
+})
+
+const gainSummary = computed(() => {
+  const list = heroPairs.value
+  return {
+    pos: list.filter((p) => p.lift > 0).length,
+    neg: list.filter((p) => p.lift < 0).length,
+  }
 })
 
 const rows = computed(() => {
+  const gain = gainFilter.value
   const role = roleFilter.value
-  const base = sortedPairs.value.filter((item) => role === 'all' || item.hero.roles.includes(role))
-  const indexed = base.map((item, i) => ({ ...item, hero: { ...item.hero, rank: i + 1 }, rank: i + 1 }))
   const q = query.value.trim()
-  if (!q) return indexed
-  return filterByQuery(indexed, q, 'hero')
+  return heroPairs.value.filter((p) => {
+    if (gain === 'pos' && !(p.lift > 0)) return false
+    if (gain === 'neg' && !(p.lift < 0)) return false
+    if (role !== 'all' && !p.hero.roles.includes(role)) return false
+    if (q && matchScore(p.hero, q, 'hero') <= 0) return false
+    return true
+  })
 })
+
+function clearFilters() {
+  gainFilter.value = 'all'
+  roleFilter.value = 'all'
+  query.value = ''
+}
+
+/* ---- 拿取时机 ---- */
+const timingList = computed(() => (extra.value?.timing || []).slice().sort((a, b) => a.stage - b.stage))
+const bestStage = computed(() => {
+  let best = null
+  for (const t of timingList.value) {
+    if (best == null || (t.wr || 0) > (best.wr || 0)) best = t
+  }
+  return best ? best.stage : null
+})
+function tierKey(letter) {
+  const map = { S: 'T0', A: 'T1', B: 'T2', C: 'T3', T0: 'T0', T1: 'T1', T2: 'T2', T3: 'T3', T4: 'T4' }
+  return map[String(letter || '').toUpperCase()] || 'T4'
+}
+
+function fitLabel(fit) {
+  if (fit === 1) return '强适配'
+  if (fit === 2) return '适配'
+  if (fit === 3) return '弱适配'
+  return '适配'
+}
+function fitClass(fit) {
+  if (fit === 1) return 'is-strong'
+  if (fit === 3) return 'is-weak'
+  return ''
+}
+
+/* ---- 同选联动 / 对阵关系 ---- */
+function withAug(list) {
+  return (list || [])
+    .map((r) => ({ ...r, aug: data.value?.augById.get(r.id) || null }))
+    .filter((r) => r.aug)
+}
+// 同选联动只展示共同场次 ≥ 500 的组合，对阵关系 ≥ 1000 场（与抓取脚本同一门槛）
+const synergyPos = computed(() => withAug(extra.value?.synergy?.positive).filter((r) => (r.sample || 0) >= 500))
+const synergyNeg = computed(() => withAug(extra.value?.synergy?.negative).filter((r) => (r.sample || 0) >= 500))
+const confrontRows = computed(() => withAug(extra.value?.confront).filter((r) => (r.sample || 0) >= 1000))
 </script>
 
 <template>
-  <main class="page-view scroll-area augment-detail">
+  <main ref="pageEl" class="page-view scroll-area augment-detail">
     <div class="detail-wrap">
-      <BackButton label="返回排行" fallback="ranking" />
+      <BackButton label="返回海克斯排行" fallback="augments" />
 
       <!-- 数据未就绪 -->
       <template v-if="!aug && status !== 'ready'">
@@ -103,93 +162,89 @@ const rows = computed(() => {
         <span class="state-icon"><AppIcon name="info" :size="22" /></span>
         <strong>没有找到这个海克斯</strong>
         <p>海克斯编号 #{{ augId }}，数据版本 {{ data?.meta?.patch || '—' }}</p>
-        <PressButton variant="solid" class="state-btn" @click="navigate('ranking')">回到强度排行</PressButton>
+        <PressButton variant="solid" class="state-btn" @click="navigate('augments')">回到海克斯排行</PressButton>
       </div>
 
       <template v-else>
-        <!-- 海克斯头部（与攻略详情完全同构） -->
+        <!-- 头部：海克斯专版（官方详情数据，按我们的样式呈现） -->
         <section class="aug-head panel-card enter-up" style="--i: 0">
           <div class="head-top">
-            <div class="head-main">
-              <span class="aug-tile">
-                <img
-                  :class="{ 'is-light-ink': aug.iconTone === 'light' }"
-                  :src="iconSrc('aug', aug.id)"
-                  alt=""
-                  draggable="false"
-                />
-              </span>
-              <div class="head-copy">
-                <div class="title-row">
-                  <h1>{{ aug.name }}</h1>
-                  <QualityPill :level="aug.level" />
-                  <span v-if="guideGroup" class="accent-tag">
-                    <AppIcon name="sparkles" :size="12" :stroke="2.2" />
-                    特殊玩法 · {{ guideGroup.title }}
-                  </span>
-                </div>
-                <p class="aug-desc">{{ aug.desc }}</p>
+            <span class="aug-tile">
+              <img
+                :class="{ 'is-light-ink': aug.iconTone === 'light' }"
+                :src="iconSrc('aug', aug.id)"
+                alt=""
+                draggable="false"
+              />
+            </span>
+            <div class="head-copy">
+              <div class="title-row">
+                <h1>{{ aug.name }}</h1>
+                <QualityPill :level="aug.level" />
+                <TierBadge :tier="aug.tier" kind="海克斯梯度" />
               </div>
+              <p class="aug-desc">{{ aug.desc }}</p>
             </div>
-            <button
-              v-if="guideGroup"
-              type="button"
-              class="flat-btn data-cta"
-              @click="navigate('guide', { augId: aug.id })"
-            >
-              <AppIcon name="book" :size="14" :stroke="1.9" />
-              查看玩法攻略
-              <AppIcon name="chevronRight" :size="13" :stroke="2.2" />
-            </button>
           </div>
 
           <div class="head-stats">
             <div class="stat-tile">
               <span>海克斯排名</span>
-              <b class="tnum">{{ rankByDelta ? `第 ${rankByDelta} 名` : '—' }}</b>
+              <b class="tnum">{{ aug.wrRank ? `第 ${aug.wrRank} 名` : '—' }}</b>
             </div>
             <div class="stat-tile">
-              <span>胜率</span>
-              <b class="tnum" :class="winClass(aug.wr)">{{ fmt2(aug.wr) }}<small>%</small></b>
+              <span>全局胜率</span>
+              <b class="tnum" :class="winClass(stats.wr)">{{ fmt2(stats.wr) }}<small>%</small></b>
             </div>
             <div class="stat-tile">
-              <span>胜率变化</span>
-              <b class="tnum" :class="deltaClass(aug.delta)">{{ fmtDelta(aug.delta) }}</b>
+              <span>可靠收益</span>
+              <b class="tnum" :class="deltaClass(stats.delta)">{{ fmtDelta(stats.delta) }}</b>
             </div>
             <div class="stat-tile">
               <span>登场率</span>
-              <b class="tnum">{{ fmt2(aug.pick) }}<small>%</small></b>
+              <b class="tnum">{{ fmt2(stats.pick) }}<small>%</small></b>
             </div>
             <div class="stat-tile">
               <span>对局数</span>
-              <b class="tnum">{{ fmtInt(aug.games) }}</b>
+              <b class="tnum">{{ fmtInt(stats.games) }}</b>
             </div>
           </div>
         </section>
 
         <!-- 适配英雄 -->
-        <section class="heroes-card panel-card enter-up" style="--i: 1">
-          <header class="hc-head">
-            <div class="hc-title">
+        <section class="sec panel-card enter-up" style="--i: 1">
+          <header class="sec-head">
+            <div class="sec-title">
               <h2>适配英雄</h2>
-              <span v-if="extra">共 {{ extra.heroes.length }} 位 · 按搭配胜率排序</span>
+              <span v-if="extra">
+                共 {{ heroPairs.length }} 位 · 正收益 {{ gainSummary.pos }} / 负收益 {{ gainSummary.neg }}
+              </span>
               <span v-else>正在读取适配数据…</span>
             </div>
-            <div class="hc-filters">
-              <SelectMenu
-                v-model="roleFilter"
-                :options="ROLE_OPTIONS"
-                icon="filter"
-                aria-label="按定位筛选"
+            <div v-if="extra" class="sec-controls">
+              <PillSegmented
+                v-model="gainFilter"
+                raised
+                class="gain-seg"
+                item-class="gain-opt"
+                :options="GAIN_OPTIONS"
+                aria-label="按胜率收益筛选"
               />
+              <SelectMenu v-model="roleFilter" :options="ROLE_OPTIONS" icon="filter" aria-label="按定位筛选" />
               <label class="search-field hero-search">
                 <AppIcon name="search" :size="14" :stroke="2" />
-                <input v-model="query" type="text" placeholder="搜索英雄 / 称号 / 定位" autocomplete="off" spellcheck="false" aria-label="搜索适配英雄" />
+                <input
+                  v-model="query"
+                  type="text"
+                  placeholder="搜索英雄 / 称号 / 定位"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="搜索适配英雄"
+                />
               </label>
             </div>
           </header>
 
-          <!-- 适配数据加载中 -->
           <div v-if="loading" class="hc-skeleton" aria-hidden="true">
             <div v-for="n in 8" :key="n" class="sk-row">
               <span class="sk-avatar"></span>
@@ -205,13 +260,13 @@ const rows = computed(() => {
           </div>
 
           <template v-else>
-            <div class="pair-thead" role="row">
-              <span>排名</span>
+            <div class="pair-thead pr-grid">
+              <span class="c-center">排名</span>
               <span>英雄</span>
               <span class="c-center">定位</span>
-              <span class="c-center">搭配胜率</span>
-              <span class="c-center">胜率变化</span>
-              <span class="c-center">登场率</span>
+              <span class="c-center">组合胜率</span>
+              <span class="c-center">胜率提升</span>
+              <span class="c-center">适配</span>
               <span class="c-center">对局数</span>
               <span aria-hidden="true"></span>
             </div>
@@ -220,10 +275,10 @@ const rows = computed(() => {
                 v-for="row in rows"
                 :key="row.id"
                 type="button"
-                class="pair-row"
+                class="pair-row pr-grid"
                 @click="navigate('hero', { id: row.id })"
               >
-                <span class="rank-cell">
+                <span class="c-center">
                   <span class="rank-num tnum" :class="{ 'is-top': row.rank <= 3 }">{{ row.rank }}</span>
                 </span>
                 <span class="hero-cell">
@@ -233,23 +288,171 @@ const rows = computed(() => {
                     <span class="hero-sub">{{ row.hero.title }}</span>
                   </span>
                 </span>
-                <span class="role-cell">{{ row.hero.roles.join(' · ') }}</span>
+                <span class="role-cell c-center">{{ row.hero.roles.join(' · ') }}</span>
                 <span class="c-center">
-                  <b class="val wr tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
+                  <b class="val tnum" :class="winClass(row.wr)">{{ fmt2(row.wr) }}<small>%</small></b>
                 </span>
                 <span class="c-center">
-                  <b class="val delta tnum" :class="deltaClass(row.delta)">{{ fmtDelta(row.delta) }}</b>
+                  <b class="val tnum" :class="deltaClass(row.lift)">{{ fmtDelta(row.lift) }}</b>
                 </span>
-                <span class="c-center num tnum">{{ fmt2(row.pick) }}<small>%</small></span>
-                <span class="c-center games tnum">{{ fmtInt(row.games) }}</span>
+                <span class="c-center">
+                  <span class="fit" :class="fitClass(row.fit)">{{ fitLabel(row.fit) }}</span>
+                </span>
+                <span class="c-center games tnum">{{ fmtInt(row.sample) }}</span>
                 <span class="arrow-cell"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
               </button>
             </div>
-            <p v-else class="pair-empty">没有找到匹配的英雄，换个关键词或筛选条件试试。</p>
+            <div v-else class="inline-empty">
+              <p>没有找到匹配的英雄，换个关键词或筛选条件试试。</p>
+              <button type="button" class="flat-btn" @click="clearFilters">清除筛选</button>
+            </div>
           </template>
+        </section>
+
+        <!-- 拿取时机 -->
+        <section v-if="extra && timingList.length" class="sec panel-card enter-up" style="--i: 2">
+          <header class="sec-head">
+            <div class="sec-title">
+              <h2>拿取时机</h2>
+              <span>按强化符文选择轮次统计，轮次越靠前拿到越强</span>
+            </div>
+          </header>
+          <div class="timing-grid">
+            <div
+              v-for="t in timingList"
+              :key="t.stage"
+              class="timing-card inset-block"
+              :class="{ 'is-best': t.stage === bestStage }"
+            >
+              <div class="timing-top">
+                <span class="timing-round">第 {{ t.stage }} 轮</span>
+                <span class="timing-badge" :class="{ 'is-best': t.stage === bestStage }">
+                  {{ t.stage === bestStage ? '最佳时机' : t.recommend || '推荐' }}
+                </span>
+              </div>
+              <b class="timing-wr tnum" :class="winClass(t.wr)">{{ fmt2(t.wr) }}<small>%</small></b>
+              <span class="timing-cap">分组胜率</span>
+              <div class="timing-rows">
+                <div class="timing-row">
+                  <span>可靠收益</span>
+                  <b class="tnum" :class="deltaClass(t.reliable)">{{ fmtDelta(t.reliable) }}</b>
+                </div>
+                <div class="timing-row">
+                  <span>登场率</span>
+                  <b class="tnum">{{ fmt2(t.pick) }}<small>%</small></b>
+                </div>
+                <div class="timing-row">
+                  <span>推荐层级</span>
+                  <b class="tier-cell"><TierBadge :tier="tierKey(t.tier)" kind="推荐层级" /></b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 同选联动 -->
+        <section v-if="extra" class="sec panel-card enter-up" style="--i: 3">
+          <header class="sec-head">
+            <div class="sec-title">
+              <h2>同选联动</h2>
+              <span>同场样本 ≥ 500 场的组合，按胜率变化排序</span>
+            </div>
+          </header>
+          <div class="synergy-grid">
+            <div class="syn-col">
+              <div class="syn-head">
+                <span class="syn-dot is-pos"></span>
+                <h3>正向联动</h3>
+                <span class="syn-count">同场 ≥ 500 场的前 {{ synergyPos.length }} 组</span>
+              </div>
+              <div v-if="synergyPos.length" class="syn-list">
+                <div class="syn-row syn-labels" aria-hidden="true">
+                  <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                </div>
+                <button
+                  v-for="r in synergyPos"
+                  :key="r.id"
+                  type="button"
+                  class="syn-row"
+                  @click="navigate('augment', { id: r.id })"
+                >
+                  <span class="aug-icon sm">
+                    <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                  </span>
+                  <span class="syn-name">{{ r.aug.name }}</span>
+                  <b class="syn-delta tnum is-pos">{{ fmtDelta(r.lift) }}</b>
+                  <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
+                  <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
+                </button>
+              </div>
+              <p v-else class="empty-note">暂无正向联动数据</p>
+            </div>
+            <div class="syn-col">
+              <div class="syn-head">
+                <span class="syn-dot is-neg"></span>
+                <h3>负向联动</h3>
+                <span class="syn-count">同场 ≥ 500 场的前 {{ synergyNeg.length }} 组</span>
+              </div>
+              <div v-if="synergyNeg.length" class="syn-list">
+                <div class="syn-row syn-labels" aria-hidden="true">
+                  <span></span><span>海克斯</span><span>差额</span><span>胜率</span><span>场次</span>
+                </div>
+                <button
+                  v-for="r in synergyNeg"
+                  :key="r.id"
+                  type="button"
+                  class="syn-row"
+                  @click="navigate('augment', { id: r.id })"
+                >
+                  <span class="aug-icon sm">
+                    <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+                  </span>
+                  <span class="syn-name">{{ r.aug.name }}</span>
+                  <b class="syn-delta tnum is-neg">{{ fmtDelta(r.lift) }}</b>
+                  <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
+                  <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
+                </button>
+              </div>
+              <p v-else class="empty-note">暂无负向联动数据</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 对阵关系 -->
+        <section v-if="extra" class="sec panel-card enter-up" style="--i: 4">
+          <header class="sec-head">
+            <div class="sec-title">
+              <h2>对阵关系</h2>
+              <span>同场样本 ≥ 1000 场，胜率被明显压制的海克斯</span>
+            </div>
+          </header>
+          <div v-if="confrontRows.length" class="confront-list">
+            <div class="syn-row confront-row syn-labels" aria-hidden="true">
+              <span></span><span>海克斯</span><span>状态</span><span>差额</span><span>胜率</span><span>场次</span>
+            </div>
+            <button
+              v-for="r in confrontRows"
+              :key="r.id"
+              type="button"
+              class="syn-row confront-row"
+              @click="navigate('augment', { id: r.id })"
+            >
+              <span class="aug-icon sm">
+                <img :src="iconSrc('aug', r.id)" alt="" loading="lazy" draggable="false" />
+              </span>
+              <span class="syn-name">{{ r.aug.name }}</span>
+              <span class="confront-label">{{ r.label || '对阵劣势' }}</span>
+              <b class="syn-delta tnum" :class="deltaClass(r.lift)">{{ fmtDelta(r.lift) }}</b>
+              <span class="syn-wr tnum">{{ fmt2(r.wr) }}%</span>
+              <span class="syn-sample tnum">{{ fmtInt(r.sample) }} 场</span>
+            </button>
+          </div>
+          <p v-else class="empty-note">这个海克斯暂无足够的对阵样本</p>
         </section>
       </template>
     </div>
+
+    <BackToTop :get-scroller="() => pageEl" />
   </main>
 </template>
 
@@ -263,7 +466,7 @@ const rows = computed(() => {
   padding-bottom: 8px;
 }
 
-/* ---- 头部（与攻略详情完全同构） ---- */
+/* ---- 头部 ---- */
 .aug-head {
   padding: 16px 18px 14px;
   background:
@@ -274,15 +477,8 @@ const rows = computed(() => {
 .head-top {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-}
-
-.head-main {
-  display: flex;
-  align-items: flex-start;
   gap: 14px;
   min-width: 0;
-  flex: 1;
 }
 
 .aug-tile {
@@ -302,6 +498,7 @@ const rows = computed(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  display: block;
 }
 
 .head-copy {
@@ -328,42 +525,8 @@ const rows = computed(() => {
 .aug-desc {
   margin: 7px 0 0;
   font-size: 13px;
-  line-height: 20px;
+  line-height: 21px;
   color: var(--text-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* 特殊玩法标签（全站统一 accent tag，圆角 999px） */
-.accent-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-tag-bg);
-  border: 1px solid var(--accent-tag-border);
-  color: var(--text-1);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.accent-tag .app-icon {
-  color: var(--primary);
-}
-
-/* 次级按钮：与攻略详情「海克斯数据」同款 */
-.data-cta {
-  height: 34px;
-  padding: 0 12px 0 10px;
-  gap: 5px;
-  font-size: 13px;
-  flex: none;
 }
 
 .head-stats {
@@ -373,7 +536,7 @@ const rows = computed(() => {
   margin-top: 14px;
 }
 
-/* stat-tile = B 级内嵌块（DESIGN.md §7.1 / §4.1） */
+/* B 级内嵌块 */
 .stat-tile {
   display: flex;
   flex-direction: column;
@@ -383,8 +546,6 @@ const rows = computed(() => {
   padding: 9px 12px;
   border-radius: var(--radius-inner);
   background: var(--inset-bg);
-  border: none;
-  box-shadow: none;
   min-width: 0;
 }
 
@@ -393,7 +554,6 @@ const rows = computed(() => {
   line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
-  text-align: center;
 }
 
 .stat-tile b {
@@ -402,36 +562,20 @@ const rows = computed(() => {
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  max-width: 100%;
 }
 
 .stat-tile b small {
   font-size: 12px;
+  font-weight: 600;
   margin-left: 1px;
   color: var(--text-3);
-  font-weight: 600;
 }
 
-.stat-tile b.is-high {
-  color: var(--win-text);
-}
-.stat-tile b.is-high small {
-  color: inherit;
-  opacity: 0.72;
-}
-.stat-tile b.is-low {
-  color: var(--loss-text);
-}
-.stat-tile b.is-low small {
-  color: inherit;
-  opacity: 0.72;
-}
+.stat-tile b.is-high,
 .stat-tile b.is-pos {
   color: var(--win-text);
 }
+.stat-tile b.is-low,
 .stat-tile b.is-neg {
   color: var(--loss-text);
 }
@@ -439,50 +583,49 @@ const rows = computed(() => {
   color: var(--text-3);
 }
 
-/* ---- 适配英雄列表 ---- */
-.heroes-card {
-  padding: 16px 18px 10px;
+/* ---- 通用区块 ---- */
+.sec {
+  padding: 15px 18px 14px;
 }
 
-.hc-head {
+.sec-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 0 2px 10px;
-  border-bottom: 1px solid var(--divider);
+  margin-bottom: 10px;
 }
 
-.hc-title {
+.sec-title {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
+  flex: 1 1 260px;
 }
 
-.hc-title h2 {
+.sec-title h2 {
   margin: 0;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 22px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;
 }
 
-.hc-title span {
+.sec-title span {
   font-size: 12px;
+  line-height: 18px;
   color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-.hc-filters {
-  margin-left: auto;
+.sec-controls {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .hero-search {
@@ -490,12 +633,21 @@ const rows = computed(() => {
   height: 32px;
 }
 
-.pair-thead,
-.pair-row {
+.gain-seg {
+  flex: none;
+}
+
+.gain-seg :deep(.gain-opt) {
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* ---- 适配英雄表格 ---- */
+.pr-grid {
   display: grid;
-  grid-template-columns: 48px minmax(150px, 1fr) 96px 92px 100px 84px 96px 24px;
+  grid-template-columns: 44px minmax(170px, 1.25fr) 104px 92px 92px 76px 88px 22px;
   align-items: center;
-  column-gap: 10px;
+  column-gap: 8px;
 }
 
 .pair-thead {
@@ -505,18 +657,17 @@ const rows = computed(() => {
   font-weight: 600;
   color: var(--text-3);
   letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border-pink);
+  /* 长表滚动时表头吸顶，滚到中段仍能看懂每一列 */
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--bg-surface);
 }
 
 .c-center {
   display: flex;
   justify-content: center;
-  justify-self: stretch;
-}
-
-.c-right {
-  display: flex;
-  justify-content: center;
-  justify-self: stretch;
 }
 
 .pair-list {
@@ -527,14 +678,12 @@ const rows = computed(() => {
 .pair-row {
   position: relative;
   width: 100%;
-  height: 46px;
+  height: 48px;
   padding: 0 8px;
   text-align: left;
-  border-radius: var(--radius-control);
-  border-bottom: 1px solid var(--divider);
-  transition:
-    background var(--dur-fast) ease-out,
-    transform var(--dur-fast) ease-out;
+  border-bottom: 1px solid var(--table-divider);
+  background: transparent;
+  transition: background var(--dur-fast) ease-out;
 }
 
 .pair-row:last-child {
@@ -544,13 +693,11 @@ const rows = computed(() => {
 .pair-row:hover {
   background: var(--row-hover);
 }
-.pair-row:active {
-  transform: translateY(1px);
-}
 
-.rank-cell {
-  display: flex;
-  justify-content: center;
+.pair-row:focus-visible {
+  outline: none;
+  background: var(--row-hover);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .rank-num {
@@ -560,13 +707,12 @@ const rows = computed(() => {
   height: 22px;
   padding: 0 5px;
   border-radius: var(--radius-xs);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-3);
 }
 
 .rank-num.is-top {
-  background: transparent;
   color: var(--rank-gold);
   font-weight: 800;
 }
@@ -579,8 +725,8 @@ const rows = computed(() => {
 }
 
 .avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: var(--radius-xs);
   object-fit: cover;
@@ -592,7 +738,6 @@ const rows = computed(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
 }
 
 .hero-name {
@@ -606,8 +751,8 @@ const rows = computed(() => {
 }
 
 .hero-sub {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 11.5px;
+  line-height: 15px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -615,76 +760,60 @@ const rows = computed(() => {
 }
 
 .role-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
   white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .val {
+  font-size: 13.5px;
+  line-height: 1;
   font-weight: 700;
+  color: var(--text-1);
   white-space: nowrap;
 }
 
-.wr {
-  font-size: 13.5px;
-  color: var(--text-1);
-}
-.wr small {
-  font-size: 12px;
-  margin-left: 1px;
+.val small {
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-3);
-}
-.wr.is-high {
-  color: var(--win-text);
-}
-.wr.is-high small {
-  color: inherit;
-  opacity: 0.72;
-}
-.wr.is-low {
-  color: var(--loss-text);
-}
-.wr.is-low small {
-  color: inherit;
-  opacity: 0.72;
-}
-
-.delta {
-  font-size: 12.5px;
-}
-.delta.is-pos {
-  color: var(--win-text);
-}
-.delta.is-neg {
-  color: var(--loss-text);
-}
-.delta.is-zero {
+  margin-left: 1px;
   color: var(--text-3);
 }
 
-.num {
-  font-size: 12.5px;
+.val.is-high,
+.val.is-pos {
+  color: var(--win-text);
+}
+.val.is-low,
+.val.is-neg {
+  color: var(--loss-text);
+}
+.val.is-zero {
+  color: var(--text-3);
+}
+
+.fit {
+  font-size: 12px;
+  line-height: 1;
   font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
 }
-.num small {
-  font-size: 12px;
+
+.fit.is-strong {
+  color: var(--win-text);
+}
+
+.fit.is-weak {
   color: var(--text-3);
-  font-weight: 500;
-  margin-left: 1px;
 }
 
 .games {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -693,180 +822,439 @@ const rows = computed(() => {
   display: flex;
   justify-content: center;
   color: var(--text-3);
-  opacity: 0.6;
-  transition:
-    color var(--dur-fast) ease-out,
-    transform var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) ease-out;
+  opacity: 0.65;
 }
 
 .pair-row:hover .arrow-cell {
   color: var(--primary);
   opacity: 1;
-  transform: translateX(2px);
 }
 
-.pair-empty {
-  margin: 0;
-  padding: 30px 0;
-  text-align: center;
-  font-size: 12.5px;
+.inline-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 30px 0 22px;
   color: var(--text-3);
+  font-size: 13px;
 }
 
-/* ---- 加载 / 错误 ---- */
-.sk-head {
-  height: 190px;
-}
-.sk-list {
-  height: 420px;
+.inline-empty p {
+  margin: 0;
 }
 
+/* ---- 骨架 / 错误 ---- */
 .hc-skeleton {
   display: flex;
   flex-direction: column;
-  padding: 4px 8px;
+  gap: 12px;
+  padding: 8px 8px 4px;
 }
 
 .sk-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  border-bottom: 1px solid var(--divider);
 }
 
 .sk-avatar {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   flex: none;
 }
 
 .sk-lines {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  flex: 1;
+  gap: 6px;
 }
 
-.sk-lines i,
-.sk-num {
+.sk-lines i {
   display: block;
-  height: 9px;
+  height: 8px;
   border-radius: var(--radius-xs);
   background: var(--bg-subtle);
 }
 
-.sk-lines i.w46 {
-  width: 32%;
+.sk-lines .w46 {
+  width: 46%;
 }
-.sk-lines i.w28 {
-  width: 20%;
-  height: 8px;
+.sk-lines .w28 {
+  width: 28%;
 }
+
 .sk-num {
-  width: 48px;
-  height: 11px;
+  width: 50px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
 }
 .sk-num.sm {
-  width: 38px;
+  width: 36px;
 }
 
 .hc-error {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 34px 0;
-  font-size: 12.5px;
+  gap: 8px;
+  padding: 28px 0;
   color: var(--text-3);
-}
-.hc-error p {
-  margin: 0;
-}
-
-.detail-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 56px 16px;
-  text-align: center;
-}
-
-.detail-state .state-icon,
-.state-icon {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 6px;
-  border-radius: var(--radius-inner);
-  background: var(--bg-subtle);
-  border: none;
-  color: var(--primary);
-}
-
-.detail-state strong {
-  font-size: 15px;
-  color: var(--text-1);
-}
-.detail-state p {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-
-.state-btn {
-  margin-top: 10px;
-  height: 34px;
   font-size: 13px;
 }
 
+.state-btn {
+  height: 34px !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- 拿取时机 ---- */
+.timing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 8px;
+}
+
+.timing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px 10px;
+  border-radius: var(--radius-inner);
+  background: var(--inset-bg);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+
+.timing-card.is-best {
+  border-color: var(--border-pink-strong);
+  background: var(--accent-tag-bg);
+}
+
+.timing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.timing-round {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.timing-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--chip-bg);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timing-badge.is-best {
+  background: var(--highlight);
+  color: var(--on-primary);
+}
+
+.timing-wr {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.timing-wr small {
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 1px;
+  color: var(--text-3);
+}
+
+.timing-wr.is-high {
+  color: var(--win-text);
+}
+.timing-wr.is-low {
+  color: var(--loss-text);
+}
+.timing-wr.is-high small,
+.timing-wr.is-low small {
+  color: inherit;
+  opacity: 0.72;
+}
+
+.timing-cap {
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+
+.timing-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+
+.timing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.timing-row b {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.timing-row b small {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-left: 1px;
+}
+
+.timing-row b.is-pos {
+  color: var(--win-text);
+}
+.timing-row b.is-neg {
+  color: var(--loss-text);
+}
+.timing-row b.is-zero {
+  color: var(--text-3);
+}
+
+.tier-cell {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---- 同选联动 / 对阵关系 ---- */
+.synergy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.syn-col {
+  min-width: 0;
+}
+
+.syn-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.syn-head h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+}
+
+.syn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+.syn-dot.is-pos {
+  background: var(--win);
+}
+.syn-dot.is-neg {
+  background: var(--loss);
+}
+
+.syn-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.syn-list,
+.confront-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.syn-labels {
+  height: 26px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border-pink);
+  cursor: default;
+  pointer-events: none;
+}
+
+.syn-labels:hover {
+  background: transparent;
+}
+
+.syn-labels span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.syn-labels span:nth-child(2) {
+  text-align: left;
+}
+
+.syn-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 72px 64px 76px;
+  align-items: center;
+  column-gap: 8px;
+  height: 38px;
+  padding: 0 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--table-divider);
+  background: transparent;
+  border-radius: var(--radius-xs);
+  transition: background var(--dur-fast) ease-out;
+}
+
+.syn-row:last-child {
+  border-bottom-color: transparent;
+}
+
+.syn-row:hover {
+  background: var(--row-hover);
+}
+
+.syn-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.syn-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.syn-delta {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+.syn-delta.is-pos {
+  color: var(--win-text);
+}
+.syn-delta.is-neg {
+  color: var(--loss-text);
+}
+
+.syn-wr,
+.syn-sample {
+  font-size: 12px;
+  color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.syn-sample {
+  color: var(--text-3);
+}
+
+.aug-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  background: var(--aug-tile-bg);
+  border: 1px solid var(--aug-tile-border);
+  box-shadow: var(--aug-tile-shadow);
+}
+
+.aug-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.aug-icon.sm {
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border-radius: var(--radius-xs);
+}
+
+.confront-row {
+  grid-template-columns: 26px minmax(0, 1fr) 92px 72px 64px 76px;
+}
+
+.confront-label {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.confront-row.syn-labels span:nth-child(3) {
+  text-align: left;
+}
+
+.empty-note {
+  margin: 0;
+  padding: 12px 2px 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
 @media (max-width: 1080px) {
+  .timing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .synergy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
   .head-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .pair-thead,
-  .pair-row {
-    grid-template-columns: 44px minmax(140px, 1.2fr) 92px 84px 92px 78px 88px 22px;
-  }
 }
 
-@media (max-width: 900px) {
-  .pair-thead span:nth-child(7),
-  .pair-row .games {
+@media (max-width: 860px) {
+  .pr-grid {
+    grid-template-columns: 40px minmax(140px, 1.2fr) 88px 84px 84px 20px;
+  }
+  .pr-grid > :nth-child(3),
+  .pr-grid > :nth-child(6),
+  .pr-grid > :nth-child(7) {
     display: none;
-  }
-  .pair-thead,
-  .pair-row {
-    grid-template-columns: 44px minmax(130px, 1.2fr) 88px 82px 88px 76px 20px;
-  }
-}
-
-@media (max-width: 720px) {
-  .pair-thead,
-  .pair-row {
-    grid-template-columns: 40px minmax(120px, 1fr) 82px 20px;
-  }
-  .pair-thead span:nth-child(3),
-  .pair-thead span:nth-child(5),
-  .pair-thead span:nth-child(6),
-  .pair-row .role-cell,
-  .pair-row .delta,
-  .pair-row .num {
-    display: none;
-  }
-  .hc-filters {
-    width: 100%;
-    margin-left: 0;
   }
   .hero-search {
-    flex: 1;
-    width: auto;
-    min-width: 0;
+    width: 100%;
   }
 }
 </style>
