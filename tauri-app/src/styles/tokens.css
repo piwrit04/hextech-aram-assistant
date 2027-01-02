@@ -57,6 +57,7 @@
   --warn: #f59e0b;
   --warn-soft: #fffbeb;
   --warn-text: #b45309;
+  --rank-gold: #8f6500; /* 前三名排名金色（浅色下对比度 ≥ 4.5） */
   --team-blue: #3b82f6;
   --team-red: #ef4444;
 
@@ -201,7 +202,7 @@
   --sidebar-w: 196px;
   --topbar-h: 62px;
   /* 标题区加上下留白后，行高收到 44px，1280×800 仍保证一屏 12 行完整可见 */
-  --row-h: 48px;
+  --row-h: 52px;
   --head-h: 40px;
 }
 
@@ -232,6 +233,7 @@
   --warn: #f59e0b;
   --warn-soft: rgba(245, 158, 11, 0.12);
   --warn-text: #fbbf24;
+  --rank-gold: #f5c451; /* 前三名排名金色（深色下对比度 ≥ 4.5） */
 
   --bg-canvas: #0f1117;
   --glow-1: color-mix(in srgb, var(--accent) 12%, transparent);

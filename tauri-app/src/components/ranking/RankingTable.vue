@@ -28,6 +28,9 @@ const renderKey = computed(() => `${props.tab}|${props.sortKey}|${props.sortDir}
 function fmt2(n) {
   return Number(n || 0).toFixed(2)
 }
+function fmtInt(n) {
+  return Math.round(Number(n || 0)).toLocaleString('en-US')
+}
 function fmtDelta(n) {
   const v = Number(n || 0)
   return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v).toFixed(2) + '%'
@@ -68,39 +71,46 @@ watch(
 <template>
   <section class="table-card" :aria-busy="loading">
     <div ref="scrollEl" class="table-scroll scroll-area">
-      <!-- 表头（吸顶） -->
+      <!-- 表头（吸顶）：与数据行共用同一组网格轨道；排序箭头绝对定位，不占文字位置 -->
       <div class="table-head" :class="gridClass">
         <template v-if="isHeroes">
-          <span class="th th-rank">排名</span>
+          <span class="th th-center">排名</span>
           <span class="th">英雄</span>
-          <span class="th">定位</span>
           <span class="th th-center">强度</span>
-          <button type="button" class="th th-sort th-right" :class="sortState('wr')" @click="emit('sort', 'wr')">
-            胜率
+          <button type="button" class="th th-sort" :class="sortState('wr')" @click="emit('sort', 'wr')">
+            <span class="th-label">胜率</span>
             <AppIcon :name="sortIcon('wr')" :size="12" :stroke="2.2" />
           </button>
-          <button type="button" class="th th-sort th-right" :class="sortState('pick')" @click="emit('sort', 'pick')">
-            登场率
+          <button type="button" class="th th-sort" :class="sortState('pick')" @click="emit('sort', 'pick')">
+            <span class="th-label">登场率</span>
             <AppIcon :name="sortIcon('pick')" :size="12" :stroke="2.2" />
+          </button>
+          <button type="button" class="th th-sort" :class="sortState('games')" @click="emit('sort', 'games')">
+            <span class="th-label">场次</span>
+            <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
           </button>
           <span class="th">推荐海克斯</span>
           <span class="th" aria-hidden="true"></span>
         </template>
         <template v-else>
-          <span class="th th-rank">排名</span>
+          <span class="th th-center">排名</span>
           <span class="th">海克斯</span>
           <span class="th th-center">品质</span>
-          <button type="button" class="th th-sort th-right" :class="sortState('wr')" @click="emit('sort', 'wr')">
-            胜率
+          <button type="button" class="th th-sort" :class="sortState('wr')" @click="emit('sort', 'wr')">
+            <span class="th-label">胜率</span>
             <AppIcon :name="sortIcon('wr')" :size="12" :stroke="2.2" />
           </button>
-          <button type="button" class="th th-sort th-right" :class="sortState('delta')" @click="emit('sort', 'delta')">
-            胜率变化
+          <button type="button" class="th th-sort" :class="sortState('delta')" @click="emit('sort', 'delta')">
+            <span class="th-label">胜率变化</span>
             <AppIcon :name="sortIcon('delta')" :size="12" :stroke="2.2" />
           </button>
-          <button type="button" class="th th-sort th-right" :class="sortState('pick')" @click="emit('sort', 'pick')">
-            登场率
+          <button type="button" class="th th-sort" :class="sortState('pick')" @click="emit('sort', 'pick')">
+            <span class="th-label">登场率</span>
             <AppIcon :name="sortIcon('pick')" :size="12" :stroke="2.2" />
+          </button>
+          <button type="button" class="th th-sort" :class="sortState('games')" @click="emit('sort', 'games')">
+            <span class="th-label">场次</span>
+            <AppIcon :name="sortIcon('games')" :size="12" :stroke="2.2" />
           </button>
           <span class="th" aria-hidden="true"></span>
         </template>
@@ -117,21 +127,20 @@ watch(
               <span class="sk sk-line w40"></span>
             </span>
           </span>
+          <span class="sk" :class="isHeroes ? 'sk-tier' : 'sk-pill'"></span>
+          <span class="sk sk-num"></span>
           <template v-if="isHeroes">
-            <span class="sk sk-pill"></span>
-            <span class="sk sk-tier"></span>
-            <span class="sk sk-num"></span>
             <span class="sk sk-num sm"></span>
+            <span class="sk sk-num"></span>
             <span class="sk-cell">
               <span class="sk sk-aug"></span>
               <span class="sk sk-line w56"></span>
             </span>
           </template>
           <template v-else>
-            <span class="sk sk-pill"></span>
-            <span class="sk sk-num"></span>
-            <span class="sk sk-num"></span>
             <span class="sk sk-num sm"></span>
+            <span class="sk sk-num sm"></span>
+            <span class="sk sk-num"></span>
           </template>
           <span></span>
         </div>
@@ -180,19 +189,22 @@ watch(
                 draggable="false"
               />
               <span class="name-lines">
-                <span class="name">{{ row.raw.name }}</span>
-                <span class="sub">{{ row.raw.title }}</span>
+                <span class="name-row">
+                  <span class="name">{{ row.raw.name }}</span>
+                  <span class="hero-title">{{ row.raw.title }}</span>
+                </span>
+                <span class="sub roles-text">{{ row.raw.roles.join(' · ') }}</span>
               </span>
             </span>
-            <span class="cell cell-roles">
-              <span v-for="role in row.raw.roles" :key="role" class="role-chip">{{ role }}</span>
-            </span>
             <span class="cell cell-center"><TierBadge :tier="row.raw.tier" /></span>
-            <span class="cell cell-right">
+            <span class="cell cell-center">
               <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
             </span>
-            <span class="cell cell-right">
+            <span class="cell cell-center">
               <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>
+            </span>
+            <span class="cell cell-center">
+              <span class="games-num tnum">{{ fmtInt(row.raw.games) }}</span>
             </span>
             <span class="cell cell-best">
               <span v-if="row.aug" class="best-aug">
@@ -230,10 +242,10 @@ watch(
               </span>
             </span>
             <span class="cell cell-center"><QualityPill :level="row.raw.level" /></span>
-            <span class="cell cell-right">
+            <span class="cell cell-center">
               <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
             </span>
-            <span class="cell cell-right">
+            <span class="cell cell-center">
               <span class="delta tnum" :class="deltaClass(row.raw.delta)">
                 <AppIcon
                   :name="row.raw.delta > 0 ? 'arrowUp' : row.raw.delta < 0 ? 'arrowDown' : 'minus'"
@@ -243,8 +255,11 @@ watch(
                 {{ fmtDelta(row.raw.delta) }}
               </span>
             </span>
-            <span class="cell cell-right">
+            <span class="cell cell-center">
               <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>
+            </span>
+            <span class="cell cell-center">
+              <span class="games-num tnum">{{ fmtInt(row.raw.games) }}</span>
             </span>
             <span class="cell cell-arrow"><AppIcon name="chevronRight" :size="15" :stroke="2" /></span>
           </template>
@@ -276,14 +291,14 @@ watch(
 /* ---- 网格列宽（表头与行共用同一组轨道，列间距 12） ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 48px 200px 110px 64px 88px 88px minmax(0, 1fr) 24px;
+  grid-template-columns: 48px minmax(0, 1.2fr) 64px 84px 84px 96px minmax(0, 1fr) 24px;
   align-items: center;
   column-gap: 12px;
 }
 
 .grid-augments {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 64px 88px 88px 88px 24px;
+  grid-template-columns: 48px minmax(0, 1fr) 64px 84px 96px 84px 96px 24px;
   align-items: center;
   column-gap: 12px;
 }
@@ -301,6 +316,7 @@ watch(
 }
 
 .th {
+  position: relative;
   display: flex;
   align-items: center;
   height: 100%;
@@ -316,24 +332,27 @@ watch(
   justify-content: center;
 }
 
-.th-right {
-  justify-content: flex-end;
-}
-
-.th-rank {
-  justify-content: center;
-}
-
 .th-sort {
-  gap: 3px;
+  justify-content: center;
+  padding: 0;
   border-radius: var(--radius-xs);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-3);
+  cursor: pointer;
   transition: color var(--dur-fast) ease-out;
 }
 
+/* 排序箭头绝对定位：不占表头文字位置，常显 / hover 显隐都不会挤动文字 */
 .th-sort .app-icon {
-  /* 排序图标放在标题左侧：让右对齐的数字列标题文字本身与数值右边缘齐平 */
-  order: -1;
-  opacity: 0.5;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
   transition:
     opacity var(--dur-fast) ease-out,
     color var(--dur-fast) ease-out;
@@ -343,7 +362,8 @@ watch(
   color: var(--text-1);
 }
 .th-sort:hover .app-icon {
-  opacity: 0.9;
+  opacity: 0.75;
+  color: var(--text-2);
 }
 
 .th-sort.is-active {
@@ -352,6 +372,11 @@ watch(
 .th-sort.is-active .app-icon {
   opacity: 1;
   color: var(--primary);
+}
+
+.th-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* ---- 数据行 ---- */
@@ -392,8 +417,8 @@ watch(
   content: '';
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
+  top: 10px;
+  bottom: 10px;
   z-index: 2;
   width: 3px;
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
@@ -458,6 +483,10 @@ watch(
   justify-content: center;
 }
 
+.cell-center {
+  justify-content: center;
+}
+
 .rank-num {
   display: inline-grid;
   place-items: center;
@@ -465,7 +494,7 @@ watch(
   height: 22px;
   padding: 0 5px;
   border-radius: var(--radius-xs);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-3);
   transition:
@@ -473,10 +502,11 @@ watch(
     color var(--dur-fast) ease-out;
 }
 
+/* 前三名：金黄加粗；其余保持灰色 */
 .is-podium .rank-num {
-  background: var(--pink-tint);
-  color: var(--primary-text);
-  font-weight: 700;
+  background: transparent;
+  color: var(--rank-gold);
+  font-weight: 800;
 }
 
 .cell-main {
@@ -508,6 +538,13 @@ watch(
   flex: 1;
 }
 
+.name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
 .name {
   font-size: 13.5px;
   line-height: 18px;
@@ -517,6 +554,22 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   transition: color var(--dur-fast) ease-out;
+}
+
+.name-row .name {
+  flex: none;
+  max-width: 68%;
+}
+
+.hero-title {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rank-row.is-selected .name {
@@ -537,32 +590,8 @@ watch(
   opacity: 0.92;
 }
 
-.cell-roles {
-  gap: 4px;
-  overflow: hidden;
-}
-
-.role-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-pink);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.cell-center {
-  justify-content: center;
-}
-
-.cell-right {
-  justify-content: flex-end;
+.roles-text {
+  letter-spacing: 0.01em;
 }
 
 .wr {
@@ -609,6 +638,13 @@ watch(
   font-size: 12px;
   font-weight: 500;
   color: var(--text-3);
+}
+
+.games-num {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
 }
 
 .delta {
@@ -825,7 +861,7 @@ watch(
 .sk-num {
   width: 48px;
   height: 12px;
-  justify-self: end;
+  justify-self: center;
 }
 .sk-num.sm {
   width: 38px;

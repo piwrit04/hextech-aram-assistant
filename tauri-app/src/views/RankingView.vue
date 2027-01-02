@@ -124,9 +124,8 @@ watch(
           <template v-if="meta"> · 统计日期 {{ meta.date }}</template>
         </p>
       </div>
+      <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
     </header>
-
-    <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
 
     <RankingTable
       ref="tableRef"
@@ -152,26 +151,26 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  /* 顶栏下 16px 起排（与其它页统一）；底部 12px，把纵向空间让给排行列表（1280×800 可见 12 行） */
-  padding: var(--space-page-top) var(--space-page) 12px;
+  gap: 6px;
+  /* 顶栏下 16px 起排（与其它页统一）；底部 4px，1280×800 下 40 表头 + 12×52 行完整可见并留余量 */
+  padding: var(--space-page-top) var(--space-page) 4px;
 }
 
-/* 标题与口径说明同一行，压缩头部高度但不改动左上起点与字号层级 */
+/* 标题与筛选工具栏合并为一行：左侧标题 + 口径说明，右侧页签 / 筛选 / 排序 / 计数 */
 .page-head {
   flex: none;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  min-height: 28px;
-  margin-bottom: 0;
+  min-height: 38px;
 }
 
 .head-titles {
   min-width: 0;
+  flex: 0 1 auto;
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
 }
 
 .head-titles h1 {
@@ -195,67 +194,14 @@ watch(
   text-overflow: ellipsis;
 }
 
-.head-stats {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-
-.stat-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 14px 0 7px;
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
-  box-shadow: var(--shadow-control);
-  cursor: default;
-}
-
-.stat-chip:hover {
-  border-color: var(--border-pink-strong);
-  box-shadow: var(--shadow-card-hover);
-}
-
-.stat-icon {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-control);
-  background: var(--accent-soft);
-  color: var(--primary-text);
-}
-
-.stat-text {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.stat-text b {
-  display: inline-flex;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-1);
-  line-height: 1;
-  min-width: 1.5em;
-  justify-content: flex-start;
-}
-
-.stat-text span {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-@media (max-width: 1120px) {
-  .head-stats {
-    display: none;
+/* 窄窗口下标题与工具栏折成两行，保证工具栏控件完整可用 */
+@media (max-width: 1180px) {
+  .page-head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .head-titles {
+    flex: 1 1 100%;
   }
 }
 </style>

@@ -28,12 +28,14 @@ export const ROLE_OPTIONS = [
 export const HERO_SORTS = [
   { key: 'wr', label: '胜率' },
   { key: 'pick', label: '登场率' },
+  { key: 'games', label: '场次' },
 ]
 
 export const AUGMENT_SORTS = [
   { key: 'delta', label: '胜率变化' },
   { key: 'wr', label: '胜率' },
   { key: 'pick', label: '登场率' },
+  { key: 'games', label: '场次' },
 ]
 
 export const HERO_SORT_KEYS = HERO_SORTS.map((s) => s.key)

@@ -28,6 +28,9 @@ const topAugRow = augSorted[0]
 const goldN = DS.augments.filter((a) => a.level === 'gold').length
 const topWrAug = [...DS.augments].sort((a, b) => b.wr - a.wr || a.rank - b.rank)[0]
 const topPickAug = [...DS.augments].sort((a, b) => b.pick - a.pick || a.rank - b.rank)[0]
+const topGamesHero = [...DS.heroes].sort((a, b) => b.games - a.games || a.rank - b.rank)[0]
+const topGamesAug = [...DS.augments].sort((a, b) => b.games - a.games || a.rank - b.rank)[0]
+const fmtInt = (v) => Math.round(Number(v)).toLocaleString('en-US')
 const secondHero = heroSorted[2]
 const pyke = DS.heroes.find((h) => h.name === '派克')
 const yasuo = DS.heroes.find((h) => h.name === '亚索')
@@ -153,55 +156,115 @@ checkTrue('默认动效下排行行过渡时长 > 0（0.15~0.35s）', defaultDur
 const visRows = await evaluate(`(() => { const card = document.querySelector('.ranking-view .table-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= card.top - 0.5 && b.bottom <= card.bottom + 0.5 }).length })()`)
 checkTrue('一屏完整可见行数 ≥ 12（按列表容器可视区计）', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
 
-// 表头与数据行严格同一网格 + 新列宽 / 对齐规则 / 行高 48 + 表头 40 / 分隔线（非斑马纹）
+// 表头与数据行严格同一网格 + 列结构 / 对齐规则 / 行高 52 + 表头 40 / 横分隔线 / 前三金色
 const tableSpec = await evaluate(`(() => {
   const head = document.querySelector('.ranking-view .table-head')
   const row = document.querySelector('.ranking-view .rank-row')
   const hc = getComputedStyle(head)
   const rc = getComputedStyle(row)
-  const range = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
-  const heads = [...head.children].map((c) => { const b = c.getBoundingClientRect(); const t = range(c); return { l: b.left, r: b.right, tl: t.left, tr: t.right } })
-  const cells = [...row.children].map((c) => { const b = c.getBoundingClientRect(); return { l: b.left, r: b.right } })
-  const rn = row.querySelector('.rank-num').getBoundingClientRect()
+  const center = (el) => { const b = el.getBoundingClientRect(); return (b.left + b.right) / 2 }
+  const rangeCenter = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return (b.left + b.right) / 2 }
+  const textRange = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+  const heads = [...head.children]
+  const cells = [...row.children]
+  const headLabelCenter = (i) => rangeCenter(heads[i].querySelector('.th-label') || heads[i])
+  const headBoxes = heads.map((c) => c.getBoundingClientRect())
+  const cellBoxes = cells.map((c) => c.getBoundingClientRect())
+  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
+  const rankNums = rows.slice(0, 4).map((r) => { const e = r.querySelector('.rank-num'); const cs = getComputedStyle(e); return { color: cs.color, weight: Number(cs.fontWeight), bg: cs.backgroundColor } })
+  const bg0 = getComputedStyle(rows[0]).backgroundColor
+  const bg1 = getComputedStyle(rows[1]).backgroundColor
   const avatar = row.querySelector('.cell-main .avatar').getBoundingClientRect()
-  const chip = row.querySelector('.role-chip').getBoundingClientRect()
-  const tier = row.querySelector('.cell-center .tier-badge').getBoundingClientRect()
-  const wr = row.querySelectorAll('.cell-right')[0].querySelector('.wr').getBoundingClientRect()
-  const pk = row.querySelectorAll('.cell-right')[1].querySelector('.num').getBoundingClientRect()
+  const nameRow = row.querySelector('.name-row')
   const icon = row.querySelector('.best-aug .aug-icon').getBoundingClientRect()
   const bestName = row.querySelector('.best-name')
   const bn = getComputedStyle(bestName)
-  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
-  const bg0 = getComputedStyle(rows[0]).backgroundColor
-  const bg1 = getComputedStyle(rows[1]).backgroundColor
+  const gold = (() => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:var(--rank-gold)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c })()
+  const gamesEls = rows.map((r) => r.querySelector('.games-num'))
   return {
     cols: hc.gridTemplateColumns.split(' ').map(parseFloat),
     sameGrid: hc.gridTemplateColumns === rc.gridTemplateColumns,
     gap: [hc.columnGap, rc.columnGap],
     headH: Math.round(head.getBoundingClientRect().height),
     rowH: Math.round(row.getBoundingClientRect().height),
-    edgeDiff: Math.max(...heads.map((h, i) => Math.max(Math.abs(h.l - cells[i].l), Math.abs(h.r - cells[i].r)))),
-    rankCenterDiff: Math.abs((heads[0].tl + heads[0].tr) / 2 - (rn.left + rn.right) / 2),
-    heroLeftDiff: Math.max(Math.abs(heads[1].tl - avatar.left), Math.abs(heads[1].l - cells[1].l)),
-    roleLeftDiff: Math.max(Math.abs(heads[2].tl - chip.left), Math.abs(heads[2].l - cells[2].l)),
-    tierCenterDiff: Math.abs((heads[3].tl + heads[3].tr) / 2 - (tier.left + tier.right) / 2),
-    wrRightDiff: Math.abs(heads[4].tr - wr.right),
-    pickRightDiff: Math.abs(heads[5].tr - pk.right),
-    bestLeftDiff: Math.max(Math.abs(heads[6].tl - icon.left), Math.abs(heads[6].l - cells[6].l)),
+    headTexts: heads.map((c) => c.innerText.trim()),
+    headCount: heads.length,
+    cellCount: cells.length,
+    edgeDiff: Math.max(...headBoxes.map((b, i) => Math.max(Math.abs(b.left - cellBoxes[i].left), Math.abs(b.right - cellBoxes[i].right)))),
+    rankCenterDiff: Math.abs(headLabelCenter(0) - center(row.querySelector('.rank-num'))),
+    heroLeftDiff: Math.max(Math.abs(textRange(heads[1]).left - avatar.left), Math.abs(headBoxes[1].left - cellBoxes[1].left)),
+    tierCenterDiff: Math.abs(headLabelCenter(2) - center(row.querySelector('.tier-badge'))),
+    wrCenterDiff: Math.abs(headLabelCenter(3) - center(row.querySelector('.wr'))),
+    pickCenterDiff: Math.abs(headLabelCenter(4) - center(row.querySelector('.num'))),
+    gamesCenterDiff: Math.abs(headLabelCenter(5) - center(row.querySelector('.games-num'))),
+    bestLeftDiff: Math.max(Math.abs(textRange(heads[6]).left - icon.left), Math.abs(headBoxes[6].left - cellBoxes[6].left)),
     bestIcon: [Math.round(icon.width), Math.round(icon.height)],
     bestName: { ws: bn.whiteSpace, to: bn.textOverflow, ov: bn.overflow, h: Math.round(bestName.getBoundingClientRect().height), lh: parseFloat(bn.lineHeight) },
     bgs: [bg0, bg1],
     border: [parseFloat(rc.borderBottomWidth), parseFloat(hc.borderBottomWidth)],
+    sideBorders: [rc.borderLeftWidth, rc.borderRightWidth, hc.borderLeftWidth, hc.borderRightWidth].map(parseFloat),
+    gold,
+    gold3: rankNums.slice(0, 3).every((x) => x.color === gold && x.weight >= 700 && x.bg === 'rgba(0, 0, 0, 0)'),
+    restGrey: rankNums[3].color !== gold && rankNums[3].color === getComputedStyle(rows[3].querySelector('.rank-num')).color && rankNums[3].weight < 700,
+    nameRowText: nameRow.innerText.replace(/\\s+/g, ' ').trim(),
+    rolesText: row.querySelector('.roles-text')?.innerText.trim(),
+    roleChip: !!row.querySelector('.role-chip'),
+    roleCell: !!row.querySelector('.cell-roles'),
+    games: gamesEls.slice(0, 3).map((e) => e.innerText.trim()),
+    gamesOk: gamesEls.every((e) => /^\\d{1,3}(,\\d{3})+$/.test(e.innerText.trim())),
   }
 })()`)
 const hcw = tableSpec.cols
+checkTrue('英雄排行 8 列：排名 / 英雄 / 强度 / 胜率 / 登场率 / 场次 / 推荐海克斯 / 箭头（无独立定位列）', tableSpec.headCount === 8 && tableSpec.cellCount === 8 && JSON.stringify(tableSpec.headTexts) === JSON.stringify(['排名', '英雄', '强度', '胜率', '登场率', '场次', '推荐海克斯', '']) && !tableSpec.roleChip && !tableSpec.roleCell, JSON.stringify({ heads: tableSpec.headTexts, cells: tableSpec.cellCount, roleChip: tableSpec.roleChip }))
 checkTrue('表头与数据行共用同一网格（列宽模板一致，列间距 12）', tableSpec.sameGrid && tableSpec.gap.every((g) => g === '12px'), JSON.stringify(tableSpec.gap))
-checkTrue('英雄排行列宽：排名 48 / 英雄 200 / 定位 110 / 强度 64 / 胜率 88 / 登场率 88 / 推荐海克斯剩余空间 / 箭头 24', hcw[0] === 48 && hcw[1] === 200 && hcw[2] === 110 && hcw[3] === 64 && hcw[4] === 88 && hcw[5] === 88 && hcw[6] > 200 && hcw[7] === 24, JSON.stringify(hcw.map((n) => Math.round(n))))
+checkTrue('英雄排行列宽：排名 48 / 英雄弹性（约 275）/ 强度 64 / 胜率 84 / 登场率 84 / 场次 96 / 推荐海克斯剩余 / 箭头 24', hcw[0] === 48 && hcw[1] > 240 && hcw[2] === 64 && hcw[3] === 84 && hcw[4] === 84 && hcw[5] === 96 && hcw[6] > 200 && hcw[7] === 24, JSON.stringify(hcw.map((n) => Math.round(n))))
 checkTrue('表头与数据行逐列左右边缘对齐（≤0.5px）', tableSpec.edgeDiff <= 0.5, String(tableSpec.edgeDiff))
-checkTrue('排名居中 / 英雄左对齐 / 定位左对齐 / 强度居中（与表头 ≤0.5px）', tableSpec.rankCenterDiff <= 0.5 && tableSpec.heroLeftDiff <= 0.5 && tableSpec.roleLeftDiff <= 0.5 && tableSpec.tierCenterDiff <= 0.5, JSON.stringify({ rank: tableSpec.rankCenterDiff, hero: tableSpec.heroLeftDiff, role: tableSpec.roleLeftDiff, tier: tableSpec.tierCenterDiff }))
-checkTrue('数字列右对齐：胜率 / 登场率标题文字右边缘与数值右边缘齐平（≤0.5px）', tableSpec.wrRightDiff <= 0.5 && tableSpec.pickRightDiff <= 0.5, JSON.stringify({ wr: tableSpec.wrRightDiff, pick: tableSpec.pickRightDiff }))
-checkTrue('行高 48 / 表头 40；只使用 1px 分隔线（无斑马纹）', tableSpec.headH === 40 && tableSpec.rowH === 48 && tableSpec.bgs[0] === tableSpec.bgs[1] && tableSpec.border[0] >= 1 && tableSpec.border[1] >= 1, JSON.stringify({ headH: tableSpec.headH, rowH: tableSpec.rowH, bgs: tableSpec.bgs, border: tableSpec.border }))
+checkTrue('对齐规则：排名 / 强度 / 胜率 / 登场率 / 场次居中（表头与数值中心 ≤0.5px），英雄 / 推荐海克斯左对齐', tableSpec.rankCenterDiff <= 0.5 && tableSpec.tierCenterDiff <= 0.5 && tableSpec.wrCenterDiff <= 0.5 && tableSpec.pickCenterDiff <= 0.5 && tableSpec.gamesCenterDiff <= 0.5 && tableSpec.heroLeftDiff <= 0.5 && tableSpec.bestLeftDiff <= 0.5, JSON.stringify({ rank: tableSpec.rankCenterDiff, tier: tableSpec.tierCenterDiff, wr: tableSpec.wrCenterDiff, pick: tableSpec.pickCenterDiff, games: tableSpec.gamesCenterDiff, hero: tableSpec.heroLeftDiff, best: tableSpec.bestLeftDiff }))
+checkTrue('行高 52 / 表头 40；只使用 1px 横分隔线（无斑马纹、无竖线）', tableSpec.headH === 40 && tableSpec.rowH === 52 && tableSpec.bgs[0] === tableSpec.bgs[1] && tableSpec.bgs[0] === 'rgba(0, 0, 0, 0)' && tableSpec.border[0] >= 1 && tableSpec.border[1] >= 1 && tableSpec.sideBorders.every((w) => w === 0), JSON.stringify({ headH: tableSpec.headH, rowH: tableSpec.rowH, bgs: tableSpec.bgs, border: tableSpec.border, side: tableSpec.sideBorders }))
+checkTrue('英雄列合并显示：头像 + 名 + 称号同一行，定位为名下小字纯文字（无胶囊）', tableSpec.nameRowText === `${topHeroRow.name} ${topHeroRow.title}` && tableSpec.rolesText === topHeroRow.roles.join(' · ') && !tableSpec.roleChip, JSON.stringify({ nameRow: tableSpec.nameRowText, roles: tableSpec.rolesText }))
+checkTrue('前三名排名金黄加粗（无底色），第 4 名起恢复灰色常规字重', tableSpec.gold3 && tableSpec.restGrey, JSON.stringify({ ranks: tableSpec.gold3, rest: tableSpec.restGrey, gold: tableSpec.gold }))
+checkTrue(`场次列千分位格式（首行 = ${fmtInt(topHeroRow.games)}）`, tableSpec.gamesOk && tableSpec.games[0] === fmtInt(topHeroRow.games), JSON.stringify(tableSpec.games))
 checkTrue('推荐海克斯列：图标 28×28 + 名称单行省略，且与列起点对齐', tableSpec.bestIcon[0] === 28 && tableSpec.bestIcon[1] === 28 && tableSpec.bestName.ws === 'nowrap' && tableSpec.bestName.to === 'ellipsis' && tableSpec.bestName.ov === 'hidden' && tableSpec.bestName.h <= tableSpec.bestName.lh + 1 && tableSpec.bestLeftDiff <= 0.5, JSON.stringify({ icon: tableSpec.bestIcon, name: tableSpec.bestName, left: tableSpec.bestLeftDiff }))
+
+// 排序图标：绝对定位不占文字位；当前排序列常显，其他可排序列 hover 才显示；表头可排序列 3 个
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 420, button: 'none' })
+await sleep(200)
+const sortSpec = await evaluate(`(() => {
+  const head = document.querySelector('.ranking-view .table-head')
+  const buttons = [...head.querySelectorAll('.th-sort')]
+  const labels = buttons.map((b) => b.querySelector('.th-label').innerText.trim())
+  const info = buttons.map((b) => {
+    const ic = b.querySelector('.app-icon')
+    const cs = getComputedStyle(ic)
+    return { label: b.innerText.trim(), active: b.classList.contains('is-active'), pos: cs.position, opacity: Number(cs.opacity), right: cs.right }
+  })
+  const rects = buttons.map((b) => { const r = b.querySelector('.th-label').getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.right * 10) / 10, Math.round(r.width * 10) / 10] })
+  const hover = buttons[1].getBoundingClientRect()
+  return { n: buttons.length, labels, info, rects, hover: { x: hover.left + hover.width / 2, y: hover.top + hover.height / 2 } }
+})()`)
+checkTrue('英雄排行表头可排序列 3 个（胜率 / 登场率 / 场次），排序图标绝对定位不占表头文字位置', sortSpec.n === 3 && JSON.stringify(sortSpec.labels) === JSON.stringify(['胜率', '登场率', '场次']) && sortSpec.info.every((x) => x.pos === 'absolute'), JSON.stringify(sortSpec.info))
+checkTrue('当前排序列（胜率）箭头常显，其余可排序列默认隐藏', sortSpec.info[0].active && sortSpec.info[0].opacity === 1 && sortSpec.info[1].opacity === 0 && sortSpec.info[2].opacity === 0, JSON.stringify(sortSpec.info.map((x) => [x.label, x.opacity])))
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: sortSpec.hover.x, y: sortSpec.hover.y, button: 'none' })
+await sleep(320)
+const sortHoverState = await evaluate(`(() => {
+  const head = document.querySelector('.ranking-view .table-head')
+  const buttons = [...head.querySelectorAll('.th-sort')]
+  const rects = buttons.map((b) => { const r = b.querySelector('.th-label').getBoundingClientRect(); return [Math.round(r.left * 10) / 10, Math.round(r.right * 10) / 10, Math.round(r.width * 10) / 10] })
+  return { op: buttons.map((b) => Number(getComputedStyle(b.querySelector('.app-icon')).opacity)), rects }
+})()`)
+const rectShift = Math.max(...sortHoverState.rects.flatMap((r, i) => r.map((v, j) => Math.abs(v - sortSpec.rects[i][j]))))
+checkTrue('hover 非当前排序列（登场率）显示排序箭头且不挤动任何表头文字（文字位置偏移 ≤0.05px）', sortHoverState.op[1] > 0.5 && sortHoverState.op[0] === 1 && sortHoverState.op[2] === 0 && rectShift <= 0.05, JSON.stringify({ op: sortHoverState.op, rectShift }))
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 420, button: 'none' })
+await sleep(220)
+checkTrue('鼠标移开后非当前排序列箭头恢复隐藏', (await evaluate(`Number(getComputedStyle(document.querySelectorAll('.ranking-view .th-sort .app-icon')[1]).opacity)`)) === 0)
+await clickText('.ranking-view', '.th-sort', '场次')
+await sleep(300)
+check(`点表头「场次」按场次降序首位 ${topGamesHero.name}`, await evaluate(`(() => { const r = document.querySelector('.ranking-view .rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.games-num').innerText, document.querySelector('.th-sort.is-active')?.innerText.trim(), document.querySelector('.seg-btn.is-active')?.innerText.trim()] })()`), [topGamesHero.name, fmtInt(topGamesHero.games), '场次', '场次'])
+await clickText('.ranking-view', '.th-sort', '胜率')
+await sleep(300)
+check('点表头「胜率」切回胜率降序', await evaluate(`(() => { const r = document.querySelector('.ranking-view .rank-row'); return [r.querySelector('.name').innerText, document.querySelector('.th-sort.is-active')?.innerText.trim()] })()`), [topHeroRow.name, '胜率'])
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 420, button: 'none' })
+await sleep(150)
 
 const brandMeta = await evaluate(`document.querySelector('.brand-text small')?.innerText.replace(/\\s+/g, ' ').trim()`)
 check('侧边栏品牌副标题合并显示数据源 / 版本 / 日期', brandMeta, `${DS.meta.region} · ${DS.meta.patch} ${DS.meta.date}`)
@@ -398,30 +461,52 @@ const augSpec = await evaluate(`(() => {
   const row = document.querySelector('.ranking-view .rank-row')
   const hc = getComputedStyle(head)
   const rc = getComputedStyle(row)
-  const range = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
-  const heads = [...head.children].map((c) => range(c))
-  const hboxes = [...head.children].map((c) => c.getBoundingClientRect())
-  const cells = [...row.children].map((c) => c.getBoundingClientRect())
-  const wr = row.querySelectorAll('.cell-right')[0].querySelector('.wr').getBoundingClientRect()
-  const delta = row.querySelectorAll('.cell-right')[1].querySelector('.delta').getBoundingClientRect()
-  const pk = row.querySelectorAll('.cell-right')[2].querySelector('.num').getBoundingClientRect()
-  const pill = row.querySelector('.quality-pill').getBoundingClientRect()
-  const name = row.querySelector('.cell-main .name').getBoundingClientRect()
+  const center = (el) => { const b = el.getBoundingClientRect(); return (b.left + b.right) / 2 }
+  const rangeCenter = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return (b.left + b.right) / 2 }
+  const textLeft = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().left }
+  const heads = [...head.children]
+  const cells = [...row.children]
+  const headBoxes = heads.map((c) => c.getBoundingClientRect())
+  const cellBoxes = cells.map((c) => c.getBoundingClientRect())
+  const headLabelCenter = (i) => rangeCenter(heads[i].querySelector('.th-label') || heads[i])
+  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
+  const gamesEls = rows.map((r) => r.querySelector('.games-num'))
+  const icons = [...head.querySelectorAll('.th-sort .app-icon')].map((e) => { const cs = getComputedStyle(e); return { pos: cs.position, op: Number(cs.opacity), active: e.closest('.th-sort').classList.contains('is-active') } })
   return {
     cols: hc.gridTemplateColumns.split(' ').map(parseFloat),
     sameGrid: hc.gridTemplateColumns === rc.gridTemplateColumns,
     gap: hc.columnGap,
-    edgeDiff: Math.max(...cells.map((b, i) => Math.max(Math.abs(hboxes[i].left - b.left), Math.abs(hboxes[i].right - b.right)))),
-    qualityDiff: Math.abs((heads[2].left + heads[2].right) / 2 - (pill.left + pill.right) / 2),
-    wrDiff: Math.abs(heads[3].right - wr.right),
-    deltaDiff: Math.abs(heads[4].right - delta.right),
-    pickDiff: Math.abs(heads[5].right - pk.right),
-    rankDiff: Math.abs((heads[0].left + heads[0].right) / 2 - (row.querySelector('.rank-num').getBoundingClientRect().left + row.querySelector('.rank-num').getBoundingClientRect().right) / 2),
+    rowH: Math.round(row.getBoundingClientRect().height),
+    headH: Math.round(head.getBoundingClientRect().height),
+    headTexts: heads.map((c) => c.innerText.trim()),
+    edgeDiff: Math.max(...cells.map((b, i) => Math.max(Math.abs(headBoxes[i].left - b.left), Math.abs(headBoxes[i].right - b.right)))),
+    rankCenterDiff: Math.abs(headLabelCenter(0) - center(row.querySelector('.rank-num'))),
+    nameLeftDiff: Math.max(Math.abs(textLeft(heads[1]) - row.querySelector('.aug-icon.md').getBoundingClientRect().left), Math.abs(headBoxes[1].left - cellBoxes[1].left)),
+    qualityCenterDiff: Math.abs(headLabelCenter(2) - center(row.querySelector('.quality-pill'))),
+    wrCenterDiff: Math.abs(headLabelCenter(3) - center(row.querySelector('.wr'))),
+    deltaCenterDiff: Math.abs(headLabelCenter(4) - center(row.querySelector('.delta'))),
+    pickCenterDiff: Math.abs(headLabelCenter(5) - center(row.querySelector('.num'))),
+    gamesCenterDiff: Math.abs(headLabelCenter(6) - center(row.querySelector('.games-num'))),
+    gamesOk: gamesEls.every((e) => /^\\d{1,3}(,\\d{3})+$/.test(e.innerText.trim())),
+    games0: gamesEls[0].innerText.trim(),
+    icons,
+    bg: [getComputedStyle(rows[0]).backgroundColor, getComputedStyle(rows[1]).backgroundColor],
+    border: [parseFloat(rc.borderBottomWidth), parseFloat(hc.borderBottomWidth)],
+    sideBorders: [rc.borderLeftWidth, rc.borderRightWidth, hc.borderLeftWidth, hc.borderRightWidth].map(parseFloat),
   }
 })()`)
 const acw = augSpec.cols
-checkTrue('海克斯排行同网格列宽：48 / 剩余空间 / 品质 64 / 88 / 88 / 88 / 24，间距 12', augSpec.sameGrid && augSpec.gap === '12px' && acw[0] === 48 && acw[1] > 200 && acw[2] === 64 && acw[3] === 88 && acw[4] === 88 && acw[5] === 88 && acw[6] === 24, JSON.stringify(acw.map((n) => Math.round(n))))
-checkTrue('海克斯排行表头与行对齐（列边缘 / 品质居中 / 数字列右对齐 ≤0.5px）', augSpec.edgeDiff <= 0.5 && augSpec.qualityDiff <= 0.5 && augSpec.wrDiff <= 0.5 && augSpec.deltaDiff <= 0.5 && augSpec.pickDiff <= 0.5, JSON.stringify({ edge: augSpec.edgeDiff, quality: augSpec.qualityDiff, wr: augSpec.wrDiff, delta: augSpec.deltaDiff, pick: augSpec.pickDiff }))
+checkTrue('海克斯排行 8 列：排名 / 海克斯 / 品质 / 胜率 / 胜率变化 / 登场率 / 场次 / 箭头', JSON.stringify(augSpec.headTexts) === JSON.stringify(['排名', '海克斯', '品质', '胜率', '胜率变化', '登场率', '场次', '']) && augSpec.cols.length === 8, JSON.stringify(augSpec.headTexts))
+checkTrue('海克斯排行同网格列宽：48 / 海克斯 408 / 品质 64 / 84 / 96 / 84 / 96 / 24，间距 12', augSpec.sameGrid && augSpec.gap === '12px' && acw[0] === 48 && acw[1] > 300 && acw[2] === 64 && acw[3] === 84 && acw[4] === 96 && acw[5] === 84 && acw[6] === 96 && acw[7] === 24, JSON.stringify(acw.map((n) => Math.round(n))))
+checkTrue('海克斯排行表头与行逐列对齐（列边缘 ≤0.5px）', augSpec.edgeDiff <= 0.5, String(augSpec.edgeDiff))
+checkTrue('海克斯对齐：海克斯左对齐；排名 / 品质 / 胜率 / 变化 / 登场率 / 场次居中（表头与数值中心 ≤0.5px）', augSpec.rankCenterDiff <= 0.5 && augSpec.nameLeftDiff <= 0.5 && augSpec.qualityCenterDiff <= 0.5 && augSpec.wrCenterDiff <= 0.5 && augSpec.deltaCenterDiff <= 0.5 && augSpec.pickCenterDiff <= 0.5 && augSpec.gamesCenterDiff <= 0.5, JSON.stringify({ rank: augSpec.rankCenterDiff, name: augSpec.nameLeftDiff, quality: augSpec.qualityCenterDiff, wr: augSpec.wrCenterDiff, delta: augSpec.deltaCenterDiff, pick: augSpec.pickCenterDiff, games: augSpec.gamesCenterDiff }))
+checkTrue('海克斯排行行高 52 / 表头 40；无斑马纹无竖线；场次千分位（首行 = ' + fmtInt(topAugRow.games) + '）', augSpec.rowH === 52 && augSpec.headH === 40 && augSpec.bg[0] === augSpec.bg[1] && augSpec.bg[0] === 'rgba(0, 0, 0, 0)' && augSpec.border[0] >= 1 && augSpec.border[1] >= 1 && augSpec.sideBorders.every((w) => w === 0) && augSpec.gamesOk && augSpec.games0 === fmtInt(topAugRow.games), JSON.stringify({ rowH: augSpec.rowH, headH: augSpec.headH, games: augSpec.games0, side: augSpec.sideBorders }))
+checkTrue('海克斯排行排序图标：4 个可排序列、绝对定位；当前列（胜率变化）常显，其余隐藏', augSpec.icons.length === 4 && augSpec.icons.every((x) => x.pos === 'absolute') && augSpec.icons[1].active && augSpec.icons[1].op === 1 && augSpec.icons.filter((x, i) => i !== 1).every((x) => x.op === 0), JSON.stringify(augSpec.icons))
+await clickText('.ranking-view', '.seg-btn', '场次')
+await sleep(300)
+check(`海克斯按场次降序首位 ${topGamesAug.name}`, await evaluate(`(() => { const r = document.querySelector('.ranking-view .rank-row'); return [r.querySelector('.name').innerText, r.querySelector('.games-num').innerText] })()`), [topGamesAug.name, fmtInt(topGamesAug.games)])
+await clickText('.ranking-view', '.seg-btn', '胜率变化')
+await sleep(300)
 const pillAug = await evaluate(`(() => { const p = document.querySelector('.tab-pill').getBoundingClientRect(); const a = document.querySelector('.tab.is-active').getBoundingClientRect(); return [Math.abs(p.left - a.left), Math.abs(p.width - a.width)] })()`)
 checkTrue('切到海克斯排行后标签胶囊滑到新标签（±1px）', pillAug.every((d) => d <= 1), JSON.stringify(pillAug))
 

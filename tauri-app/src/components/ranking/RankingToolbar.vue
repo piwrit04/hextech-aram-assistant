@@ -105,16 +105,14 @@ function setSort(key) {
 </template>
 
 <style scoped>
+/* 与排行页标题同一行：去掉外层卡片，只保留扁平的工具控件（高 38 = 页签凹槽） */
 .toolbar {
-  flex: none;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 3px 10px;
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
-  box-shadow: var(--shadow-card);
+  gap: 8px;
+  padding: 0;
 }
 
 .tabs {
@@ -195,7 +193,7 @@ function setSort(key) {
 .controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -264,11 +262,11 @@ function setSort(key) {
 }
 
 @media (max-width: 1024px) {
-  .toolbar {
-    flex-wrap: wrap;
-  }
   .spacer {
     display: none;
+  }
+  .toolbar {
+    justify-content: space-between;
   }
 }
 </style>
