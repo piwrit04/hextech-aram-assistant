@@ -152,35 +152,41 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  /* 与其它页面统一：顶栏下 16px 起排，标题区上下都留白 */
-  padding: var(--space-page-top) var(--space-page) var(--space-page);
+  gap: 8px;
+  /* 顶栏下 16px 起排（与其它页统一）；底部 12px，把纵向空间让给排行列表（1280×800 可见 12 行） */
+  padding: var(--space-page-top) var(--space-page) 12px;
 }
 
+/* 标题与口径说明同一行，压缩头部高度但不改动左上起点与字号层级 */
 .page-head {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  margin-bottom: 6px;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 0;
 }
 
 .head-titles {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .head-titles h1 {
   margin: 0;
+  flex: none;
   font-size: var(--fs-headline-lg);
-  line-height: var(--lh-headline-lg);
+  line-height: 28px;
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--text-1);
 }
 
 .head-titles p {
-  margin: 1px 0 0;
+  margin: 0;
+  min-width: 0;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-3);

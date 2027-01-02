@@ -80,6 +80,7 @@
   --border-pink-strong: #fbcfe8;
   --border-neutral: #e2e8f0;
   --divider: #f1f5f9;
+  --table-divider: #efe2ea;
 
   /* ---- 品质胶囊 ---- */
   --q-prism-bg: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
@@ -200,8 +201,8 @@
   --sidebar-w: 196px;
   --topbar-h: 62px;
   /* 标题区加上下留白后，行高收到 44px，1280×800 仍保证一屏 12 行完整可见 */
-  --row-h: 44px;
-  --head-h: 38px;
+  --row-h: 48px;
+  --head-h: 40px;
 }
 
 [data-theme='dark'] {
@@ -251,6 +252,7 @@
   --border-pink-strong: #5b2f4d;
   --border-neutral: #2a2f3d;
   --divider: #232836;
+  --table-divider: #2c3244;
   --seg-track: #222736;
 
   --q-prism-bg: linear-gradient(135deg, #f472b6 0%, #db2777 100%);

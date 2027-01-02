@@ -270,22 +270,22 @@ watch(
 .table-scroll {
   flex: 1;
   min-height: 0;
-  padding: 0 12px 6px;
+  padding: 0 12px;
 }
 
-/* ---- 网格列宽（表头与行共用） ---- */
+/* ---- 网格列宽（表头与行共用同一组轨道，列间距 12） ---- */
 .grid-heroes {
   display: grid;
-  grid-template-columns: 48px minmax(180px, 1.35fr) 132px 64px 92px 92px minmax(160px, 1fr) 24px;
+  grid-template-columns: 48px 200px 110px 64px 88px 88px minmax(0, 1fr) 24px;
   align-items: center;
-  column-gap: 14px;
+  column-gap: 12px;
 }
 
 .grid-augments {
   display: grid;
-  grid-template-columns: 48px minmax(260px, 1.8fr) 96px 96px 118px 92px 24px;
+  grid-template-columns: 48px minmax(0, 1fr) 64px 88px 88px 88px 24px;
   align-items: center;
-  column-gap: 14px;
+  column-gap: 12px;
 }
 
 /* ---- 表头 ---- */
@@ -297,7 +297,7 @@ watch(
   margin: 0 -12px;
   padding: 0 12px;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-pink);
+  border-bottom: 1px solid var(--border-pink-strong);
 }
 
 .th {
@@ -331,6 +331,8 @@ watch(
 }
 
 .th-sort .app-icon {
+  /* 排序图标放在标题左侧：让右对齐的数字列标题文字本身与数值右边缘齐平 */
+  order: -1;
   opacity: 0.5;
   transition:
     opacity var(--dur-fast) ease-out,
@@ -365,7 +367,7 @@ watch(
   margin: 0 -12px;
   padding: 0 12px;
   text-align: left;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--table-divider);
   border-radius: 0;
   background: transparent;
   transform: perspective(1100px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
@@ -636,12 +638,15 @@ watch(
 .best-aug {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .best-name {
-  font-size: 12.5px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-1);
   white-space: nowrap;
@@ -659,10 +664,10 @@ watch(
 }
 
 .aug-icon.sm {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-control);
 }
 
 .aug-icon.md {
@@ -743,7 +748,7 @@ watch(
 /* ---- 骨架屏 ---- */
 .skeleton-row {
   height: var(--row-h);
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--table-divider);
 }
 
 .sk {
@@ -776,9 +781,9 @@ watch(
 }
 
 .sk-aug {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-xs);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
   flex: none;
 }
 

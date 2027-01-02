@@ -78,6 +78,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 <style scoped>
 .topbar {
+  position: relative;
   height: var(--topbar-h);
   flex: none;
   display: grid;
@@ -88,9 +89,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .search {
-  grid-column: 2;
-  justify-self: center;
-  position: relative;
+  /* 相对整个窗口水平居中（不随侧边栏宽度偏移）；右侧主题与窗口按钮留在原网格列 */
+  position: fixed;
+  top: calc((var(--topbar-h) - 36px) / 2);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -226,8 +230,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 @media (max-width: 1180px) {
   .search {
-  grid-column: 2;
-  justify-self: center;
     width: 290px;
   }
 }

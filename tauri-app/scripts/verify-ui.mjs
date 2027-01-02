@@ -153,6 +153,56 @@ checkTrue('默认动效下排行行过渡时长 > 0（0.15~0.35s）', defaultDur
 const visRows = await evaluate(`(() => { const card = document.querySelector('.ranking-view .table-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= card.top - 0.5 && b.bottom <= card.bottom + 0.5 }).length })()`)
 checkTrue('一屏完整可见行数 ≥ 12（按列表容器可视区计）', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
 
+// 表头与数据行严格同一网格 + 新列宽 / 对齐规则 / 行高 48 + 表头 40 / 分隔线（非斑马纹）
+const tableSpec = await evaluate(`(() => {
+  const head = document.querySelector('.ranking-view .table-head')
+  const row = document.querySelector('.ranking-view .rank-row')
+  const hc = getComputedStyle(head)
+  const rc = getComputedStyle(row)
+  const range = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+  const heads = [...head.children].map((c) => { const b = c.getBoundingClientRect(); const t = range(c); return { l: b.left, r: b.right, tl: t.left, tr: t.right } })
+  const cells = [...row.children].map((c) => { const b = c.getBoundingClientRect(); return { l: b.left, r: b.right } })
+  const rn = row.querySelector('.rank-num').getBoundingClientRect()
+  const avatar = row.querySelector('.cell-main .avatar').getBoundingClientRect()
+  const chip = row.querySelector('.role-chip').getBoundingClientRect()
+  const tier = row.querySelector('.cell-center .tier-badge').getBoundingClientRect()
+  const wr = row.querySelectorAll('.cell-right')[0].querySelector('.wr').getBoundingClientRect()
+  const pk = row.querySelectorAll('.cell-right')[1].querySelector('.num').getBoundingClientRect()
+  const icon = row.querySelector('.best-aug .aug-icon').getBoundingClientRect()
+  const bestName = row.querySelector('.best-name')
+  const bn = getComputedStyle(bestName)
+  const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
+  const bg0 = getComputedStyle(rows[0]).backgroundColor
+  const bg1 = getComputedStyle(rows[1]).backgroundColor
+  return {
+    cols: hc.gridTemplateColumns.split(' ').map(parseFloat),
+    sameGrid: hc.gridTemplateColumns === rc.gridTemplateColumns,
+    gap: [hc.columnGap, rc.columnGap],
+    headH: Math.round(head.getBoundingClientRect().height),
+    rowH: Math.round(row.getBoundingClientRect().height),
+    edgeDiff: Math.max(...heads.map((h, i) => Math.max(Math.abs(h.l - cells[i].l), Math.abs(h.r - cells[i].r)))),
+    rankCenterDiff: Math.abs((heads[0].tl + heads[0].tr) / 2 - (rn.left + rn.right) / 2),
+    heroLeftDiff: Math.max(Math.abs(heads[1].tl - avatar.left), Math.abs(heads[1].l - cells[1].l)),
+    roleLeftDiff: Math.max(Math.abs(heads[2].tl - chip.left), Math.abs(heads[2].l - cells[2].l)),
+    tierCenterDiff: Math.abs((heads[3].tl + heads[3].tr) / 2 - (tier.left + tier.right) / 2),
+    wrRightDiff: Math.abs(heads[4].tr - wr.right),
+    pickRightDiff: Math.abs(heads[5].tr - pk.right),
+    bestLeftDiff: Math.max(Math.abs(heads[6].tl - icon.left), Math.abs(heads[6].l - cells[6].l)),
+    bestIcon: [Math.round(icon.width), Math.round(icon.height)],
+    bestName: { ws: bn.whiteSpace, to: bn.textOverflow, ov: bn.overflow, h: Math.round(bestName.getBoundingClientRect().height), lh: parseFloat(bn.lineHeight) },
+    bgs: [bg0, bg1],
+    border: [parseFloat(rc.borderBottomWidth), parseFloat(hc.borderBottomWidth)],
+  }
+})()`)
+const hcw = tableSpec.cols
+checkTrue('表头与数据行共用同一网格（列宽模板一致，列间距 12）', tableSpec.sameGrid && tableSpec.gap.every((g) => g === '12px'), JSON.stringify(tableSpec.gap))
+checkTrue('英雄排行列宽：排名 48 / 英雄 200 / 定位 110 / 强度 64 / 胜率 88 / 登场率 88 / 推荐海克斯剩余空间 / 箭头 24', hcw[0] === 48 && hcw[1] === 200 && hcw[2] === 110 && hcw[3] === 64 && hcw[4] === 88 && hcw[5] === 88 && hcw[6] > 200 && hcw[7] === 24, JSON.stringify(hcw.map((n) => Math.round(n))))
+checkTrue('表头与数据行逐列左右边缘对齐（≤0.5px）', tableSpec.edgeDiff <= 0.5, String(tableSpec.edgeDiff))
+checkTrue('排名居中 / 英雄左对齐 / 定位左对齐 / 强度居中（与表头 ≤0.5px）', tableSpec.rankCenterDiff <= 0.5 && tableSpec.heroLeftDiff <= 0.5 && tableSpec.roleLeftDiff <= 0.5 && tableSpec.tierCenterDiff <= 0.5, JSON.stringify({ rank: tableSpec.rankCenterDiff, hero: tableSpec.heroLeftDiff, role: tableSpec.roleLeftDiff, tier: tableSpec.tierCenterDiff }))
+checkTrue('数字列右对齐：胜率 / 登场率标题文字右边缘与数值右边缘齐平（≤0.5px）', tableSpec.wrRightDiff <= 0.5 && tableSpec.pickRightDiff <= 0.5, JSON.stringify({ wr: tableSpec.wrRightDiff, pick: tableSpec.pickRightDiff }))
+checkTrue('行高 48 / 表头 40；只使用 1px 分隔线（无斑马纹）', tableSpec.headH === 40 && tableSpec.rowH === 48 && tableSpec.bgs[0] === tableSpec.bgs[1] && tableSpec.border[0] >= 1 && tableSpec.border[1] >= 1, JSON.stringify({ headH: tableSpec.headH, rowH: tableSpec.rowH, bgs: tableSpec.bgs, border: tableSpec.border }))
+checkTrue('推荐海克斯列：图标 28×28 + 名称单行省略，且与列起点对齐', tableSpec.bestIcon[0] === 28 && tableSpec.bestIcon[1] === 28 && tableSpec.bestName.ws === 'nowrap' && tableSpec.bestName.to === 'ellipsis' && tableSpec.bestName.ov === 'hidden' && tableSpec.bestName.h <= tableSpec.bestName.lh + 1 && tableSpec.bestLeftDiff <= 0.5, JSON.stringify({ icon: tableSpec.bestIcon, name: tableSpec.bestName, left: tableSpec.bestLeftDiff }))
+
 const brandMeta = await evaluate(`document.querySelector('.brand-text small')?.innerText.replace(/\\s+/g, ' ').trim()`)
 check('侧边栏品牌副标题合并显示数据源 / 版本 / 日期', brandMeta, `${DS.meta.region} · ${DS.meta.patch} ${DS.meta.date}`)
 checkTrue('顶栏数据标签、排行页统计卡与侧栏版本小卡已移除', await evaluate(`!document.querySelector('.meta-chip') && !document.querySelector('.head-stats') && !document.querySelector('.stat-chip') && !document.querySelector('.version-card')`), true)
@@ -163,10 +213,12 @@ const shell = await evaluate(`(() => {
   const sub = document.querySelector('.brand-text small')
   const main = document.querySelector('.app-main').getBoundingClientRect()
   const se = document.querySelector('.search').getBoundingClientRect()
-  return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), vh: innerHeight, radius: cs.borderRadius, shadow: cs.boxShadow !== 'none', subOverflow: sub.scrollWidth - sub.clientWidth, searchOff: Math.round(Math.abs(se.left + se.width / 2 - (main.left + main.width / 2))), themeBtn: !!document.querySelector('.theme-btn'), oldToggle: !!document.querySelector('.theme-toggle') }
+  const rb = document.querySelector('.topbar-right').getBoundingClientRect()
+  const tb = document.querySelector('.topbar').getBoundingClientRect()
+  return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), vh: innerHeight, radius: cs.borderRadius, shadow: cs.boxShadow !== 'none', subOverflow: sub.scrollWidth - sub.clientWidth, winW: innerWidth, searchOffWin: Math.round(Math.abs(se.left + se.width / 2 - innerWidth / 2) * 10) / 10, searchCenter: Math.round(se.left + se.width / 2), rightGap: Math.round(main.right - rb.right), topbarH: Math.round(tb.height), themeBtn: !!document.querySelector('.theme-btn'), oldToggle: !!document.querySelector('.theme-toggle') }
 })()`)
 checkTrue('侧边栏为悬浮圆角卡片（左 / 上下留白 12px，圆角 18px，带阴影）', shell.x === 12 && shell.y === 12 && shell.h === shell.vh - 24 && shell.radius === '18px' && shell.shadow, JSON.stringify({ x: shell.x, y: shell.y, h: shell.h, vh: shell.vh, radius: shell.radius }))
-checkTrue('品牌副标题不溢出卡片；顶栏搜索在内容区居中；主题切换为单按钮', shell.subOverflow <= 0 && shell.searchOff <= 8 && shell.themeBtn && !shell.oldToggle, JSON.stringify({ subOverflow: shell.subOverflow, searchOff: shell.searchOff, themeBtn: shell.themeBtn }))
+checkTrue('品牌副标题不溢出卡片；顶栏搜索相对整个窗口居中（中心 = 50vw，误差 ≤1px）；右侧主题与窗口按钮位置不变；主题切换为单按钮', shell.subOverflow <= 0 && shell.searchOffWin <= 1 && shell.rightGap === 14 && shell.topbarH === 62 && shell.themeBtn && !shell.oldToggle, JSON.stringify({ subOverflow: shell.subOverflow, searchCenter: shell.searchCenter, winW: shell.winW, searchOffWin: shell.searchOffWin, rightGap: shell.rightGap, topbarH: shell.topbarH }))
 
 const wrInfo = await evaluate(`(() => {
   const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
@@ -341,6 +393,35 @@ check(`默认按胜率变化降序，首行 ${topAugRow.name}`, await evaluate(`
 const augTile = await evaluate(`(() => { const el = document.querySelector('.rank-row .aug-icon'); const cs = getComputedStyle(el); return { bg: cs.backgroundImage, border: cs.borderTopColor, radius: cs.borderRadius, fit: cs.objectFit } })()`)
 checkTrue('海克斯图标有深色渐变底衬 + 描边（浅色下不发白）', augTile.bg.includes('gradient') && augTile.border !== 'rgba(0, 0, 0, 0)' && augTile.border !== 'rgb(0, 0, 0)', JSON.stringify({ bg: augTile.bg.slice(0, 48), border: augTile.border }))
 check('海克斯图标 object-fit 保持比例', augTile.fit, 'contain')
+const augSpec = await evaluate(`(() => {
+  const head = document.querySelector('.ranking-view .table-head')
+  const row = document.querySelector('.ranking-view .rank-row')
+  const hc = getComputedStyle(head)
+  const rc = getComputedStyle(row)
+  const range = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+  const heads = [...head.children].map((c) => range(c))
+  const hboxes = [...head.children].map((c) => c.getBoundingClientRect())
+  const cells = [...row.children].map((c) => c.getBoundingClientRect())
+  const wr = row.querySelectorAll('.cell-right')[0].querySelector('.wr').getBoundingClientRect()
+  const delta = row.querySelectorAll('.cell-right')[1].querySelector('.delta').getBoundingClientRect()
+  const pk = row.querySelectorAll('.cell-right')[2].querySelector('.num').getBoundingClientRect()
+  const pill = row.querySelector('.quality-pill').getBoundingClientRect()
+  const name = row.querySelector('.cell-main .name').getBoundingClientRect()
+  return {
+    cols: hc.gridTemplateColumns.split(' ').map(parseFloat),
+    sameGrid: hc.gridTemplateColumns === rc.gridTemplateColumns,
+    gap: hc.columnGap,
+    edgeDiff: Math.max(...cells.map((b, i) => Math.max(Math.abs(hboxes[i].left - b.left), Math.abs(hboxes[i].right - b.right)))),
+    qualityDiff: Math.abs((heads[2].left + heads[2].right) / 2 - (pill.left + pill.right) / 2),
+    wrDiff: Math.abs(heads[3].right - wr.right),
+    deltaDiff: Math.abs(heads[4].right - delta.right),
+    pickDiff: Math.abs(heads[5].right - pk.right),
+    rankDiff: Math.abs((heads[0].left + heads[0].right) / 2 - (row.querySelector('.rank-num').getBoundingClientRect().left + row.querySelector('.rank-num').getBoundingClientRect().right) / 2),
+  }
+})()`)
+const acw = augSpec.cols
+checkTrue('海克斯排行同网格列宽：48 / 剩余空间 / 品质 64 / 88 / 88 / 88 / 24，间距 12', augSpec.sameGrid && augSpec.gap === '12px' && acw[0] === 48 && acw[1] > 200 && acw[2] === 64 && acw[3] === 88 && acw[4] === 88 && acw[5] === 88 && acw[6] === 24, JSON.stringify(acw.map((n) => Math.round(n))))
+checkTrue('海克斯排行表头与行对齐（列边缘 / 品质居中 / 数字列右对齐 ≤0.5px）', augSpec.edgeDiff <= 0.5 && augSpec.qualityDiff <= 0.5 && augSpec.wrDiff <= 0.5 && augSpec.deltaDiff <= 0.5 && augSpec.pickDiff <= 0.5, JSON.stringify({ edge: augSpec.edgeDiff, quality: augSpec.qualityDiff, wr: augSpec.wrDiff, delta: augSpec.deltaDiff, pick: augSpec.pickDiff }))
 const pillAug = await evaluate(`(() => { const p = document.querySelector('.tab-pill').getBoundingClientRect(); const a = document.querySelector('.tab.is-active').getBoundingClientRect(); return [Math.abs(p.left - a.left), Math.abs(p.width - a.width)] })()`)
 checkTrue('切到海克斯排行后标签胶囊滑到新标签（±1px）', pillAug.every((d) => d <= 1), JSON.stringify(pillAug))
 
