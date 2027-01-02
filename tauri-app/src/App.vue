@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import AppBackdrop from './components/layout/AppBackdrop.vue'
 import AppSidebar from './components/layout/AppSidebar.vue'
 import AppTopbar from './components/layout/AppTopbar.vue'
@@ -30,6 +30,23 @@ useTheme()
 useRankingData()
 
 const { route, back, goRoot } = useRoute()
+
+// 侧边栏展开/收起：持久化到本地，壳层通过 is-sidebar-collapsed 切换 --sidebar-w
+const SIDEBAR_KEY = 'hexarchive.sidebar'
+const sidebarCollapsed = ref(false)
+try {
+  sidebarCollapsed.value = localStorage.getItem(SIDEBAR_KEY) === 'collapsed'
+} catch {
+  /* 存储不可用时仅本次生效 */
+}
+function toggleSidebar() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  try {
+    localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed.value ? 'collapsed' : 'expanded')
+  } catch {
+    /* 存储不可用时仅本次生效 */
+  }
+}
 
 const VIEWS = {
   home: HomeView,
@@ -109,11 +126,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'is-sidebar-collapsed': sidebarCollapsed }">
     <AppBackdrop />
-    <AppSidebar />
+    <AppSidebar :collapsed="sidebarCollapsed" />
     <div class="app-main">
-      <AppTopbar />
+      <AppTopbar :sidebar-collapsed="sidebarCollapsed" @toggle-sidebar="toggleSidebar" />
       <div class="view-host">
         <Transition :name="'page-' + route.direction" mode="out-in">
           <component :is="view" :key="viewKey" />
@@ -141,6 +158,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   height: 100%;
   margin-left: var(--sidebar-w);
+  transition: margin-left var(--dur-base) var(--ease-out);
   display: flex;
   flex-direction: column;
 }

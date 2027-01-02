@@ -7,6 +7,10 @@ import { useSlidingPill } from '../../composables/useSlidingPill'
 import { showToast } from '../../composables/useToast'
 import { LINKS, openExternal } from '../../services/externalLinks'
 
+const props = defineProps({
+  collapsed: { type: Boolean, default: false },
+})
+
 // 导航配置（对齐工具箱分组）：首页单独置顶无组名 → 对局 → 数据；设置降级为左下角图标，工具集暂不入口
 const NAV_GROUPS = [
   {
@@ -67,6 +71,14 @@ const { pillStyle, ready, measure } = useSlidingPill(navEl, '.nav-item.is-active
 
 // 滑块在 6 项导航里上下移动时同时过渡高度，切换页面后重新量一次
 watch(activeId, () => nextTick(measure))
+// 展开/收起侧边栏后重新量一次选中块（过渡结束后再补一次）
+watch(
+  () => props.collapsed,
+  () => {
+    nextTick(measure)
+    setTimeout(measure, 260)
+  },
+)
 
 async function go(item) {
   if (!item.ready) return
@@ -81,7 +93,7 @@ async function go(item) {
 </script>
 
 <template>
-  <aside class="sidebar" aria-label="侧边导航">
+  <aside class="sidebar" :class="{ 'is-collapsed': collapsed }" aria-label="侧边导航">
     <div class="brand" data-tauri-drag-region>
       <span class="brand-mark" aria-hidden="true">
         <AppIcon name="sparkles" :size="19" :stroke="2" />
@@ -145,8 +157,8 @@ async function go(item) {
   width: var(--sidebar-w);
   display: flex;
   flex-direction: column;
-  /* 纵向留白（DESIGN.md §5.2）：顶部 20、品牌下 14、组标题上 12 下 4 收紧分组 */
-  padding: 20px 12px 12px;
+  /* 纵向留白（v0.5.3）：整体下移，Logo 距顶 34；品牌与导航之间大幅留白 56 */
+  padding: 34px 12px 12px;
   background: var(--shell-bg);
   -webkit-backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
   backdrop-filter: blur(var(--shell-blur)) saturate(1.25);
@@ -160,8 +172,8 @@ async function go(item) {
   display: flex;
   align-items: center;
   gap: 10px;
-  /* 左右 10：Logo 左缘与导航图标 / 分组标题 / 底部状态文字同一条 x=22 竖线 */
-  padding: 0 10px 14px;
+  /* 左右 10：Logo 左缘与导航图标 / 分组标题 / 底部状态文字同一条 x=22 竖线；底部留白 56 拉开与导航的距离 */
+  padding: 0 10px 56px;
   flex: none;
 }
 
@@ -396,6 +408,42 @@ async function go(item) {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+
+/* ---- 手动收起：76px 图标栏（与窄窗口规则一致，由控制栏按钮切换） ---- */
+.sidebar.is-collapsed {
+  padding: 30px 8px 12px;
+  align-items: stretch;
+}
+.sidebar.is-collapsed .brand {
+  justify-content: center;
+  padding: 0 0 26px;
+}
+.sidebar.is-collapsed .brand-text,
+.sidebar.is-collapsed .nav-group-label,
+.sidebar.is-collapsed .nav-tag,
+.sidebar.is-collapsed .side-status {
+  display: none;
+}
+.sidebar.is-collapsed .nav {
+  gap: 4px;
+}
+.sidebar.is-collapsed .nav-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  height: 52px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sidebar.is-collapsed .nav-icon {
+  width: 20px;
+  height: 20px;
+}
+.sidebar.is-collapsed .nav-ext,
+.sidebar.is-collapsed .nav-gap {
+  display: none;
 }
 
 /* ---- 窄窗口：收成图标栏（Slim Rail） ---- */

@@ -249,14 +249,7 @@ watch(
               <span class="wr tnum" :class="winClass(row.raw.wr)">{{ fmt2(row.raw.wr) }}<small>%</small></span>
             </span>
             <span class="cell cell-center">
-              <span class="delta tnum" :class="deltaClass(row.raw.delta)">
-                <AppIcon
-                  :name="row.raw.delta > 0 ? 'arrowUp' : row.raw.delta < 0 ? 'arrowDown' : 'minus'"
-                  :size="12"
-                  :stroke="2.4"
-                />
-                {{ fmtDelta(row.raw.delta) }}
-              </span>
+              <span class="delta tnum" :class="deltaClass(row.raw.delta)">{{ fmtDelta(row.raw.delta) }}</span>
             </span>
             <span class="cell cell-center">
               <span class="num tnum">{{ fmt2(row.raw.pick) }}<small>%</small></span>

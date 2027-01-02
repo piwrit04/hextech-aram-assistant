@@ -389,7 +389,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* ===== 关闭态：顶栏居中 384px 立体白卡触发器 ===== */
+/* 搜索框流光边缘（参考 LeiBox Border Beam：一束光沿输入框边缘游走） */
+@property --search-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes search-beam-spin {
+  to {
+    --search-beam-angle: 360deg;
+  }
+}
+
+/* ===== 关闭态：顶栏居中 384px 白卡触发器（圆角与控件一致 12px） ===== */
 .search-trigger {
   position: fixed;
   top: calc((var(--topbar-h) - 36px) / 2);
@@ -403,25 +416,83 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 0 7px 0 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--bg-surface);
   border: 1px solid var(--search-trigger-border);
   box-shadow: var(--shadow-control);
   color: var(--text-3);
   transition:
-    border-color var(--dur-fast) ease-out,
-    color var(--dur-fast) ease-out,
-    box-shadow var(--dur-fast) ease-out;
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    box-shadow 220ms ease-out;
+}
+
+/* 流光描边：hover / 键盘聚焦时沿边缘环绕一圈 */
+.search-trigger::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--search-beam-angle),
+    transparent 0turn,
+    transparent 0.66turn,
+    var(--primary) 0.84turn,
+    #cab7ea 0.92turn,
+    transparent 1turn
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  animation: search-beam-spin 2.6s linear infinite paused;
+}
+
+.search-trigger:hover::before,
+.search-trigger:focus-visible::before {
+  opacity: 0.9;
+  animation-play-state: running;
 }
 
 .search-trigger:hover {
   border-color: var(--control-border-strong);
   color: var(--text-1);
+  box-shadow:
+    0 2px 12px -5px var(--primary-shadow),
+    var(--shadow-control);
+}
+
+.search-trigger:active {
+  box-shadow: var(--shadow-raised-pressed);
 }
 
 .st-icon {
   flex: none;
   color: var(--text-3);
+  transition:
+    transform 300ms var(--ease-spring),
+    color 160ms ease-out;
+}
+
+.search-trigger:hover .st-icon {
+  color: var(--primary);
+  transform: scale(1.12) rotate(-8deg);
+}
+
+.st-text {
+  transition: color 160ms ease-out;
+}
+
+.search-trigger:hover .st-text {
+  color: var(--text-2);
 }
 
 .st-text {
@@ -442,6 +513,21 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+.st-keys .kbd {
+  transition:
+    transform 180ms var(--ease-spring),
+    border-color 140ms ease-out;
+}
+
+.search-trigger:hover .st-keys .kbd {
+  transform: translateY(-1px);
+  border-color: var(--kbd-edge);
+}
+
+.search-trigger:active .st-keys .kbd {
+  transform: translateY(1px);
 }
 
 /* ===== 打开态：遮罩 + 600px 白卡浮窗 ===== */
@@ -776,17 +862,26 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 
-/* 浮窗进出：0.15s 淡入 + 轻微缩放 / 上收 */
-.search-modal-enter-active,
-.search-modal-leave-active {
+/* 浮窗进出：轻微下坠回弹展开（spring）+ 快速上收 */
+.search-modal-enter-active {
   transition:
-    opacity 150ms ease-out,
-    transform 180ms var(--ease-out);
+    opacity 180ms ease-out,
+    transform 300ms var(--ease-spring);
 }
 
-.search-modal-enter-from,
+.search-modal-leave-active {
+  transition:
+    opacity 140ms ease-out,
+    transform 170ms var(--ease-out);
+}
+
+.search-modal-enter-from {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.94);
+}
+
 .search-modal-leave-to {
   opacity: 0;
-  transform: scale(0.98) translateY(4px);
+  transform: translateY(-4px) scale(0.97);
 }
 </style>

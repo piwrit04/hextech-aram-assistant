@@ -191,13 +191,21 @@ const guideGroups = GUIDE_GROUPS.map((group) => {
 assert(guideAugIds.size === 13, `攻略数量应为 13，实际 ${guideAugIds.size}`)
 
 /* ---------- 3.5 设计标准派生字段（DESIGN.md §1.4 / §6.3 / §7.6） ---------- */
-// 强度档位：由胜率派生（保留两位小数比较），OP ≥55 / T0 53–55 / T1 50–53 / T2 <50
-function tierOfWr(wr) {
-  const v = Number(Number(wr || 0).toFixed(2))
-  if (v >= 55) return 'OP'
-  if (v >= 53) return 'T0'
-  if (v >= 50) return 'T1'
-  return 'T2'
+// 强度档位：参考 101.qq.com 的 T 级算法（按排名百分位分段，T0–T4 五档，无 OP）
+// 101 前端 Ai(rank, total)：T0 ≤4%、T1 ≤15%、T2 ≤30%、T3 ≤40%、其余 T4
+function tierOfRank(rank, total) {
+  const r = Number(rank) || 0
+  const t = Number(total) || 0
+  if (r <= 0 || t <= 0) return 'T4'
+  const t0 = Math.max(1, Math.round(t * 0.04))
+  const t1 = Math.max(t0, Math.round(t * 0.15))
+  const t2 = Math.max(t1, Math.round(t * 0.3))
+  const t3 = Math.max(t2, Math.round(t * 0.4))
+  if (r <= t0) return 'T0'
+  if (r <= t1) return 'T1'
+  if (r <= t2) return 'T2'
+  if (r <= t3) return 'T3'
+  return 'T4'
 }
 
 // 全拼（无声调、仅字母）与首字母（供搜索 L2–L4 使用）
@@ -215,7 +223,7 @@ const lightInkIds = new Set(
 )
 
 for (const hero of heroes) {
-  hero.tier = tierOfWr(hero.wr)
+  hero.tier = tierOfRank(hero.rank, heroes.length)
   Object.assign(hero, pyOf(hero.name))
 }
 for (const aug of augments) {

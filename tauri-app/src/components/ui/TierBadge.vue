@@ -2,19 +2,24 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  tier: { type: String, default: 'T2' },
+  tier: { type: String, default: 'T4' },
 })
 
+// 参考 101.qq.com：按排名百分位分 T0–T4（T0 前 4% / T1 前 15% / T2 前 30% / T3 前 40% / 其余 T4）
 const TIER_RULE = {
-  OP: '胜率 ≥ 55.00%',
-  T0: '胜率 53.00%–55.00%',
-  T1: '胜率 50.00%–53.00%',
-  T2: '胜率 < 50.00%',
+  T0: '排名前 4%',
+  T1: '排名 4%–15%',
+  T2: '排名 15%–30%',
+  T3: '排名 30%–40%',
+  T4: '排名 40% 之后',
 }
 
-const key = computed(() => String(props.tier || 'T2').toUpperCase())
+const key = computed(() => {
+  const k = String(props.tier || 'T4').toUpperCase()
+  return TIER_RULE[k] ? k : 'T4'
+})
 const cls = computed(() => 't-' + key.value.toLowerCase())
-const tip = computed(() => `强度 ${key.value}：${TIER_RULE[key.value] || ''}`)
+const tip = computed(() => `强度 ${key.value}：${TIER_RULE[key.value]}`)
 </script>
 
 <template>
@@ -22,43 +27,38 @@ const tip = computed(() => `强度 ${key.value}：${TIER_RULE[key.value] || ''}`
 </template>
 
 <style scoped>
-/* DESIGN.md §1.4：OP / T0 / T1 / T2，固定 44×24 胶囊 */
+/* 101.qq.com 同款盾形 T 级徽章：T0 红 / T1 蓝 / T2 青 / T3 金 / T4 灰，米白字 */
 .tier-badge {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  font-size: 12px;
-  font-weight: 700;
+  width: 26px;
+  height: 30px;
+  padding-bottom: 4px;
+  background: var(--tier-bg, var(--tier-t4-bg));
+  color: var(--tier-text);
+  font-size: 11.5px;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.14);
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 50% 100%, 0 75%);
+  user-select: none;
   white-space: nowrap;
 }
 
-.t-op {
-  background: var(--tier-op-bg);
-  border-color: var(--tier-op-border);
-  color: var(--tier-op-text);
-  box-shadow: var(--tier-op-shadow);
-}
-
 .t-t0 {
-  background: var(--tier-t0-bg);
-  border-color: var(--tier-t0-border);
-  color: var(--tier-t0-text);
+  --tier-bg: var(--tier-t0-bg);
 }
-
 .t-t1 {
-  background: var(--tier-t1-bg);
-  border-color: var(--tier-t1-border);
-  color: var(--tier-t1-text);
+  --tier-bg: var(--tier-t1-bg);
 }
-
 .t-t2 {
-  background: var(--tier-t2-bg);
-  border-color: var(--tier-t2-border);
-  color: var(--tier-t2-text);
+  --tier-bg: var(--tier-t2-bg);
+}
+.t-t3 {
+  --tier-bg: var(--tier-t3-bg);
+}
+.t-t4 {
+  --tier-bg: var(--tier-t4-bg);
 }
 </style>

@@ -133,20 +133,13 @@
   --q-special-border: transparent;
   --q-special-dot: #6c54a8;
 
-  /* ---- 强度胶囊（DESIGN.md §1.4：OP / T0 / T1 / T2，固定 44×24） ---- */
-  --tier-op-bg: #ee7093;
-  --tier-op-text: #ffffff;
-  --tier-op-border: transparent;
-  --tier-op-shadow: 0 2px 8px rgba(238, 112, 147, 0.35);
-  --tier-t0-bg: #f4effb;
-  --tier-t0-text: #6c54a8;
-  --tier-t0-border: #ddd2f2;
-  --tier-t1-bg: #f5f3f8;
-  --tier-t1-text: #565168;
-  --tier-t1-border: #e4dfee;
-  --tier-t2-bg: transparent;
-  --tier-t2-text: #6e6784;
-  --tier-t2-border: #cfc4e3;
+  /* ---- 强度徽章（v0.5.3：参考 101.qq.com T0–T4 五档盾形徽章，色值取自 101 官方图标） ---- */
+  --tier-t0-bg: #e84050;
+  --tier-t1-bg: #0080e0;
+  --tier-t2-bg: #00b8a0;
+  --tier-t3-bg: #f8b800;
+  --tier-t4-bg: #98a0a8;
+  --tier-text: #f7f1de;
   /* 兼容旧令牌名（不再被新组件引用） */
   --tier-s-bg: #ee7093;
   --tier-s-text: #ffffff;
@@ -465,19 +458,6 @@
   --skill-e-bg: rgba(148, 96, 15, 0.26);
   --skill-e-border: #6a4b1d;
   --skill-e-text: #f0c47c;
-  --tier-op-bg: var(--highlight);
-  --tier-op-text: #ffffff;
-  --tier-op-border: transparent;
-  --tier-op-shadow: 0 2px 8px rgba(214, 90, 130, 0.45);
-  --tier-t0-bg: rgba(197, 180, 229, 0.16);
-  --tier-t0-text: #d9ccf5;
-  --tier-t0-border: #45386a;
-  --tier-t1-bg: rgba(255, 255, 255, 0.05);
-  --tier-t1-text: #cfc9de;
-  --tier-t1-border: #3a3348;
-  --tier-t2-bg: transparent;
-  --tier-t2-text: #9a92b2;
-  --tier-t2-border: #4a3f5e;
   --q-gold-bg: #94600f;
   --q-gold-text: #ffffff;
   --q-gold-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -514,11 +494,6 @@
   --tier-s-bg: var(--highlight);
   --tier-s-border: transparent;
   --tier-s-shadow: 0 3px 10px -2px rgba(40, 28, 65, 0.22);
-  --tier-op-bg: var(--highlight);
-  --tier-op-shadow: 0 2px 8px rgba(147, 112, 216, 0.35);
-  --tier-t0-bg: #f4effb;
-  --tier-t0-text: #6c4cb8;
-  --tier-t0-border: #ddd2f2;
   --tier-a-bg: #f4effb;
   --tier-a-text: #6c4cb8;
   --tier-a-border: #ddd2f2;
@@ -550,11 +525,6 @@
   --q-prism-bg: var(--highlight);
   --tier-s-bg: var(--highlight);
   --tier-s-shadow: 0 3px 12px -2px rgba(147, 112, 216, 0.5);
-  --tier-op-bg: var(--highlight);
-  --tier-op-shadow: 0 2px 8px rgba(147, 112, 216, 0.5);
-  --tier-t0-bg: rgba(197, 180, 229, 0.16);
-  --tier-t0-text: #d9ccf5;
-  --tier-t0-border: #45386a;
   --tier-a-bg: rgba(197, 180, 229, 0.16);
   --tier-a-text: #d9ccf5;
   --tier-a-border: #45386a;
@@ -580,11 +550,6 @@
   --tier-s-bg: var(--highlight);
   --tier-s-border: transparent;
   --tier-s-shadow: 0 3px 10px -2px rgba(40, 28, 65, 0.22);
-  --tier-op-bg: var(--highlight);
-  --tier-op-shadow: 0 2px 8px rgba(45, 82, 183, 0.35);
-  --tier-t0-bg: #eef2fb;
-  --tier-t0-text: #2546a0;
-  --tier-t0-border: #c8d4f0;
   --tier-a-bg: #eef2fb;
   --tier-a-text: #2546a0;
   --tier-a-border: #c8d4f0;
@@ -616,11 +581,6 @@
   --q-prism-bg: var(--highlight);
   --tier-s-bg: var(--highlight);
   --tier-s-shadow: 0 3px 12px -2px rgba(45, 82, 183, 0.5);
-  --tier-op-bg: var(--highlight);
-  --tier-op-shadow: 0 2px 8px rgba(45, 82, 183, 0.5);
-  --tier-t0-bg: rgba(143, 168, 245, 0.16);
-  --tier-t0-text: #b9c8fa;
-  --tier-t0-border: #34477a;
   --tier-a-bg: rgba(143, 168, 245, 0.16);
   --tier-a-text: #b9c8fa;
   --tier-a-border: #34477a;

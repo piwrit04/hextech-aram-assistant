@@ -53,4 +53,8 @@ export const ICON_PATHS = {
   tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5V20h2.5l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2-2 2.6-2.6Z"/>',
   heart: '<path d="M12 20s-7-4.4-7-9.5A3.9 3.9 0 0 1 12 7.6 3.9 3.9 0 0 1 19 10.5C19 15.6 12 20 12 20Z"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+  panelLeftClose:
+    '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m16 9.5-2.5 2.5 2.5 2.5"/>',
+  panelLeftOpen:
+    '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m13.5 9.5 2.5 2.5-2.5 2.5"/>',
 }

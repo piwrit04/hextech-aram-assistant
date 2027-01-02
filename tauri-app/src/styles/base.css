@@ -108,7 +108,12 @@ img {
   z-index: 30;
 }
 
-/* 窄窗口：侧栏收成 76px 图标栏，主内容同步左移 */
+/* 手动收起侧边栏：壳层令牌切到 76px 图标栏（主内容与悬浮搜索同步） */
+.app-shell.is-sidebar-collapsed {
+  --sidebar-w: 76px;
+}
+
+/* 窄窗口：侧栏自动收成 76px 图标栏，主内容同步左移 */
 @media (max-width: 1120px) {
   :root {
     --sidebar-w: 76px;

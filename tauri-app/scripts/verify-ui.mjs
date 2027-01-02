@@ -125,6 +125,19 @@ const shell = await evaluate(`(() => {
 checkTrue('侧边栏：导航项与选中块圆角 12px（与按钮/按钮组同档），项高 34、间距 2，选中纯粉平铺白字', shell.navRadius === '12px' && shell.pillRadius === '12px' && shell.navH === '34px' && shell.navGap === '2px' && shell.activeBg === 'rgb(238, 112, 147)' && shell.activeImg === 'none' && shell.activeColor === 'rgb(255, 255, 255)', JSON.stringify({ navRadius: shell.navRadius, pillRadius: shell.pillRadius, navH: shell.navH, gap: shell.navGap }))
 checkTrue('侧边栏：分组收紧（标题 margin-top 10 / padding 0 10 4 / 字号 11 灰），slogan 槽位高 16px', shell.labelPad === '0px 10px 4px' && shell.labelMarginTop === '10px' && shell.labelSize === '11px' && shell.labelColor === 'rgb(110, 103, 132)' && shell.sloganH === '16px', JSON.stringify({ pad: shell.labelPad, mt: shell.labelMarginTop, size: shell.labelSize, color: shell.labelColor, sloganH: shell.sloganH }))
 checkTrue('侧边栏底部两个数值胶囊统一中性（无蓝无粉字）', shell.vals.length === 2 && shell.vals.every((v) => v.bg === 'rgb(245, 245, 248)' && v.color === 'rgb(74, 62, 96)'), JSON.stringify(shell.vals))
+const sideLayout = await evaluate(`(() => {
+  const cs = (el) => getComputedStyle(el)
+  const sb = document.querySelector('.sidebar'); const brand = document.querySelector('.brand'); const nav = document.querySelector('.nav')
+  const toggle = document.querySelector('.topbar .sidebar-toggle')
+  return { padTop: cs(sb).paddingTop, brandPadBottom: cs(brand).paddingBottom, brandTop: Math.round(brand.getBoundingClientRect().top), navTop: Math.round(nav.getBoundingClientRect().top), gapLogoNav: Math.round(nav.getBoundingClientRect().top - brand.querySelector('.brand-mark').getBoundingClientRect().bottom), toggle: !!toggle, toggleLabel: toggle?.getAttribute('aria-label'), toggleSize: toggle ? [Math.round(toggle.getBoundingClientRect().width), Math.round(toggle.getBoundingClientRect().height)] : null }
+})()`)
+checkTrue('侧边栏整体下移：顶部内距 34 / Logo 距顶下移 / Logo 与导航留白 56 大幅拉开；控制栏左侧有收起按钮（32×32）', sideLayout.padTop === '34px' && sideLayout.brandPadBottom === '56px' && sideLayout.gapLogoNav >= 56 && sideLayout.toggle && sideLayout.toggleLabel === '收起侧边栏' && sideLayout.toggleSize.join('x') === '32x32', JSON.stringify(sideLayout))
+await clickSel('.topbar .sidebar-toggle'); await sleep(420)
+const sideCollapsed = await evaluate(`(() => { const cs = (el) => getComputedStyle(el); return { shell: document.querySelector('.app-shell').classList.contains('is-sidebar-collapsed'), w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), labelDisplay: cs(document.querySelector('.nav-group-label')).display, textDisplay: cs(document.querySelector('.brand-text')).display, label: document.querySelector('.topbar .sidebar-toggle')?.getAttribute('aria-label'), stored: localStorage.getItem('hexarchive.sidebar'), mainLeft: Math.round(document.querySelector('.app-main').getBoundingClientRect().left) } })()`)
+checkTrue('侧边栏收起：宽 76、主内容左移同步、品牌文字/分组标题隐藏、按钮变「展开侧边栏」并持久化', sideCollapsed.shell && sideCollapsed.w === 76 && sideCollapsed.mainLeft === 76 && sideCollapsed.labelDisplay === 'none' && sideCollapsed.textDisplay === 'none' && sideCollapsed.label === '展开侧边栏' && sideCollapsed.stored === 'collapsed', JSON.stringify(sideCollapsed))
+await clickSel('.topbar .sidebar-toggle'); await sleep(420)
+const sideRestored = await evaluate(`(() => ({ shell: document.querySelector('.app-shell').classList.contains('is-sidebar-collapsed'), w: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), label: document.querySelector('.topbar .sidebar-toggle')?.getAttribute('aria-label'), stored: localStorage.getItem('hexarchive.sidebar') }))()`)
+checkTrue('再次点击展开侧边栏：恢复 232 宽、按钮回「收起侧边栏」', !sideRestored.shell && sideRestored.w === 232 && sideRestored.label === '收起侧边栏' && sideRestored.stored === 'expanded', JSON.stringify(sideRestored))
 
 /* ================= 1. 设计令牌 ================= */
 section('1. 浅色设计令牌')
@@ -186,14 +199,15 @@ const heroRow = await evaluate(`(() => {
     heads: [...head.children].map((c) => c.innerText.trim()), cells: row.children.length, cols,
     bestW: Math.round(best.getBoundingClientRect().width), gapBestArrow: Math.round(arrow.getBoundingClientRect().left - best.getBoundingClientRect().right),
     bestPad: cs(best).paddingLeft, bestHeadPad: bestHead ? cs(bestHead).paddingLeft : null,
-    tier: { text: tier.innerText.trim(), w: Math.round(tier.getBoundingClientRect().width), h: Math.round(tier.getBoundingClientRect().height), radius: cs(tier).borderRadius, bg: cs(tier).backgroundColor, color: cs(tier).color },
+    tier: { text: tier.innerText.trim(), w: Math.round(tier.getBoundingClientRect().width), h: Math.round(tier.getBoundingClientRect().height), clip: cs(tier).clipPath, bg: cs(tier).backgroundColor, color: cs(tier).color },
     wrColor: cs(wr).color,
   }
 })()`)
 check('英雄排行 8 列结构', heroRow.heads, ['排名', '英雄', '强度', '胜率', '登场率', '场次', '推荐海克斯', ''])
 checkTrue('列宽：推荐海克斯列 minmax(180px,1.1fr) 且左 padding 16（表头/单元格一致）、场次列 88px、紧邻 24px 箭头列', heroRow.bestPad === '16px' && heroRow.bestHeadPad === '16px' && heroRow.gapBestArrow === 12 && heroRow.cols[5] === 88 && Math.abs(heroRow.cols[6] / heroRow.cols[1] - 1.1) < 0.06 && heroRow.bestW === Math.round(heroRow.cols[6]) && heroRow.cols[heroRow.cols.length - 1] === 24, JSON.stringify({ bestW: heroRow.bestW, ratio: +(heroRow.cols[6] / heroRow.cols[1]).toFixed(3), pad: heroRow.bestPad, headPad: heroRow.bestHeadPad, cols: heroRow.cols }))
-checkTrue('强度胶囊新体系：OP 为 44×24 胶囊、粉底白字（不再 S/A/B 方块）', heroRow.tier.text === 'OP' && heroRow.tier.w === 44 && heroRow.tier.h === 24 && heroRow.tier.radius === '9999px' && heroRow.tier.bg === 'rgb(238, 112, 147)' && heroRow.tier.color === 'rgb(255, 255, 255)', JSON.stringify(heroRow.tier))
-check('头部数据档位分布（当前快照）', tierCounts, { OP: 6, T0: 15, T1: 44, T2: 108 })
+checkTrue('强度 T 级参考 101.qq.com：T0–T4 五档盾形徽章（26×30、clip-path 尖底、101 官方色 #E84050 米白字）', heroRow.tier.text === 'T0' && heroRow.tier.w === 26 && heroRow.tier.h === 30 && heroRow.tier.clip.includes('polygon') && heroRow.tier.bg === 'rgb(232, 64, 80)' && heroRow.tier.color === 'rgb(247, 241, 222)', JSON.stringify(heroRow.tier))
+check('T 级分布（101 百分位算法：T0 7 / T1 19 / T2 26 / T3 17 / T4 104）', tierCounts, { T0: 7, T1: 19, T2: 26, T3: 17, T4: 104 })
+
 const align = await evaluate(`(() => {
   const head = document.querySelector('.table-head'); const row = document.querySelector('.rank-row')
   const centerDiff = (col, cell) => { const h = head.children[col].getBoundingClientRect(); const c = cell.getBoundingClientRect(); return Math.abs((h.left + h.right) / 2 - (c.left + c.right) / 2) }
@@ -235,6 +249,8 @@ const augTab = await evaluate(`(() => {
   return { pills, iconBgImg: cs(icon).backgroundImage, iconW: Math.round(icon.getBoundingClientRect().width), iconPad: cs(icon).padding, iconBorder: cs(icon).borderTopColor, lightInkCount: document.querySelectorAll('.aug-icon img.is-light-ink').length, lighterFilter: lighter ? cs(lighter).filter : null, heads, sortLabels: [...document.querySelectorAll('.th-sort .th-label')].map((l) => l.innerText) , sortH: sortBtn ? Math.round(sortBtn.getBoundingClientRect().height) : null }
 })()`)
 check('海克斯排行 8 列结构', augTab.heads, ['排名', '海克斯', '品质', '胜率', '胜率变化', '登场率', '场次', ''])
+const deltaCells = await evaluate(`[...document.querySelectorAll('.rank-row .delta')].slice(0, 6).map((e) => ({ text: e.innerText.trim(), icons: e.querySelectorAll('.app-icon').length, color: getComputedStyle(e).color }))`)
+checkTrue('胜率变化列去掉重复箭头：仅 +/- 数值（无 .app-icon），正值绿色', deltaCells.length === 6 && deltaCells.every((d) => d.icons === 0 && /^[+-]/.test(d.text)) && deltaCells[0].color === 'rgb(21, 128, 61)', JSON.stringify(deltaCells))
 checkTrue('品质胶囊四档同构：60×24、实心纯色 + 白字 + 图标 + 阴影（无描边/虚线，四档底色齐全）', augTab.pills.length > 20 && augTab.pills.every((p) => p.w === 60 && p.h === 24 && p.color === 'rgb(255, 255, 255)' && p.shadow && p.border === '0px' && p.icon) && new Set(augTab.pills.map((p) => p.bg)).size === 4, JSON.stringify({ n: augTab.pills.length, bgs: [...new Set(augTab.pills.map((p) => p.bg))], sample: augTab.pills[0] }))
 checkTrue('海克斯图标浅色底衬 = 深色深紫渐变、描边提亮 #8b70b3、padding 4 contain；白墨图标不再加剪影滤镜', augTab.iconBgImg.includes('linear-gradient') && augTab.iconBgImg.includes('69, 54, 89') && augTab.iconPad === '4px' && augTab.iconBorder === 'rgb(139, 112, 179)' && augTab.iconW === 30 && augTab.lightInkCount === lightInkCount && augTab.lighterFilter === 'none', JSON.stringify({ bg: augTab.iconBgImg, pad: augTab.iconPad, border: augTab.iconBorder, w: augTab.iconW, lightInk: augTab.lightInkCount, filter: augTab.lighterFilter }))
 checkTrue('海克斯排序列：胜率 / 胜率变化 / 登场率 / 场次 可排序', JSON.stringify(augTab.sortLabels) === JSON.stringify(['胜率', '胜率变化', '登场率', '场次']) && augTab.sortH > 30, JSON.stringify([augTab.sortLabels, augTab.sortH]))
@@ -248,9 +264,9 @@ const trig = await evaluate(`(() => {
   const ks = [...t.querySelectorAll('.kbd')]
   const last = ks[ks.length - 1]; const lastR = last ? last.getBoundingClientRect() : null
   const k = ks[0] ? cs(ks[0]) : null
-  return { w: Math.round(r.width), h: Math.round(r.height), centerOff: +Math.abs((r.left + r.right) / 2 - window.innerWidth / 2).toFixed(2), radius: cs(t).borderRadius, keycaps: ks.map((x) => x.innerText.trim()), kbdH: k ? k.height : null, kbdRadius: k ? k.borderRadius : null, kbdPad: k ? k.padding : null, kbdMinW: k ? k.minWidth : null, kbdFont: k ? k.fontSize : null, kbdShadow: k ? k.boxShadow : null, kbdW: ks.map((x) => Math.round(x.getBoundingClientRect().width)), gap: ks.length === 2 ? Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) : null, rightInset: lastR ? Math.round(r.right - lastR.right) : null }
+  return { w: Math.round(r.width), h: Math.round(r.height), centerOff: +Math.abs((r.left + r.right) / 2 - window.innerWidth / 2).toFixed(2), radius: cs(t).borderRadius, beamAnim: getComputedStyle(t, '::before').animationName, keycaps: ks.map((x) => x.innerText.trim()), kbdH: k ? k.height : null, kbdRadius: k ? k.borderRadius : null, kbdPad: k ? k.padding : null, kbdMinW: k ? k.minWidth : null, kbdFont: k ? k.fontSize : null, kbdShadow: k ? k.boxShadow : null, kbdW: ks.map((x) => Math.round(x.getBoundingClientRect().width)), gap: ks.length === 2 ? Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) : null, rightInset: lastR ? Math.round(r.right - lastR.right) : null }
 })()`)
-checkTrue('搜索触发器：384×36 胶囊白卡居中；双键帽 Ctrl + K 各 20 高/最小宽 20/padding 0 5/圆角 5/11 号等宽/底部 2px 键程阴影，间距 3 且贴右', trig.w === 384 && trig.h === 36 && trig.centerOff <= 1 && trig.radius === '9999px' && trig.keycaps.join('+') === 'Ctrl+K' && trig.kbdH === '20px' && trig.kbdMinW === '20px' && trig.kbdPad === '0px 5px' && trig.kbdRadius === '5px' && trig.kbdFont === '11px' && trig.kbdShadow.includes('-2px') && trig.gap === 3 && trig.kbdW.every((w) => w >= 20) && trig.rightInset <= 10, JSON.stringify(trig))
+checkTrue('搜索触发器：384×36 白卡居中、圆角 12（与控件一致，不再 9999 胶囊）；Ctrl+K 双键帽 20 高/圆角 5/间距 3 贴右；带流光描边动画', trig.w === 384 && trig.h === 36 && trig.centerOff <= 1 && trig.radius === '12px' && trig.beamAnim.startsWith('search-beam-spin') && trig.keycaps.join('+') === 'Ctrl+K' && trig.kbdH === '20px' && trig.kbdMinW === '20px' && trig.kbdPad === '0px 5px' && trig.kbdRadius === '5px' && trig.kbdFont === '11px' && trig.kbdShadow.includes('-2px') && trig.gap === 3 && trig.kbdW.every((w) => w >= 20) && trig.rightInset <= 10, JSON.stringify(trig))
 await clickSel('.search-trigger'); await sleep(350)
 const modal = await evaluate(`(() => {
   const cs = (el) => getComputedStyle(el)
@@ -436,8 +452,11 @@ checkTrue('设置页仍用旧版平面分段（无 .is-raised、仍有滑块底�
 
 /* ================= 8. 深色主题（按同一标准） ================= */
 section('8. 深色主题（同标准适配）')
-await clickSel('.theme-btn'); await sleep(500)
+await clickSel('.theme-btn')
+const themeAnim = await evaluate(`({ icons: document.querySelectorAll('.theme-btn .theme-ico .app-icon').length, spinning: document.querySelector('.theme-btn').classList.contains('is-spinning'), anim: getComputedStyle(document.querySelector('.theme-btn .theme-ico')).animationName })`)
+await sleep(500)
 check('切换到深色主题（data-theme=dark）', await evaluate(`document.documentElement.dataset.theme`), 'dark')
+checkTrue('主题切换按钮：日/月双图标旋转交错 + 点击 spin 动画与光环', themeAnim.icons === 2 && themeAnim.spinning && themeAnim.anim.startsWith('theme-ico-spin'), JSON.stringify(themeAnim))
 const dtk = await evaluate(`(() => {
   const r = getComputedStyle(document.documentElement)
   const g = (k) => r.getPropertyValue(k).trim().toLowerCase()
@@ -452,10 +471,10 @@ const drank = await evaluate(`(() => {
   const idleTab = document.querySelector('.tab:not(.is-active)'); const activeTab = document.querySelector('.tab.is-active'); const sel = document.querySelector('.select-trigger')
   const kbd = document.querySelector('.kbd'); const card = document.querySelector('.table-card'); const trig = document.querySelector('.search-trigger')
   const row = document.querySelector('.rank-row')
-  const tier = document.querySelector('.rank-row .tier-badge.t-op')
+  const tier = document.querySelector('.rank-row .tier-badge.t-t0')
   return { tabsBg: cs(document.querySelector('.tabs')).backgroundColor, idleTabBg: cs(idleTab).backgroundColor, idleTabBorder: cs(idleTab).borderTopColor, activeBg: cs(activeTab).backgroundColor, selBg: cs(sel).backgroundColor, kbdBg: cs(kbd).backgroundColor, cardBg: cs(card).backgroundColor, trigBg: cs(trig).backgroundColor, trigBorder: cs(trig).borderTopColor, tierText: tier ? tier.innerText.trim() : null, tierBg: tier ? cs(tier).backgroundColor : null, rowHoverNotWhite: true }
 })()`)
-checkTrue('深色排行：页签组无背景、未选中页签 #262133 描边 #3d3450、选中粉底、筛选/搜索触发器/键帽均为深色候选（无白卡）', drank.tabsBg === 'rgba(0, 0, 0, 0)' && drank.idleTabBg === 'rgb(38, 33, 51)' && drank.idleTabBorder === 'rgb(61, 52, 80)' && drank.activeBg === 'rgb(214, 90, 130)' && drank.selBg === 'rgb(38, 33, 51)' && drank.kbdBg === 'rgb(42, 36, 55)' && drank.cardBg === 'rgb(30, 26, 40)' && drank.trigBg === 'rgb(30, 26, 40)' && drank.trigBorder === 'rgb(61, 52, 80)' && drank.tierText === 'OP' && drank.tierBg === 'rgb(214, 90, 130)', JSON.stringify(drank))
+checkTrue('深色排行：页签组无背景、未选中页签 #262133 描边 #3d3450、选中粉底、筛选/搜索触发器/键帽均为深色候选（无白卡）', drank.tabsBg === 'rgba(0, 0, 0, 0)' && drank.idleTabBg === 'rgb(38, 33, 51)' && drank.idleTabBorder === 'rgb(61, 52, 80)' && drank.activeBg === 'rgb(214, 90, 130)' && drank.selBg === 'rgb(38, 33, 51)' && drank.kbdBg === 'rgb(42, 36, 55)' && drank.cardBg === 'rgb(30, 26, 40)' && drank.trigBg === 'rgb(30, 26, 40)' && drank.trigBorder === 'rgb(61, 52, 80)' && drank.tierText === 'T0' && drank.tierBg === 'rgb(232, 64, 80)', JSON.stringify(drank))
 const dwr = await evaluate(`(() => { const g = (c) => { const el = document.querySelector('.rank-row .wr.' + c + ', .rank-row .wr[class*="' + c + '"]'); return el ? getComputedStyle(el).color : null }; const highs = [...document.querySelectorAll('.rank-row .wr.is-high')].map(e => getComputedStyle(e).color); return { high: highs[0] || null } })()`)
 checkTrue('深色胜率着色为浅绿（#5fd08a）', dwr.high === 'rgb(95, 208, 138)', JSON.stringify(dwr))
 await shot('dark-01-ranking-heroes.png')
