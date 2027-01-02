@@ -223,9 +223,9 @@ const topAugments = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-1);
 }
 

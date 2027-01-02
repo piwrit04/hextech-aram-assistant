@@ -648,7 +648,7 @@ const confCols = computed(() => {
 
 /* ---- 通用区块 ---- */
 .sec {
-  padding: 15px 18px 14px;
+  padding: 16px 18px 14px;
 }
 
 .sec-head {
@@ -659,18 +659,20 @@ const confCols = computed(() => {
   margin-bottom: 10px;
 }
 
+/* 标题始终贴卡片左上角 (18px, 16px)：标题自身顶对齐，不随右侧 32px 搜索框在行内居中而上下浮动 */
 .sec-title {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
   flex: 1 1 260px;
+  align-self: flex-start;
 }
 
 .sec-title h2 {
   margin: 0;
   font-size: 15px;
-  line-height: 22px;
+  line-height: 20px;
   font-weight: 700;
   color: var(--text-1);
   white-space: nowrap;

@@ -54,7 +54,7 @@ const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96p
 .build-section {
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 10px;
+  padding: 16px 16px 10px;
   min-width: 0;
 }
 
@@ -68,7 +68,7 @@ const iconRail = computed(() => (props.title === '出门装备' ? '128px' : '96p
 
 .bs-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 700;
   color: var(--text-1);

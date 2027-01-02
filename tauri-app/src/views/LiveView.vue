@@ -195,14 +195,14 @@ const match = computed(() => buildLiveMatch(data.value))
 }
 
 .team-panel {
-  padding: 13px 12px 8px;
+  padding: 16px 12px 8px;
 }
 
 .team-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 4px 9px;
+  padding: 0 6px 9px;
   border-bottom: 1px solid var(--divider);
 }
 

@@ -43,7 +43,7 @@ defineProps({
 .skill-card {
   display: flex;
   flex-direction: column;
-  padding: 14px 16px 12px;
+  padding: 16px 16px 12px;
   min-width: 0;
 }
 
@@ -57,7 +57,7 @@ defineProps({
 
 .sk-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 20px;
   font-weight: 700;
   color: var(--text-1);

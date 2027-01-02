@@ -176,7 +176,7 @@ async function openLink(url, okText) {
 }
 
 .about-card {
-  padding: 15px 16px;
+  padding: 16px 18px;
 }
 
 .ver-row {

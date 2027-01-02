@@ -295,20 +295,20 @@ const maxPick = computed(() => Math.max(1, ...hexPrefs.value.map((a) => a.pick |
 }
 
 .list-card {
-  padding: 13px 14px 6px;
+  padding: 16px 14px 6px;
 }
 
 .list-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-bottom: 8px;
+  padding: 0 4px 8px;
   border-bottom: 1px solid var(--divider);
 }
 
 .list-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   flex: 1;

@@ -99,6 +99,8 @@ const hoverSel = async (sel, ms = 500) => {
 }
 const moveAway = () => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
 
+const cardTitleCheck = (scope) => `(() => { const pick = (cards) => [...cards].map((c) => { const t = c.querySelector('h2, h3, .board-title'); if (!t) return null; const cr = c.getBoundingClientRect(); const tr = t.getBoundingClientRect(); const st = getComputedStyle(t); return { text: t.innerText.replace(/\\s+/g, ' ').trim(), size: st.fontSize, lh: st.lineHeight, weight: st.fontWeight, left: Math.round(tr.left - cr.left), top: Math.round(tr.top - cr.top) } }).filter(Boolean); return pick(document.querySelectorAll(${JSON.stringify(scope)})) })()`
+
 await send('Runtime.enable')
 await send('Page.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
@@ -114,6 +116,7 @@ check('英雄 T 级采用 101 后端 S/A/B/C 映射（T0 21 / T1 26 / T2 48 / T3
 check('海克斯梯度按 101 前端百分位公式（剔除占位后 239 个：T0 10 / T1 26 / T2 36 / T3 24 / T4 143）', augTierCounts, { T0: 10, T1: 26, T2: 36, T3: 24, T4: 143 })
 checkTrue('海克斯详情数据齐备（1134：31 位英雄、4 轮拿取时机、胜率 57.82）', aug1134Extra.heroes.length === 31 && aug1134Extra.timing.length === 4 && aug1134Extra.overview.wr === 57.82, JSON.stringify({ h: aug1134Extra.heroes.length, t: aug1134Extra.timing.length, wr: aug1134Extra.overview.wr }))
 checkTrue('首页已移除「特殊玩法攻略」入口，改为「海克斯排行」', await evaluate(`(() => { const t = document.querySelector('.quick-grid')?.innerText || ''; return t.includes('海克斯排行') && !t.includes('特殊玩法') })()`))
+check('首页白卡片标题：字号 15/20 700、统一位于卡片左上 (19, 17)', await evaluate(cardTitleCheck('.home-view .board')), [{ text: '英雄胜率 Top 3', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 }, { text: '海克斯胜率 Top 3', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 }])
 await shot('desktop-00-home.png')
 
 await goNav('ranking')
@@ -226,6 +229,15 @@ const hd = await evaluate(`(() => {
   const fbody = document.querySelector('.pairs-card .fade-body')
   return { h1, tags, roleChips: document.querySelectorAll('.role-chip').length, guideCard: !!document.querySelector('.guide-card'), specialText: (document.querySelector('.hero-detail')?.innerText || '').includes('特殊玩法'), tiles, builds, spellRows, pairRows: document.querySelectorAll('.pairs-card .pair-row').length, pairMaxH: fbody ? cs(fbody).maxHeight : '', pairH: fbody ? Math.round(fbody.getBoundingClientRect().height) : 0, fadeBtn: !!document.querySelector('.pairs-card .fade-more'), fadeText: document.querySelector('.pairs-card .fade-more')?.innerText.replace(/\\s+/g, ' ').trim(), footUI: document.querySelectorAll('.pairs-card .fold-foot, .pairs-card .fold-btn, .pairs-card .fold-hint').length, rowRadius: cs(document.querySelector('.pairs-card .pair-row')).borderTopLeftRadius, skills, cardRadius: cs(document.querySelector('.hero-head')).borderRadius }
 })()`)
+check('英雄详情白卡片标题（出装 4 卡 / 技能加点 / 召唤师技能 / 推荐海克斯）：字号 15/20 700 全部相同，标题统一位于卡片左上 (19, 17)', await evaluate(cardTitleCheck('.hero-detail .hero-grid > .panel-card, .hero-detail .pairs-card')), [
+  { text: '核心三件套', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '鞋子', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '单件装备', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '出门装备', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '技能加点', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '召唤师技能', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '推荐海克斯', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+])
 checkTrue('英雄详情头部：亚索 / 纯文字定位「战士 · 刺客」/ 无胶囊标签 / 无特殊玩法卡片 / 卡片圆角 16', hd.h1 === '亚索' && hd.tags === '战士 · 刺客' && hd.roleChips === 0 && !hd.guideCard && !hd.specialText && hd.cardRadius === '16px', JSON.stringify({ h1: hd.h1, tags: hd.tags, chips: hd.roleChips, guide: hd.guideCard, special: hd.specialText }))
 checkTrue('头部 4 个数据块为 B 级内嵌块（无描边、圆角 12、居中）', hd.tiles.length === 4 && hd.tiles.every((t) => t.border === '0px' && t.radius === '12px' && t.align === 'center'), JSON.stringify(hd.tiles))
 const expectRails = { 核心三件套: 96, 鞋子: 96, 单件装备: 96, 出门装备: 128 }
@@ -347,6 +359,12 @@ const ad = await evaluate(`(() => {
   const dividerOf = (sec, duoClass) => { const d = sec.querySelector(duoClass ? '.' + duoClass : '.duo'); const col2 = d?.querySelector(':scope > .duo-col + .duo-col'); const hw = sec.querySelector('.list-head'); if (!d || !col2 || !hw) return null; const ps = getComputedStyle(col2, '::before'); return { top: ps.top, offset: Math.round(hw.getBoundingClientRect().top - d.getBoundingClientRect().top), left: ps.left, width: ps.width } }
   return { h1: head.querySelector('h1').innerText.trim(), pill: { w: Math.round(pill.getBoundingClientRect().width), h: Math.round(pill.getBoundingClientRect().height), color: cs(pill).color }, tier: tier.innerText.trim(), tierKind: tier.getAttribute('aria-label'), tierGem: !!tier.querySelector('svg .tier-body'), desc: head.querySelector('.aug-desc').innerText.trim().length, tiles, back, rows: fitSec.querySelectorAll('.pair-row').length, fitTitle: fitSec.querySelector('.sec-title')?.innerText.replace(/\\s+/g, ' ').trim(), synTitleSpans: synSec.querySelectorAll('.sec-title > span').length, confTitleSpans: [...confSec.querySelectorAll('.sec-title > span')].map((x) => x.innerText.trim()), helpSyn: helpInfo(synSec), helpConf: helpInfo(confSec), divider: { fit: dividerOf(fitSec, 'duo-fit'), syn: dividerOf(synSec, 'duo-syn'), conf: dividerOf(confSec, null) }, confScrollH: confWrap ? confWrap.scrollHeight : 0, fitCols, fitRankLabels: [...fitSec.querySelectorAll('.pair-thead span:first-child')].map((s) => s.innerText.trim()), posRows, negRows, hasGainSeg: !!fitSec.querySelector('.gain-seg'), hasRoleSelect: !!fitSec.querySelector('.select-trigger'), rowEdge: { fit5: cs(fitSec.querySelectorAll('.pair-row')[4]).borderBottomWidth, syn5: cs(synSec.querySelectorAll('.list-scroll .syn-row')[4]).borderBottomWidth, conf5: cs(confSec.querySelectorAll('.list-scroll .confront-row')[4]).borderBottomWidth, second: cs(fitSec.querySelectorAll('.pair-row')[1]).borderTopWidth }, timing, synColCount: synSec.querySelectorAll('.duo > .duo-col').length, synCols, synRowCount: synSec.querySelectorAll('.list-scroll .syn-row').length, synHeadTexts, synCounts, synFirst, samples, sampleHasUnit, secCount: confSec.querySelector('.sec-count')?.innerText.trim(), confScrollCount: confSec.querySelectorAll('.list-scroll').length, confColCount: confCols.length, confCols, confRows: confAllRows.length, labelGone: !confSec.querySelector('.confront-label'), confHeadTexts, confAlign, confRanks, confMaxH: confWrap ? cs(confWrap).maxHeight : '', confScrollable: confWrap ? confWrap.scrollHeight > confWrap.clientHeight + 2 : false, confSamples: confSampleNums, confTrunc, cardRadius: cs(head).borderRadius }
 })()`)
+check('海克斯详情白卡片标题（适配英雄 / 拿取时机 / 同选联动 / 对阵关系）：字号 15/20 700 全部相同，标题统一位于卡片左上 (19, 17)（含带搜索框的适配英雄）', await evaluate(cardTitleCheck('.augment-detail .sec')), [
+  { text: '适配英雄', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '拿取时机', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '同选联动', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+  { text: '对阵关系', size: '15px', lh: '20px', weight: '700', left: 19, top: 17 },
+])
 checkTrue('海克斯详情头部：标题 / 品质胶囊 60×24 白字 / 梯度 T0 晶石徽章 / 描述完整 / 卡片圆角 16', ad.h1 === '亮出你的剑' && ad.pill.w === 60 && ad.pill.h === 24 && ad.pill.color === 'rgb(255, 255, 255)' && ad.tier === 'T0' && ad.tierGem && ad.tierKind.includes('海克斯梯度 T0') && ad.desc > 10 && ad.cardRadius === '16px', JSON.stringify({ h1: ad.h1, pill: ad.pill, tier: ad.tier, gem: ad.tierGem, kind: ad.tierKind, desc: ad.desc }))
 check('头部 5 个数据块（海克斯排名 / 全局胜率 / 可靠收益 / 登场率 / 对局数）与官方概览一致', ad.tiles.map((t) => `${t.label}=${t.val}`), ['海克斯排名=第 2 名', '全局胜率=57.82%', '可靠收益=+8.17%', '登场率=1.48%', '对局数=16,551,184'])
 checkTrue('数据块为 B 级内嵌块（无描边、圆角 12）；返回按钮为「返回海克斯排行」', ad.tiles.every((t) => t.border === '0px' && t.radius === '12px') && ad.back === '返回海克斯排行', JSON.stringify({ back: ad.back }))

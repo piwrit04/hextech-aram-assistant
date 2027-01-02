@@ -401,15 +401,17 @@ function qualityDesc(level) {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 0 2px 10px;
+  padding: 0 0 10px;
   border-bottom: 1px solid var(--divider);
 }
 
+/* 标题始终贴卡片左上角 (18px, 16px)：不随右侧 32px 筛选控件在行内垂直居中而上下浮动 */
 .pairs-title {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
+  align-self: flex-start;
 }
 
 .pairs-title h2 {
