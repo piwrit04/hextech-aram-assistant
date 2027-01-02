@@ -250,7 +250,6 @@ img {
 .flat-btn:active:not(:disabled) {
   background: var(--control-bg-active);
   border-color: var(--border-pink-strong);
-  transform: translateY(1px);
   box-shadow: var(--shadow-raised-pressed);
 }
 
@@ -294,11 +293,8 @@ img {
   color: var(--primary);
 }
 
-/* ---- 海克斯白墨图标剪影（DESIGN.md §7.6：仅浅色下生效） ---- */
+/* ---- 海克斯白墨图标：底衬深浅色统一为深紫渐变后，白墨图标直接可辨，不再需要剪影滤镜 ---- */
 .is-light-ink {
-  filter: brightness(0) opacity(0.6);
-}
-[data-theme='dark'] .is-light-ink {
   filter: none;
 }
 

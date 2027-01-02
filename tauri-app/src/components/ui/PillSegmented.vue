@@ -129,12 +129,12 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   outline-offset: 2px;
 }
 
-/* ===== 立体卡片分段（DESIGN.md §3.1：未选中=白底描边立体卡，选中=粉色立体卡） ===== */
+/* ===== 卡片式分段（DESIGN.md §3.1 修订：无凹槽背景、无立体底沿，白卡 + 轻微卡片阴影） ===== */
 .pill-seg.is-raised {
-  gap: 3px;
-  padding: 3px;
-  background: var(--seg-track-raised);
-  border: 1px solid var(--chip-border);
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 
 .pill-seg.is-raised .pill-item {
@@ -145,8 +145,7 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   transition:
     background-color 140ms ease-out,
     color 140ms ease-out,
-    box-shadow 140ms ease-out,
-    transform 140ms ease-out;
+    box-shadow 140ms ease-out;
 }
 
 .pill-seg.is-raised .pill-item:hover:not(:disabled):not(.is-active) {
@@ -155,7 +154,6 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
 }
 
 .pill-seg.is-raised .pill-item:active:not(:disabled) {
-  transform: translateY(1px);
   box-shadow: var(--shadow-raised-pressed);
 }
 

@@ -471,19 +471,16 @@ function qualityDesc(level) {
   font-weight: 600;
   box-shadow: var(--shadow-raised);
   transition:
-    transform var(--dur-fast) ease-out,
     box-shadow var(--dur-fast) ease-out,
     border-color var(--dur-fast) ease-out;
 }
 
 .guide-chip:hover {
-  transform: translateY(-1px);
   border-color: var(--border-pink-strong);
   box-shadow: var(--shadow-card-hover);
 }
 
 .guide-chip:active {
-  transform: translateY(1px);
   box-shadow: var(--shadow-raised-pressed);
 }
 

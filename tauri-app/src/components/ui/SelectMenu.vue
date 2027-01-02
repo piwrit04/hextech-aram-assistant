@@ -159,7 +159,6 @@ onBeforeUnmount(() => {
 }
 
 .select-trigger:active:not(:disabled) {
-  transform: translateY(1px);
   box-shadow: var(--shadow-raised-pressed);
 }
 

@@ -81,15 +81,15 @@ function switchTab(key) {
   gap: 8px;
 }
 
-/* 立体卡片分段（DESIGN.md §3.1）：实体凹槽 + 每项独立立体卡 */
+/* 卡片式分段（DESIGN.md §3.1 修订）：无凹槽背景、无立体底沿，仅白卡 + 轻微卡片阴影 */
 .tabs {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-inner);
-  background: var(--seg-track-raised);
-  border: 1px solid var(--chip-border);
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
   flex: none;
 }
 
@@ -112,8 +112,7 @@ function switchTab(key) {
   transition:
     background-color 140ms ease-out,
     color 140ms ease-out,
-    box-shadow 140ms ease-out,
-    transform 140ms ease-out;
+    box-shadow 140ms ease-out;
 }
 
 .tab:hover:not(.is-active) {
@@ -121,7 +120,6 @@ function switchTab(key) {
 }
 
 .tab:active {
-  transform: translateY(1px);
   box-shadow: var(--shadow-raised-pressed);
 }
 

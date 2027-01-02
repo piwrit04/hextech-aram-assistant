@@ -188,15 +188,15 @@
   --shadow-card-hover: 0 2px 4px rgba(40, 28, 65, 0.06), 0 14px 30px -12px rgba(40, 28, 65, 0.14);
   --shadow-pop: 0 16px 40px -12px rgba(40, 28, 65, 0.18), 0 2px 8px rgba(40, 28, 65, 0.06);
   --shadow-control: 0 1px 2px rgba(40, 28, 65, 0.06);
-  --shadow-raised: inset 0 1px 0 #ffffff, 0 2px 0 #d9d0e8, 0 2px 4px rgba(40, 28, 65, 0.08);
-  --shadow-raised-active: 0 2px 0 rgba(74, 62, 96, 0.2), 0 4px 10px -4px rgba(236, 112, 147, 0.4);
+  --shadow-raised: 0 1px 2px rgba(40, 28, 65, 0.06), 0 2px 6px -2px rgba(40, 28, 65, 0.08);
+  --shadow-raised-active: 0 2px 6px -1px rgba(238, 112, 147, 0.34), 0 1px 2px rgba(40, 28, 65, 0.05);
   --shadow-brand: 0 8px 18px -6px rgba(238, 112, 147, 0.42);
   --shadow-modal: 0 24px 60px -18px rgba(30, 20, 50, 0.38);
 
-  /* ---- 海克斯图标底衬（DESIGN.md §7.6：浅色浅紫底，不用黑底；深色保持原深紫渐变） ---- */
-  --aug-tile-bg: #f1eef9;
-  --aug-tile-border: #d8d0ea;
-  --aug-tile-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(40, 28, 65, 0.08);
+  /* ---- 海克斯图标底衬（DESIGN.md §7.6：浅色直接沿用深色深紫渐变，图标本身为浅色线稿才看得清） ---- */
+  --aug-tile-bg: linear-gradient(145deg, #453659 0%, #261d33 100%);
+  --aug-tile-border: #6a5488;
+  --aug-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 3px rgba(40, 28, 65, 0.22);
 
   /* ---- 立体按压按钮（深色边沿 + 受光面 + 按压位移） ---- */
   --press-edge: #e3dcee;
@@ -245,7 +245,7 @@
   --search-overlay-bg: rgba(36, 28, 56, 0.28);
   --focus-glow: rgba(238, 112, 147, 0.16);
   --res-hit-bg: rgba(238, 112, 147, 0.18);
-  --shadow-raised-pressed: inset 0 1px 0 #ffffff, 0 1px 0 #d9d0e8, 0 1px 2px rgba(40, 28, 65, 0.08);
+  --shadow-raised-pressed: 0 1px 1px rgba(40, 28, 65, 0.06);
   --press-solid-edge: rgba(74, 62, 96, 0.24);
   --press-solid-shadow: rgba(238, 112, 147, 0.38);
   --press-solid-inset: rgba(255, 255, 255, 0.3);
@@ -425,9 +425,9 @@
   --press-inset: rgba(255, 255, 255, 0.06);
 
   /* 新增令牌的深色等值（不改动上方任何既有深色令牌） */
-  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #120e19, 0 2px 4px rgba(0, 0, 0, 0.45);
-  --shadow-raised-active: 0 2px 0 rgba(0, 0, 0, 0.4), 0 4px 10px -4px rgba(214, 90, 130, 0.48);
-  --shadow-raised-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #120e19, 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px -2px rgba(0, 0, 0, 0.32);
+  --shadow-raised-active: 0 2px 8px -2px rgba(214, 90, 130, 0.42), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-raised-pressed: 0 1px 1px rgba(0, 0, 0, 0.32);
   --seg-track-raised: #1a1624;
   --pos: #5fd08a;
   --pos-soft: rgba(95, 208, 138, 0.12);
