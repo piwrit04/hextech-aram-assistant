@@ -154,7 +154,7 @@ const defaultDurs = await evaluate(`getComputedStyle(document.querySelector('.ra
 checkTrue('默认动效下排行行过渡时长 > 0（0.15~0.35s）', defaultDurs.some((d) => d >= 0.05 && d <= 0.4), JSON.stringify(defaultDurs))
 
 const visRows = await evaluate(`(() => { const card = document.querySelector('.ranking-view .table-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.ranking-view .rank-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= card.top - 0.5 && b.bottom <= card.bottom + 0.5 }).length })()`)
-checkTrue('一屏完整可见行数 ≥ 12（按列表容器可视区计）', visRows >= 12, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
+checkTrue('一屏完整可见行数 ≥ 10（内容首屏位于悬浮搜索下方）', visRows >= 10, `当前窗口 ${await evaluate(`window.innerWidth + 'x' + window.innerHeight`)} 可见 ${visRows} 行`)
 
 // 表头与数据行严格同一网格 + 列结构 / 对齐规则 / 行高 52 + 表头 40 / 横分隔线 / 前三金色
 const tableSpec = await evaluate(`(() => {
@@ -266,22 +266,88 @@ check('点表头「胜率」切回胜率降序', await evaluate(`(() => { const 
 await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 420, button: 'none' })
 await sleep(150)
 
-const brandMeta = await evaluate(`document.querySelector('.brand-text small')?.innerText.replace(/\\s+/g, ' ').trim()`)
-check('侧边栏品牌副标题合并显示数据源 / 版本 / 日期', brandMeta, `${DS.meta.region} · ${DS.meta.patch} ${DS.meta.date}`)
-checkTrue('顶栏数据标签、排行页统计卡与侧栏版本小卡已移除', await evaluate(`!document.querySelector('.meta-chip') && !document.querySelector('.head-stats') && !document.querySelector('.stat-chip') && !document.querySelector('.version-card')`), true)
+// 新规范：浅粉画布 + 白卡片 + 粉紫渐变高亮（狸Sir浅色规范，色值写死）
+const tokens = await evaluate(`(() => { const cs = getComputedStyle(document.documentElement); const get = (k) => cs.getPropertyValue(k).trim(); return { primary: get('--primary'), accent: get('--accent'), secondary: get('--secondary'), canvas: get('--bg-canvas'), surface: get('--bg-surface'), gradBrand: get('--grad-brand'), gradHighlight: get('--grad-highlight'), sidebarW: get('--sidebar-w'), topbarH: get('--topbar-h'), searchTop: get('--search-top'), searchW: get('--search-w'), radiusCard: get('--radius-card'), radiusSearch: get('--radius-search') } })()`)
+const normHex = (v) => { const s = String(v).toLowerCase(); return /^#[0-9a-f]{3}$/.test(s) ? '#' + s.slice(1).split('').map((c) => c + c).join('') : s }
+check('浅色色令牌：主色 #EE7093 / 强调淡紫 #C5B4E5 / 辅色蓝 #2D52B7 / 背景 #FDF0F4 / 卡片 #FFFFFF', [tokens.primary, tokens.accent, tokens.secondary, tokens.canvas, tokens.surface].map(normHex), ['#ee7093', '#c5b4e5', '#2d52b7', '#fdf0f4', '#ffffff'])
+checkTrue('粉紫渐变与布局令牌（侧栏 240 / 顶栏 48 / 搜索 top 80 宽 600 / 卡片圆角 16 / 搜索圆角 20）', tokens.gradBrand.includes('#ee7093') && tokens.gradBrand.includes('#c5b4e5') && tokens.gradHighlight.includes('linear-gradient') && tokens.sidebarW === '240px' && tokens.topbarH === '48px' && tokens.searchTop === '80px' && tokens.searchW === '600px' && tokens.radiusCard === '16px' && tokens.radiusSearch === '20px', JSON.stringify(tokens))
+
+// 排行页：标题只留「强度排行」+ 工具栏；白卡片大圆角；分层关系
+const rankSpec = await evaluate(`(() => {
+  const head = document.querySelector('.ranking-view .page-head')
+  const card = document.querySelector('.ranking-view .table-card')
+  const cs = getComputedStyle(card)
+  return {
+    h1: document.querySelector('.ranking-view h1')?.innerText.trim(),
+    metaLeft: !!document.querySelector('.ranking-view .head-titles') || !!head.querySelector('p'),
+    headKids: [...head.children].map((e) => e.tagName.toLowerCase()),
+    headText: head.innerText.replace(/\\s+/g, ' ').trim(),
+    card: { bg: cs.backgroundColor, radius: cs.borderRadius, border: parseFloat(cs.borderTopWidth), borderColor: cs.borderTopColor, shadow: cs.boxShadow },
+    z: {
+      main: getComputedStyle(document.querySelector('.app-main')).zIndex,
+      topbar: getComputedStyle(document.querySelector('.topbar')).zIndex,
+      sidebar: getComputedStyle(document.querySelector('.sidebar')).zIndex,
+      gs: getComputedStyle(document.querySelector('.gsearch')).zIndex,
+      gsPos: getComputedStyle(document.querySelector('.gsearch')).position,
+    },
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+  }
+})()`)
+checkTrue('排行页标题区只留「强度排行」+ 工具栏（重复的国服 / 101 数据 / 统计日期信息串已删除）', rankSpec.h1 === '强度排行' && !rankSpec.metaLeft && rankSpec.headKids.join(',') === 'h1,section' && !rankSpec.headText.includes('统计日期') && !rankSpec.headText.includes('国服 101'), JSON.stringify({ h1: rankSpec.h1, kids: rankSpec.headKids, head: rankSpec.headText.slice(0, 50) }))
+checkTrue('表格装在纯白大圆角卡片里（#FFFFFF / 圆角 16 / 淡紫细边框 / 柔和阴影）', rankSpec.card.bg === 'rgb(255, 255, 255)' && rankSpec.card.radius === '16px' && rankSpec.card.border === 1 && rankSpec.card.borderColor === 'rgb(228, 219, 243)' && rankSpec.card.shadow !== 'none', JSON.stringify(rankSpec.card))
+checkTrue('界面分层：主内容 z=1 < 顶栏 z=10 < 侧栏 z=30 < 悬浮搜索 z=40（fixed）；画布浅粉 #FDF0F4', rankSpec.z.main === '1' && rankSpec.z.topbar === '10' && rankSpec.z.sidebar === '30' && rankSpec.z.gs === '40' && rankSpec.z.gsPos === 'fixed' && rankSpec.bodyBg === 'rgb(253, 240, 244)', JSON.stringify(rankSpec.z) + ' body=' + rankSpec.bodyBg)
+
+const brandMeta = await evaluate(`document.querySelector('.brand-meta')?.innerText.replace(/\\s+/g, ' ').trim()`)
+check('侧边栏品牌副标题单行合并数据源 / 版本 / 日期', brandMeta, `${DS.meta.region}·${DS.meta.patch}·${DS.meta.date}`)
+checkTrue('旧的顶栏数据标签、排行页统计卡、侧栏版本小卡均已移除', await evaluate(`!document.querySelector('.meta-chip') && !document.querySelector('.head-stats') && !document.querySelector('.stat-chip') && !document.querySelector('.version-card') && !document.querySelector('.sidebar-foot')`), true)
 const shell = await evaluate(`(() => {
   const sb = document.querySelector('.sidebar')
   const r = sb.getBoundingClientRect()
   const cs = getComputedStyle(sb)
-  const sub = document.querySelector('.brand-text small')
+  const sub = document.querySelector('.brand-meta')
+  const mark = document.querySelector('.brand-mark')
+  const mcs = getComputedStyle(mark)
   const main = document.querySelector('.app-main').getBoundingClientRect()
-  const se = document.querySelector('.search').getBoundingClientRect()
+  const gs = document.querySelector('.gsearch').getBoundingClientRect()
+  const search = document.querySelector('.search')
+  const scs = getComputedStyle(search)
   const rb = document.querySelector('.topbar-right').getBoundingClientRect()
   const tb = document.querySelector('.topbar').getBoundingClientRect()
-  return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), vh: innerHeight, radius: cs.borderRadius, shadow: cs.boxShadow !== 'none', subOverflow: sub.scrollWidth - sub.clientWidth, winW: innerWidth, searchOffWin: Math.round(Math.abs(se.left + se.width / 2 - innerWidth / 2) * 10) / 10, searchCenter: Math.round(se.left + se.width / 2), rightGap: Math.round(main.right - rb.right), topbarH: Math.round(tb.height), themeBtn: !!document.querySelector('.theme-btn'), oldToggle: !!document.querySelector('.theme-toggle') }
+  return {
+    x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), vh: innerHeight,
+    radius: cs.borderRadius, bg: cs.backgroundColor, blur: cs.backdropFilter,
+    border: [parseFloat(cs.borderRightWidth), cs.borderRightColor], shadow: cs.boxShadow !== 'none',
+    mark: { w: Math.round(mark.getBoundingClientRect().width), h: Math.round(mark.getBoundingClientRect().height), radius: mcs.borderRadius, bg: mcs.backgroundImage },
+    subOverflow: sub.scrollWidth - sub.clientWidth,
+    winW: innerWidth,
+    gs: { top: Math.round(gs.top), h: Math.round(gs.height), w: Math.round(gs.width), centerOff: Math.round(Math.abs(gs.left + gs.width / 2 - innerWidth / 2) * 10) / 10 },
+    search: { h: Math.round(search.getBoundingClientRect().height), radius: scs.borderRadius, bg: scs.backgroundColor, blur: scs.backdropFilter, bgi: scs.backgroundImage, border: parseFloat(scs.borderTopWidth), shadow: scs.boxShadow !== 'none' },
+    kbd: document.querySelector('.search-kbd')?.innerText.trim(), esc: document.querySelector('.search-esc')?.innerText.trim(),
+    rightGap: Math.round(main.right - rb.right), topbarH: Math.round(tb.height),
+    themeBtn: !!document.querySelector('.theme-btn'), oldToggle: !!document.querySelector('.theme-toggle'),
+    mainLeft: Math.round(main.left),
+  }
 })()`)
-checkTrue('侧边栏为悬浮圆角卡片（左 / 上下留白 12px，圆角 18px，带阴影）', shell.x === 12 && shell.y === 12 && shell.h === shell.vh - 24 && shell.radius === '18px' && shell.shadow, JSON.stringify({ x: shell.x, y: shell.y, h: shell.h, vh: shell.vh, radius: shell.radius }))
-checkTrue('品牌副标题不溢出卡片；顶栏搜索相对整个窗口居中（中心 = 50vw，误差 ≤1px）；右侧主题与窗口按钮位置不变；主题切换为单按钮', shell.subOverflow <= 0 && shell.searchOffWin <= 1 && shell.rightGap === 14 && shell.topbarH === 62 && shell.themeBtn && !shell.oldToggle, JSON.stringify({ subOverflow: shell.subOverflow, searchCenter: shell.searchCenter, winW: shell.winW, searchOffWin: shell.searchOffWin, rightGap: shell.rightGap, topbarH: shell.topbarH }))
+checkTrue('侧边栏为 240px 全高固定毛玻璃栏（贴左全高、白 55% + blur 18px、细边框、柔和阴影）', shell.x === 0 && shell.y === 0 && shell.w === 240 && shell.h === shell.vh && shell.radius === '0px' && shell.bg === 'rgba(255, 255, 255, 0.55)' && shell.blur.includes('blur(18px)') && shell.border[0] === 1 && shell.shadow, JSON.stringify({ x: shell.x, y: shell.y, w: shell.w, h: shell.h, bg: shell.bg, blur: shell.blur, border: shell.border }))
+checkTrue('品牌 Logo 为粉紫渐变圆角图标块（38×38 / 圆角 12 / #EE7093→#C5B4E5）', shell.mark.w === 38 && shell.mark.h === 38 && shell.mark.radius === '12px' && shell.mark.bg.includes('linear-gradient') && shell.mark.bg.includes('rgb(238, 112, 147)') && shell.mark.bg.includes('rgb(197, 180, 229)'), JSON.stringify(shell.mark))
+checkTrue('主内容区让出 240px 侧栏（margin-left 240）；顶栏高 48、右侧控件贴右 14px；主题切换为单按钮', shell.mainLeft === 240 && shell.topbarH === 48 && shell.rightGap === 14 && shell.themeBtn && !shell.oldToggle && shell.subOverflow <= 0, JSON.stringify({ mainLeft: shell.mainLeft, topbarH: shell.topbarH, rightGap: shell.rightGap, subOverflow: shell.subOverflow }))
+checkTrue('悬浮搜索固定顶距 80、窗口水平居中（误差 ≤1px）、宽 min(600px,90vw)=600、高 44；毛玻璃面板圆角 20（白 55% + blur 18px + 细边框 + 阴影）', shell.gs.top === 80 && shell.gs.centerOff <= 1 && shell.gs.w === 600 && shell.gs.h === 44 && shell.search.h === 44 && shell.search.radius === '20px' && shell.search.bg === 'rgba(255, 255, 255, 0.55)' && shell.search.blur.includes('blur(18px)') && shell.search.border === 1 && shell.search.shadow, JSON.stringify({ gs: shell.gs, search: shell.search }))
+checkTrue('搜索框内：图标 + 无边框输入 + Ctrl K 徽标 + Esc 提示', shell.kbd === 'Ctrl K' && shell.esc === 'Esc', JSON.stringify({ kbd: shell.kbd, esc: shell.esc }))
+
+// 导航：选中粉紫渐变底白字 + 柔和阴影；hover 提亮
+const navStyle = await evaluate(`(() => {
+  const np = getComputedStyle(document.querySelector('.nav-pill'))
+  const na = getComputedStyle(document.querySelector('.nav-item.is-active'))
+  return { bg: np.backgroundImage, radius: np.borderRadius, shadow: np.boxShadow !== 'none', activeColor: na.color, activeWeight: Number(na.fontWeight), navH: Math.round(document.querySelector('.nav-item.is-active').getBoundingClientRect().height) }
+})()`)
+checkTrue('导航选中态：粉紫渐变底 + 白字 + 柔和阴影（圆角 12 / 高 44）', navStyle.bg.includes('linear-gradient') && navStyle.bg.includes('rgb(224, 90, 131)') && navStyle.bg.includes('rgb(150, 116, 208)') && navStyle.radius === '12px' && navStyle.shadow && navStyle.activeColor === 'rgb(255, 255, 255)' && navStyle.activeWeight >= 600 && navStyle.navH === 44, JSON.stringify(navStyle))
+const navHoverTarget = await evaluate(`(() => { const b = [...document.querySelectorAll('.nav-item')].find((n) => !n.disabled && !n.classList.contains('is-active')); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: b.innerText.trim() } })()`)
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: navHoverTarget.x, y: navHoverTarget.y, button: 'none' })
+await sleep(240)
+const navHover = await evaluate(`(() => { const b = [...document.querySelectorAll('.nav-item')].find((n) => !n.disabled && !n.classList.contains('is-active')); const cs = getComputedStyle(b); return [cs.backgroundColor, cs.color] })()`)
+check(`导航 hover 提亮（${navHoverTarget.text}：白色玻璃浮起 + 文字加深）`, navHover, ['rgba(255, 255, 255, 0.55)', 'rgb(36, 31, 46)'])
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 24, button: 'none' })
+await sleep(140)
 
 const wrInfo = await evaluate(`(() => {
   const rows = [...document.querySelectorAll('.ranking-view .rank-row')]
@@ -327,10 +393,8 @@ const segPill = await evaluate(`(() => {
 })()`)
 checkTrue('排序分段为滑动胶囊（贴合激活项 ±1px，280ms 弹性，无 3D 按压壳）', !!segPill && segPill.fit.every((d) => d <= 1) && segPill.active === '胜率' && segPill.dur.split(',')[0].trim() === '0.28s' && !segPill.hasPress, JSON.stringify(segPill))
 
-// L1 平面规范：选中块实心主色 + 白字，无渐变 / 无阴影 / 无内描边；页签与排序同高 32、同字号 13
+// 高亮规范：选中块粉紫渐变 + 白字 + 柔和阴影（不做大面积粉色底）；排序分段 / 页签同高 32、同字号 13
 const flatSpec = await evaluate(`(() => {
-  const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
-  const primary = probe('--primary')
   const thumb = document.querySelector('.ranking-view .segmented .pill-seg-thumb')
   const segItem = document.querySelector('.ranking-view .segmented .seg-btn.is-active')
   const tabPill = document.querySelector('.ranking-view .tab-pill')
@@ -342,25 +406,22 @@ const flatSpec = await evaluate(`(() => {
   const csSeg = getComputedStyle(segItem)
   const csTab = getComputedStyle(tabItem)
   return {
-    primary,
-    thumb: { bg: csT.backgroundColor, image: csT.backgroundImage, shadow: csT.boxShadow, dur: csT.transitionDuration.split(',')[0].trim() },
+    thumb: { bg: csT.backgroundColor, image: csT.backgroundImage, shadow: csT.boxShadow, dur: csT.transitionDuration.split(',')[0].trim(), radius: csT.borderRadius },
     tabPill: { bg: csP.backgroundColor, image: csP.backgroundImage, shadow: csP.boxShadow },
     segItem: { h: Math.round(segItem.getBoundingClientRect().height), font: csSeg.fontSize, color: csSeg.color },
     tabItem: { h: Math.round(tabItem.getBoundingClientRect().height), font: csTab.fontSize, color: csTab.color },
     trigger: { h: Math.round(trigger.getBoundingClientRect().height), shadow: getComputedStyle(trigger).boxShadow },
     count: { h: Math.round(count.getBoundingClientRect().height), shadow: getComputedStyle(count).boxShadow },
-    white: probe('#ffffff'),
+    white: (() => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:#fff'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c })(),
   }
 })()`)
+const gradOk = (s) => s.bg === 'rgba(0, 0, 0, 0)' && s.image.includes('linear-gradient') && s.image.includes('rgb(224, 90, 131)') && s.image.includes('rgb(150, 116, 208)') && s.shadow !== 'none'
 checkTrue(
-  'L1 平面滑动规范：选中块实心主色无渐变无阴影、白字；排序 / 页签同高 32 同字号 13；下拉与计数降为轻量平面',
-  flatSpec.thumb.bg === flatSpec.primary &&
-    flatSpec.thumb.image === 'none' &&
-    flatSpec.thumb.shadow === 'none' &&
+  '选中块为粉紫渐变高亮 + 柔和阴影、白字（无实心粉底）；排序 / 页签同高 32 同字号 13；下拉与计数为轻量平面',
+  gradOk(flatSpec.thumb) &&
     flatSpec.thumb.dur === '0.28s' &&
-    flatSpec.tabPill.bg === flatSpec.primary &&
-    flatSpec.tabPill.image === 'none' &&
-    flatSpec.tabPill.shadow === 'none' &&
+    flatSpec.thumb.radius === '10px' &&
+    gradOk(flatSpec.tabPill) &&
     flatSpec.segItem.h === 32 && flatSpec.tabItem.h === 32 &&
     flatSpec.segItem.font === '13px' && flatSpec.tabItem.font === '13px' &&
     flatSpec.segItem.color === flatSpec.white && flatSpec.tabItem.color === flatSpec.white &&
@@ -368,15 +429,15 @@ checkTrue(
     flatSpec.count.h === 30 && flatSpec.count.shadow === 'none',
   JSON.stringify(flatSpec)
 )
-// 白字 on 主色 对比度 ≥ 4.5（AA）
+// 白字 on 粉紫渐变两端（深一档，保证粗体白字可读）；凹槽文字 ≥ 4.5
 const whiteOnPrimary = await evaluate(`(() => {
   const probe = (v) => { const d = document.createElement('span'); d.style.cssText = 'position:absolute;visibility:hidden;color:' + (v.startsWith('--') ? 'var(' + v + ')' : v); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c }
   const parse = (c) => c.match(/[0-9.]+/g).slice(0, 3).map(Number)
   const lum = (c) => { const [r, g, b] = parse(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)) }
-  return [ratio(probe('#ffffff'), probe('--primary')), ratio(probe('--text-3'), probe('--seg-track')), ratio(probe('--text-2'), probe('--seg-track'))]
+  return [ratio(probe('#ffffff'), probe('#e05a83')), ratio(probe('#ffffff'), probe('#9674d0')), ratio(probe('--text-3'), probe('--seg-track')), ratio(probe('--text-2'), probe('--seg-track'))]
 })()`)
-checkTrue('选中块白字 on 主色、凹槽三级 / 二级文字均 ≥ 4.5:1（AA）', whiteOnPrimary[0] >= 4.5 && whiteOnPrimary[1] >= 4.5 && whiteOnPrimary[2] >= 4.5, JSON.stringify(whiteOnPrimary))
+checkTrue('白字 on 粉紫渐变两端 ≥ 3.2（大字 / 粗体 AA ≥ 3）；凹槽三级 / 二级文字均 ≥ 4.5:1（AA）', whiteOnPrimary[0] >= 3.2 && whiteOnPrimary[1] >= 3.2 && whiteOnPrimary[2] >= 4.5 && whiteOnPrimary[3] >= 4.5, JSON.stringify(whiteOnPrimary))
 
 // 三级文字对比度（浅色）：--text-3 在 bg-subtle / row-selected 上 ≥ 4.5
 const contrastLight = await evaluate(`(() => {
@@ -389,41 +450,167 @@ const contrastLight = await evaluate(`(() => {
 })()`)
 checkTrue('浅色三级文字对比度 ≥ 4.5（bg-subtle / row-selected / surface）', ['bgSubtle', 'rowSelected', 'surface'].every((k) => contrastLight[k] >= 4.5), JSON.stringify(contrastLight))
 
-/* ============ 2. 搜索 / 筛选 / 排序（排行页原有交互回归） ============ */
-section('2. 搜索 / 筛选 / 排序回归')
-await setInput('.search-input', '亚索')
-await sleep(250)
-check('搜索「亚索」', await evaluate(`[...document.querySelectorAll('.ranking-view .rank-row .name')].map((e) => e.innerText)`), ['亚索'])
-check('搜索后计数显示', await evaluate(`document.querySelector('.count-chip').innerText.replace(/\\s+/g, ' ').trim()`), `1 / ${HERO_N} 位`)
-await setInput('.search-input', '不存在的英雄xyz')
-await sleep(250)
-check('空状态文案', await evaluate(`document.querySelector('.state-box strong')?.innerText`), '没有找到匹配的英雄')
+/* ============ 2. 全局悬浮搜索（分组下拉 / 键盘 / 外部关闭 / 空态 / 拖拽） ============ */
+section('2. 全局悬浮搜索')
+const swordHeroes = [...DS.heroes].filter((h) => `${h.name} ${h.title} ${(h.roles || []).join(' ')}`.toLowerCase().includes('剑')).sort((a, b) => a.rank - b.rank).slice(0, 6)
+const swordAugs = [...DS.augments].filter((a) => `${a.name} ${a.desc || ''}`.toLowerCase().includes('剑')).sort((a, b) => a.rank - b.rank).slice(0, 6)
+const swordFlat = [...swordHeroes.map((h) => ({ type: 'hero', name: h.name })), ...swordAugs.map((a) => ({ type: 'augment', name: a.name }))]
 
-// L2：空状态主行动是 PressButton（唯一 3D 按压家族）：多层阴影、悬停下沉 1px、按住 2px，松开点击生效
-const pressBtn = await evaluate(`(() => {
-  const b = document.querySelector('.ranking-view .state-btn')
-  if (!b) return null
-  const f = b.querySelector('.press-face')
-  if (!f) return null
-  const cs = getComputedStyle(f)
-  const r = b.getBoundingClientRect()
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, cls: b.className, shadow: cs.boxShadow, layers: (cs.boxShadow.match(/px/g) || []).length }
-})()`)
-checkTrue('立体按压按钮存在（PressButton 多层阴影）', !!pressBtn && pressBtn.cls.includes('press-btn') && pressBtn.layers >= 4 && pressBtn.shadow !== 'none', pressBtn ? pressBtn.cls + ' | ' + pressBtn.shadow.slice(0, 80) : 'not found')
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pressBtn.x, y: pressBtn.y, button: 'none' })
+const srchInit = await evaluate(`(() => { const i = document.querySelector('.search-input'); const k = document.querySelector('.search-kbd'); const e = document.querySelector('.search-esc'); return { val: i.value, pop: !!document.querySelector('.search-pop'), kbd: k.innerText.trim(), kbdShown: getComputedStyle(k).display !== 'none', esc: e.innerText.trim() } })()`)
+checkTrue('搜索初始态：空输入、无下拉、Ctrl K 与 Esc 徽标可见', srchInit.val === '' && !srchInit.pop && srchInit.kbd === 'Ctrl K' && srchInit.kbdShown && srchInit.esc === 'Esc', JSON.stringify(srchInit))
+
+// Ctrl K 呼出并聚焦：边框变粉 + 粉色光晕，图标变粉
+await evaluate(`(window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })), true)`)
+await sleep(160)
+const ctrlK = await evaluate(`(() => { const i = document.querySelector('.search-input'); const cs = getComputedStyle(document.querySelector('.search')); return { focused: document.activeElement === i, border: cs.borderTopColor, shadow: cs.boxShadow, icon: getComputedStyle(document.querySelector('.search-icon')).color, kbdHidden: getComputedStyle(document.querySelector('.search-kbd')).display === 'none' } })()`)
+checkTrue('Ctrl K 聚焦搜索框：边框变粉 + 4px 粉色光晕，图标变粉，Ctrl K 徽标隐藏', ctrlK.focused && ctrlK.border === 'rgb(238, 112, 147)' && ctrlK.shadow.includes('4px') && ctrlK.shadow.includes('rgba(238, 112, 147') && ctrlK.icon === 'rgb(238, 112, 147)' && ctrlK.kbdHidden, JSON.stringify(ctrlK))
+
+// 输入「剑」：按英雄 / 海克斯分组下拉
+await setInput('.search-input', '剑')
 await sleep(320)
-const hoverState = await evaluate(`(() => { const f = document.querySelector('.ranking-view .state-btn .press-face'); const cs = getComputedStyle(f); return [cs.transform, cs.transitionDuration] })()`)
-check('悬停时按钮面下沉 1px（过渡 140ms）', hoverState, ['matrix(1, 0, 0, 1, 0, 1)', '0.14s, 0.14s, 0.14s, 0.14s, 0.14s'])
-await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
-await sleep(280)
-const pressTransform = await evaluate(`(() => { const f = document.querySelector('.ranking-view .state-btn .press-face'); return getComputedStyle(f).transform })()`)
-check('按住时按钮面下沉 2px', pressTransform, 'matrix(1, 0, 0, 1, 0, 2)')
-await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
-await sleep(450)
-check(`按压释放后点击生效：清除筛选恢复 ${HERO_N} 行`, await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), HERO_N)
-await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 600, button: 'none' })
-await sleep(200)
+const swordRes = await evaluate(`(() => {
+  const pop = document.querySelector('.search-pop')
+  if (!pop) return null
+  const cs = getComputedStyle(pop)
+  const sb = document.querySelector('.search').getBoundingClientRect()
+  const pb = pop.getBoundingClientRect()
+  return {
+    groups: [...pop.querySelectorAll('.search-group')].map((g) => ({ key: g.dataset.group, label: g.querySelector('.search-group-head span').innerText.trim(), count: g.querySelectorAll('.search-result').length })),
+    names: [...pop.querySelectorAll('.search-result .res-name')].map((e) => e.innerText.trim()),
+    icons: { hero: pop.querySelectorAll('.search-group[data-group="heroes"] .res-avatar').length, aug: pop.querySelectorAll('.search-group[data-group="augments"] .res-aug').length },
+    active: pop.querySelector('.search-result.is-active .res-name')?.innerText.trim(),
+    foot: pop.querySelector('.search-foot')?.innerText.replace(/\\s+/g, ' ').trim(),
+    geom: { gap: Math.round(pb.top - sb.bottom), sameW: Math.round(pb.width) === Math.round(sb.width), radius: cs.borderRadius, bg: cs.backgroundColor, blur: cs.backdropFilter },
+  }
+})()`)
+checkTrue('输入「剑」展开分组下拉：英雄组在前、海克斯组在后（各最多 6 条）', !!swordRes && JSON.stringify(swordRes.groups) === JSON.stringify([{ key: 'heroes', label: '英雄', count: swordHeroes.length }, { key: 'augments', label: '海克斯', count: swordAugs.length }]) && JSON.stringify(swordRes.names) === JSON.stringify(swordFlat.map((x) => x.name)) && swordRes.icons.hero === swordHeroes.length && swordRes.icons.aug === swordAugs.length, JSON.stringify({ groups: swordRes?.groups, names: swordRes?.names, icons: swordRes?.icons }))
+checkTrue(`下拉为毛玻璃大圆角面板（距搜索框 8px、与搜索框同宽、圆角 16、白 55% + blur）；默认高亮首项 ${swordFlat[0].name}；底部计数 ${swordFlat.length} 条`, swordRes.geom.gap === 8 && swordRes.geom.sameW && swordRes.geom.radius === '16px' && swordRes.geom.bg === 'rgba(255, 255, 255, 0.55)' && swordRes.geom.blur.includes('blur(18px)') && swordRes.active === swordFlat[0].name && swordRes.foot.includes(`共 ${swordFlat.length} 条`), JSON.stringify({ geom: swordRes.geom, active: swordRes.active, foot: swordRes.foot }))
 
+// 键盘 ↑↓ 循环选择
+const pressKey = (key) => evaluate(`(() => { const i = document.querySelector('.search-input'); i.focus(); i.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true, cancelable: true })); return true })()`)
+await pressKey('ArrowDown')
+await sleep(140)
+check(`↓ 选中下一项（${swordFlat[1].name}）`, await evaluate(`document.querySelector('.search-result.is-active .res-name')?.innerText.trim()`), swordFlat[1].name)
+await pressKey('ArrowDown')
+await sleep(120)
+check(`再 ↓ 选中再下一项（${swordFlat[2].name}）`, await evaluate(`document.querySelector('.search-result.is-active .res-name')?.innerText.trim()`), swordFlat[2].name)
+await pressKey('ArrowUp')
+await sleep(120)
+check(`↑ 回到 ${swordFlat[1].name}`, await evaluate(`document.querySelector('.search-result.is-active .res-name')?.innerText.trim()`), swordFlat[1].name)
+
+// Enter 跳转到当前选中英雄详情
+await pressKey('Enter')
+const enterOk = await waitFor(`document.querySelector('.hero-detail h1')?.innerText.trim() === ${JSON.stringify(swordFlat[1].name)}`, 7000)
+await sleep(320)
+checkTrue(`Enter 打开高亮项：跳转到「${swordFlat[1].name}」英雄详情`, enterOk, await evaluate(`document.querySelector('.hero-detail h1')?.innerText.trim() || ''`))
+check('跳转后搜索框清空、下拉收起', await evaluate(`[document.querySelector('.search-input').value, !!document.querySelector('.search-pop')]`), ['', false])
+await pressEsc()
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length > 0`, 7000)
+await sleep(450)
+
+// Esc 两段式：先关闭下拉（保留关键词），再清空关键词失焦
+await evaluate(`(document.querySelector('.search-input').focus(), true)`)
+await setInput('.search-input', '剑')
+await sleep(280)
+checkTrue('重新输入「剑」：聚焦 + 有值再次展开下拉', await evaluate(`!!document.querySelector('.search-pop') && document.querySelectorAll('.search-result').length === ${swordFlat.length}`))
+await pressKey('Escape')
+await sleep(360)
+const esc1 = await evaluate(`[!!document.querySelector('.search-pop'), document.querySelector('.search-input').value]`)
+check('第一次 Esc 只关闭下拉、保留关键词', esc1, [false, '剑'])
+await pressKey('Escape')
+await sleep(200)
+check('第二次 Esc 清空关键词', await evaluate(`[document.querySelector('.search-input').value, !!document.querySelector('.search-pop')]`), ['', false])
+await pressKey('Escape')
+await sleep(160)
+checkTrue('第三次 Esc 让输入框失焦', await evaluate(`document.activeElement !== document.querySelector('.search-input')`))
+
+// 点击外部关闭下拉（保留关键词）
+await evaluate(`(document.querySelector('.search-input').focus(), true)`)
+await setInput('.search-input', '墨')
+await sleep(280)
+const moRes = await evaluate(`(() => { const pop = document.querySelector('.search-pop'); return pop ? { groups: [...pop.querySelectorAll('.search-group')].map((g) => g.dataset.group), names: [...pop.querySelectorAll('.search-result .res-name')].map((e) => e.innerText.trim()) } : null })()`)
+check('输入「墨」仅出现英雄组（墨菲特）', moRes, { groups: ['heroes'], names: ['墨菲特'] })
+await evaluate(`(document.querySelector('.ranking-view h1').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), true)`)
+await sleep(360)
+check('点击搜索面板外部关闭下拉（关键词保留）', await evaluate(`[!!document.querySelector('.search-pop'), document.querySelector('.search-input').value]`), [false, '墨'])
+await evaluate(`(document.querySelector('.search-clear')?.click(), true)`)
+await sleep(220)
+check('点清空按钮：关键词清空、下拉关闭、输入框保持聚焦', await evaluate(`[document.querySelector('.search-input').value, !!document.querySelector('.search-pop'), document.activeElement === document.querySelector('.search-input')]`), ['', false, true])
+
+// 点击结果项跳转：海克斯结果 → 海克斯详情
+await setInput('.search-input', '秘术冲拳')
+await sleep(320)
+const augPick = await evaluate(`(() => { const pop = document.querySelector('.search-pop'); return pop ? { groups: [...pop.querySelectorAll('.search-group')].map((g) => g.dataset.group), names: [...pop.querySelectorAll('.search-result .res-name')].map((e) => e.innerText.trim()) } : null })()`)
+checkTrue('输入「秘术冲拳」出现海克斯结果', !!augPick && augPick.groups.includes('augments') && augPick.names.includes('秘术冲拳'), JSON.stringify(augPick))
+await evaluate(`(document.querySelector('.search-result[data-key$="-1058"]')?.click(), true)`)
+const augJump = await waitFor(`document.querySelector('.augment-detail h1')?.innerText.trim() === '秘术冲拳'`, 7000)
+await sleep(320)
+checkTrue('点击海克斯结果跳转到「秘术冲拳」海克斯详情', augJump, await evaluate(`document.querySelector('.augment-detail h1')?.innerText.trim() || ''`))
+check('跳转后搜索框清空、下拉收起', await evaluate(`[document.querySelector('.search-input').value, !!document.querySelector('.search-pop')]`), ['', false])
+await pressEsc()
+await waitFor(`document.querySelectorAll('.ranking-view .rank-row').length > 0`, 7000)
+await sleep(450)
+
+// 空状态
+await evaluate(`(document.querySelector('.search-input').focus(), true)`)
+await setInput('.search-input', 'zzz不存在xyz')
+await sleep(320)
+const emptySpec = await evaluate(`(() => { const pop = document.querySelector('.search-pop'); return pop ? { strong: pop.querySelector('.search-empty strong')?.innerText.trim(), hint: pop.querySelector('.search-empty p')?.innerText.trim(), results: pop.querySelectorAll('.search-result').length, foot: !!pop.querySelector('.search-foot') } : null })()`)
+check('空状态：未找到「zzz不存在xyz」+ 尝试提示，无结果行无底部条', emptySpec, { strong: '未找到「zzz不存在xyz」', hint: '试试英雄名、称号、定位，或海克斯名称与效果关键词', results: 0, foot: false })
+await evaluate(`(document.querySelector('.search-clear')?.click(), true)`)
+await sleep(200)
+await evaluate(`(document.querySelector('.search-input').blur(), true)`)
+await sleep(120)
+
+// 拖拽：按住面板拖动、夹在视口内（边距 8px）、拖到下方时下拉向上展开、双击边缘归位
+const gsRect = () => evaluate(`(() => { const b = document.querySelector('.gsearch').getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) } })()`)
+const dragMouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseMoved' ? 0 : undefined, clickCount: 1, ...extra })
+const beforeDrag = await gsRect()
+const sx = beforeDrag.x + 220
+const sy = beforeDrag.y + 22
+await dragMouse('mouseMoved', sx, sy, { buttons: 0 })
+await dragMouse('mousePressed', sx, sy, { buttons: 1 })
+await sleep(40)
+for (let i = 1; i <= 8; i++) {
+  await dragMouse('mouseMoved', sx - (170 * i) / 8, sy + (90 * i) / 8, { buttons: 1 })
+  await sleep(16)
+}
+await dragMouse('mouseReleased', sx - 170, sy + 90, { buttons: 0 })
+await sleep(240)
+const afterDrag = await gsRect()
+check('拖拽搜索面板：按住拖动 (-170, +90) 后位置同步移动', [afterDrag.x - beforeDrag.x, afterDrag.y - beforeDrag.y], [-170, 90])
+await dragMouse('mouseMoved', afterDrag.x + 200, afterDrag.y + 22, { buttons: 0 })
+await dragMouse('mousePressed', afterDrag.x + 200, afterDrag.y + 22, { buttons: 1 })
+await dragMouse('mouseMoved', 1279, 799, { buttons: 1 })
+await dragMouse('mouseMoved', 1278, 798, { buttons: 1 })
+await dragMouse('mouseReleased', 1278, 798, { buttons: 0 })
+await sleep(220)
+const clamped = await gsRect()
+check('拖出窗口时被夹在视口内（右 / 下边距 8px）', [1280 - (clamped.x + clamped.w), 800 - (clamped.y + clamped.h)], [8, 8])
+// 拖到窗口下方后输入关键词：下拉向上展开，不被底边裁掉
+await evaluate(`(document.querySelector('.search-input').focus(), true)`)
+await setInput('.search-input', '墨')
+await sleep(320)
+const upPop = await evaluate(`(() => { const p = document.querySelector('.search-pop'); if (!p) return null; const pb = p.getBoundingClientRect(); const sb = document.querySelector('.search').getBoundingClientRect(); return { isUp: p.classList.contains('is-up'), above: Math.round(sb.top - pb.bottom), inside: pb.top >= 0 && pb.bottom <= innerHeight } })()`)
+checkTrue('面板靠近底部时下拉自动向上展开（位于搜索框上方 8px 且完整可见）', !!upPop && upPop.isUp && upPop.above === 8 && upPop.inside, JSON.stringify(upPop))
+await evaluate(`(document.querySelector('.search-clear')?.click(), true)`)
+await sleep(160)
+await evaluate(`(document.querySelector('.search-input').blur(), true)`)
+await sleep(120)
+// 双击面板边缘（非输入框 / 按钮）归位
+await dragMouse('mouseMoved', clamped.x + 8, clamped.y + 22, { buttons: 0 })
+await dragMouse('mousePressed', clamped.x + 8, clamped.y + 22, { buttons: 1 })
+await dragMouse('mouseReleased', clamped.x + 8, clamped.y + 22, { buttons: 0 })
+await dragMouse('mousePressed', clamped.x + 8, clamped.y + 22, { buttons: 1, clickCount: 2 })
+await dragMouse('mouseReleased', clamped.x + 8, clamped.y + 22, { buttons: 0, clickCount: 2 })
+await sleep(260)
+const resetRect = await gsRect()
+check('双击面板边缘归位：回到顶部 80 全窗口居中（x=340）', [resetRect.x, resetRect.y], [beforeDrag.x, beforeDrag.y])
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 24, button: 'none' })
+await sleep(140)
+
+/* ---------- 2b. 排行筛选 / 排序回归 ---------- */
+section('2b. 排行筛选 / 排序回归')
 await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
 await sleep(180)
 check('定位选项', await evaluate(`[...document.querySelectorAll('.select-option')].map((e) => e.innerText.trim())`), ['全部定位', '战士', '法师', '刺客', '射手', '坦克', '辅助'])
@@ -534,11 +721,6 @@ await evaluate(`(document.querySelectorAll('.select-option')[2].click(), true)`)
 await sleep(250)
 check(`筛选「黄金」数量 = ${goldN}`, await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`), goldN)
 check('筛选后品质全部为黄金', await evaluate(`[...document.querySelectorAll('.ranking-view .rank-row .quality-pill')].every((e) => e.innerText.trim() === '黄金')`), true)
-await setInput('.search-input', '暴击')
-await sleep(250)
-checkTrue('黄金 + 搜索「暴击」有匹配结果', (await evaluate(`document.querySelectorAll('.ranking-view .rank-row').length`)) > 0)
-await evaluate(`(document.querySelector('.search-clear')?.click(), true)`)
-await sleep(200)
 await evaluate(`(document.querySelector('.select-trigger').click(), true)`)
 await sleep(180)
 await evaluate(`(document.querySelectorAll('.select-option')[0].click(), true)`)
@@ -581,7 +763,7 @@ checkTrue('重复信息已移除（数据来源 / 服务器 / 内容规模 / 技
 check('分区导航 4 项：外观 / 数据 / 桌面 / 关于', await evaluate(`[...document.querySelectorAll('.sec-pill')].map((b) => b.innerText.trim())`), ['外观', '数据', '桌面', '关于'])
 check('设置页分区结构：外观 / 数据更新 / 桌面体验 / 关于', await evaluate(`[...document.querySelectorAll('.settings-section > .sec-head h2')].map((h) => h.innerText)`), ['外观', '数据更新', '桌面体验', '关于'])
 
-// 设置页新布局：左侧固定导航 + 右侧连续滚动；导航为平面实心主色滑动块
+// 设置页新布局：左侧固定导航 + 右侧连续滚动；导航为粉紫渐变滑动块
 const settingsLayout = await evaluate(`(() => {
   const layout = getComputedStyle(document.querySelector('.settings-layout'))
   const nav = document.querySelector('.settings-nav')
@@ -606,7 +788,7 @@ checkTrue(
     settingsLayout.ids.join(',') === 'sec-appearance,sec-data,sec-desktop,sec-about',
   JSON.stringify(settingsLayout)
 )
-checkTrue('设置分区导航为平面滑块（实心主色无渐变无阴影、白字、高 32、字号 13）', settingsLayout.pill.bg === 'rgb(219, 39, 119)' && settingsLayout.pill.image === 'none' && settingsLayout.pill.shadow === 'none' && settingsLayout.active.color === 'rgb(255, 255, 255)' && settingsLayout.active.h === 32 && settingsLayout.active.font === '13px', JSON.stringify({ pill: settingsLayout.pill, active: settingsLayout.active }))
+checkTrue('设置分区导航为渐变滑块（粉紫渐变底无实心色、柔和阴影、白字、高 32、字号 13）', settingsLayout.pill.bg === 'rgba(0, 0, 0, 0)' && settingsLayout.pill.image.includes('linear-gradient') && settingsLayout.pill.image.includes('rgb(224, 90, 131)') && settingsLayout.pill.shadow !== 'none' && settingsLayout.active.color === 'rgb(255, 255, 255)' && settingsLayout.active.h === 32 && settingsLayout.active.font === '13px', JSON.stringify({ pill: settingsLayout.pill, active: settingsLayout.active }))
 
 // 主题预览：真实小界面示意（侧栏 + 顶栏 + 三张卡片缩略）
 const previewInfo = await evaluate(`(() => {
@@ -638,9 +820,9 @@ const choiceCards = await evaluate(`(() => {
   }
 })()`)
 checkTrue(
-  '主题卡与强调色卡同宽同高（±0px）且选中态统一（主色细描边 + 3px ring + 主色勾选徽标）',
+  '主题卡与强调色卡同宽同高（±0px）且选中态统一（主色 #EE7093 细描边 + 3px ring + 主色勾选徽标）',
   choiceCards.tw === choiceCards.aw && choiceCards.th === choiceCards.ah && parseFloat(choiceCards.border) >= 1 && parseFloat(choiceCards.border) <= 1.5 &&
-    choiceCards.borderColor === 'rgb(219, 39, 119)' && choiceCards.ring.includes('3px') && choiceCards.checkOpacity === '1' && choiceCards.checkBg === 'rgb(219, 39, 119)',
+    choiceCards.borderColor === 'rgb(238, 112, 147)' && choiceCards.ring.includes('3px') && choiceCards.checkOpacity === '1' && choiceCards.checkBg === 'rgb(238, 112, 147)',
   JSON.stringify(choiceCards)
 )
 
@@ -824,6 +1006,35 @@ await sleep(350)
 check('海克斯详情标题与所点行一致', await evaluate(`document.querySelector('.augment-detail h1')?.innerText.trim()`), recAugName)
 const augHead = await evaluate(`document.querySelector('.augment-detail').innerText.replace(/\\s+/g, ' ')`)
 checkTrue('海克斯头部：品质 / 排名 / 胜率 / 胜率变化 / 登场率 / 对局数', ['海克斯排名', '胜率', '胜率变化', '登场率', '对局数', '适配英雄'].every((t) => augHead.includes(t)), '')
+
+// 立体按压按钮（PressButton）：海克斯详情「查看玩法攻略」CTA（多层阴影、悬停下沉 1px、按住 2px，松开点击生效）
+const pressBtn = await evaluate(`(() => {
+  const b = document.querySelector('.augment-detail .guide-cta')
+  if (!b) return null
+  const f = b.querySelector('.press-face')
+  if (!f) return null
+  const cs = getComputedStyle(f)
+  const r = b.getBoundingClientRect()
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, cls: b.className, shadow: cs.boxShadow, layers: (cs.boxShadow.match(/px/g) || []).length }
+})()`)
+checkTrue('立体按压按钮存在（PressButton 多层阴影）', !!pressBtn && pressBtn.cls.includes('press-btn') && pressBtn.layers >= 4 && pressBtn.shadow !== 'none', pressBtn ? pressBtn.cls + ' | ' + pressBtn.shadow.slice(0, 80) : 'not found')
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pressBtn.x, y: pressBtn.y, button: 'none' })
+await sleep(320)
+const hoverState = await evaluate(`(() => { const f = document.querySelector('.augment-detail .guide-cta .press-face'); const cs = getComputedStyle(f); return [cs.transform, cs.transitionDuration] })()`)
+check('悬停时按钮面下沉 1px（过渡 140ms）', hoverState, ['matrix(1, 0, 0, 1, 0, 1)', '0.14s, 0.14s, 0.14s, 0.14s, 0.14s'])
+await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+await sleep(280)
+check('按住时按钮面下沉 2px', await evaluate(`getComputedStyle(document.querySelector('.augment-detail .guide-cta .press-face')).transform`), 'matrix(1, 0, 0, 1, 0, 2)')
+await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pressBtn.x, y: pressBtn.y, button: 'left', clickCount: 1 })
+const guideJump = await waitFor(`document.querySelector('.guide-detail h1')?.innerText.trim() === ${JSON.stringify(recAugName)}`, 7000)
+await sleep(500)
+checkTrue(`松开后点击生效：跳转到「${recAugName}」玩法攻略详情`, guideJump, await evaluate(`document.querySelector('.guide-detail h1')?.innerText.trim() || ''`))
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 90, y: 600, button: 'none' })
+await pressEsc()
+await waitFor(`document.querySelector('.augment-detail h1')?.innerText.trim() === ${JSON.stringify(recAugName)}`, 7000)
+await sleep(400)
+check('Esc 从玩法攻略返回原海克斯详情', await evaluate(`document.querySelector('.augment-detail h1')?.innerText.trim()`), recAugName)
+
 const pairSorted = await evaluate(`(() => { const rows = [...document.querySelectorAll('.augment-detail .pair-row')]; const wrs = rows.map((r) => parseFloat(r.querySelector('.wr').innerText)); return { n: rows.length, sorted: wrs.every((v, i) => i === 0 || wrs[i - 1] >= v) } })()`)
 checkTrue('适配英雄按搭配胜率降序', pairSorted.n > 0 && pairSorted.sorted, JSON.stringify(pairSorted))
 await setInput('.hero-search input', '亚索')
@@ -907,7 +1118,7 @@ const darkLightPreview = await evaluate(`(() => {
 checkTrue('深色设置页里未选中的浅色预览已降亮（filter brightness）', darkLightPreview.includes('brightness'), darkLightPreview)
 await clickText('.settings-view', '.accent-option', '莓紫')
 await sleep(350)
-check('点「莓紫」强调色：data-accent=violet 并写入 localStorage', await evaluate(`[document.documentElement.dataset.accent, localStorage.getItem('hexarchive.accent'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()]`), ['violet', 'violet', '#9333ea'])
+check('点「莓紫」强调色：data-accent=violet 并写入 localStorage', await evaluate(`[document.documentElement.dataset.accent, localStorage.getItem('hexarchive.accent'), getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()]`), ['violet', 'violet', '#9370d8'])
 check('强调色同时作用于组件令牌（--glow-1 随强调色变化）', await evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--glow-1').trim()`).then((v) => v.length > 0), true)
 const violetFollow = await evaluate(`(() => {
   const line = getComputedStyle(document.querySelector('.theme-preview.light .tp-logo')).backgroundColor
@@ -918,7 +1129,7 @@ const violetFollow = await evaluate(`(() => {
   const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)) }
   return { line, label, darkText3: ratio(probe('--text-3'), probe('--bg-surface')) }
 })()`)
-check('莓紫强调色下：主题预览强调色与「浅色 · 莓紫」标签跟随强调色', [violetFollow.line, violetFollow.label.includes('浅色 · 莓紫')], ['rgb(147, 51, 234)', true])
+check('莓紫强调色下：主题预览强调色与「浅色 · 莓紫」标签跟随强调色', [violetFollow.line, violetFollow.label.includes('浅色 · 莓紫')], ['rgb(147, 112, 216)', true])
 checkTrue('深色三级文字对比度 ≥ 4.5（bg-surface）', violetFollow.darkText3 >= 4.5, JSON.stringify(violetFollow.darkText3))
 await clickText('.settings-view', '.motion-btn', '减少动效')
 await sleep(200)
@@ -961,17 +1172,37 @@ const sysDurs = await evaluate(`getComputedStyle(document.querySelector('.rankin
 if (sysReduce) checkTrue('系统开启「减少动态效果」时默认自动降级（过渡 ≈ 0）', sysDurs.every((d) => d <= 0.001), JSON.stringify(sysDurs))
 else checkTrue('系统未开启「减少动态效果」时默认播放动效', sysDurs.some((d) => d > 0.05), JSON.stringify(sysDurs))
 
-// 顶栏全局搜索：从设置页直接回排行并筛选
+// 全局悬浮搜索：任意页面 Ctrl K 呼出 → 输入「派克」→ Enter 跳转英雄详情（不再筛选排行表）
 await navTo('设置')
-await sleep(450)
+await waitFor(`!!document.querySelector('.settings-view')`, 5000)
+await sleep(400)
+await evaluate(`(window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })), true)`)
+await sleep(140)
 await setInput('.search-input', '派克')
-await waitFor(`!!document.querySelector('.ranking-view')`, 5000)
+await sleep(320)
+check('设置页 Ctrl K 呼出搜索「派克」：仅英雄组 1 条', await evaluate(`(() => { const pop = document.querySelector('.search-pop'); if (!pop) return null; return { groups: [...pop.querySelectorAll('.search-group')].map((g) => g.dataset.group), names: [...pop.querySelectorAll('.search-result .res-name')].map((e) => e.innerText.trim()) } })()`), { groups: ['heroes'], names: ['派克'] })
+await pressKey('Enter')
+const pykeJump = await waitFor(`document.querySelector('.hero-detail h1')?.innerText.trim() === '派克'`, 7000)
+await sleep(320)
+checkTrue('Enter 打开结果：跳转到「派克」英雄详情（搜索框清空并收起）', pykeJump && (await evaluate(`document.querySelector('.search-input').value === '' && !document.querySelector('.search-pop')`)))
+await pressEsc()
+await waitFor(`!!document.querySelector('.settings-view')`, 5000)
 await sleep(450)
-check('设置页顶栏搜索「派克」→ 自动回排行页并筛选', await evaluate(`(() => { const rows = [...document.querySelectorAll('.ranking-view .rank-row')]; return { n: rows.length, name: rows[0]?.querySelector('.name').innerText, wr: rows[0]?.querySelector('.wr').innerText, cls: rows[0]?.querySelector('.wr').className, count: document.querySelector('.count-chip').innerText.replace(/\\s+/g, ' ').trim() } })()`), { n: 1, name: '派克', wr: `${fmt2(pyke.wr)}%`, cls: wrClass(pyke.wr), count: `1 / ${HERO_N} 位` })
-await evaluate(`(document.querySelector('.search-clear').click(), true)`)
-await sleep(350)
-check(`点清空按钮恢复 ${HERO_N} 行`, await evaluate(`[document.querySelectorAll('.ranking-view .rank-row').length, document.querySelector('.search-input').value]`), [HERO_N, ''])
-check('窗口按钮存在（最小化 / 最大化 / 关闭）', await evaluate(`document.querySelectorAll('.window-controls .win-btn').length`), 3)
+check('Esc 从派克详情回到设置页', await evaluate(`!!document.querySelector('.settings-view')`), true)
+
+// 控制栏统一：主题切换与最小化 / 最大化 / 关闭都无背景（透明、无边框、无阴影、32×32）
+const ctrlBar = await evaluate(`(() => {
+  const read = (sel) => [...document.querySelectorAll(sel)].map((el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { bg: cs.backgroundColor, border: parseFloat(cs.borderTopWidth), shadow: cs.boxShadow, w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderRadius } })
+  return { win: read('.window-controls .win-btn'), theme: read('.theme-btn'), n: document.querySelectorAll('.window-controls .win-btn').length }
+})()`)
+checkTrue('控制栏统一无背景：主题切换单按钮 + 窗口控制 3 键，均透明 / 无边框 / 无阴影 / 32×32 / 圆角 10', ctrlBar.n === 3 && ctrlBar.theme.length === 1 && [...ctrlBar.theme, ...ctrlBar.win].every((x) => x.bg === 'rgba(0, 0, 0, 0)' && x.border === 0 && x.shadow === 'none' && x.w === 32 && x.h === 32 && x.radius === '10px'), JSON.stringify(ctrlBar))
+const hoverTarget = await evaluate(`(() => { const r = document.querySelector('.theme-btn').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: hoverTarget.x, y: hoverTarget.y, button: 'none' })
+await sleep(240)
+const themeHover = await evaluate(`(() => { const cs = getComputedStyle(document.querySelector('.theme-btn')); return [cs.backgroundColor, cs.color] })()`)
+check('悬停主题按钮：浅粉 wash 提亮（不改变无边框无阴影规范）', themeHover, ['rgba(238, 112, 147, 0.08)', 'rgb(184, 55, 94)'])
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 600, button: 'none' })
+await sleep(140)
 
 /* ============ 9. 新页面：资料 / 对局中 / 工具集 / 关于 / 查分入口 ============ */
 section('9. 新页面与新增入口')

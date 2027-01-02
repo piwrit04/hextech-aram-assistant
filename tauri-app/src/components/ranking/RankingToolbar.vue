@@ -126,15 +126,15 @@ function setSort(key) {
   flex: none;
 }
 
-/* 选中块：与 PillSegmented 同一套平面规范（实心主色 + 白字，无渐变 / 无阴影 / 无硬底边） */
+/* 选中块：粉紫渐变高亮 + 白字 + 柔和阴影（全站选中态同一语言） */
 .tab-pill {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
   border-radius: var(--seg-radius);
-  background: var(--primary);
-  box-shadow: none;
+  background: var(--grad-highlight);
+  box-shadow: 0 6px 16px -6px var(--primary-shadow);
   pointer-events: none;
   will-change: transform, width, height;
 }

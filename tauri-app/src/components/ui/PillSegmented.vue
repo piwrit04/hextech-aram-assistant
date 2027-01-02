@@ -68,15 +68,15 @@ const { pillStyle, ready } = useSlidingPill(el, '.pill-item.is-active')
   width: 100%;
 }
 
-/* 选中块：实心主色平面色块，无渐变 / 无描边 / 无阴影 */
+/* 选中块：粉紫渐变高亮 + 白字 + 柔和阴影；滑动 280ms 弹性 */
 .pill-seg-thumb {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
   border-radius: var(--seg-radius);
-  background: var(--primary);
-  box-shadow: none;
+  background: var(--grad-highlight);
+  box-shadow: 0 5px 14px -6px var(--primary-shadow);
   pointer-events: none;
   will-change: transform, width, height;
 }

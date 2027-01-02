@@ -6,9 +6,9 @@ const ACCENT_KEY = 'hexarchive.accent'
 
 // 强调色预设：与 tokens.css 中的 [data-accent='...'] 一一对应
 export const ACCENTS = [
-  { id: 'pink', label: '樱粉', color: '#db2777', note: '默认 · 粉白主视觉' },
-  { id: 'violet', label: '莓紫', color: '#9333ea', note: '偏冷一点的紫粉' },
-  { id: 'blue', label: '雾蓝', color: '#2563eb', note: '清爽蓝白数据风' },
+  { id: 'pink', label: '樱粉', color: '#ee7093', note: '默认 · 粉紫高亮' },
+  { id: 'violet', label: '莓紫', color: '#9370d8', note: '偏冷一点的紫粉' },
+  { id: 'blue', label: '雾蓝', color: '#2d52b7', note: '清爽蓝白数据风' },
 ]
 
 function readStored(key, fallback) {

@@ -39,7 +39,7 @@ defineExpose({
   --face-border: transparent;
   --face-text: var(--text-2);
   --face-edge: var(--press-edge-soft);
-  --face-shadow: rgba(30, 41, 59, 0.06);
+  --face-shadow: rgba(70, 45, 80, 0.06);
   --face-inset: rgba(255, 255, 255, 0.5);
 
   position: relative;
@@ -60,7 +60,7 @@ defineExpose({
   --face-border: var(--border-pink);
   --face-text: var(--text-1);
   --face-edge: var(--press-edge);
-  --face-shadow: rgba(30, 41, 59, 0.08);
+  --face-shadow: rgba(70, 45, 80, 0.08);
 }
 
 .press-btn.v-ghost {
@@ -96,7 +96,7 @@ defineExpose({
   --face-border: var(--border-pink-strong);
   --face-text: var(--primary-text);
   --face-edge: var(--press-edge-soft);
-  --face-shadow: rgba(30, 41, 59, 0.05);
+  --face-shadow: rgba(70, 45, 80, 0.05);
   --face-inset: rgba(255, 255, 255, 0.4);
 }
 

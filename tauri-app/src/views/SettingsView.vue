@@ -901,8 +901,8 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 0;
   border-radius: var(--seg-radius);
-  background: var(--primary);
-  box-shadow: none;
+  background: var(--grad-highlight);
+  box-shadow: 0 6px 16px -6px var(--primary-shadow);
   pointer-events: none;
   will-change: transform, width, height;
 }
@@ -1134,21 +1134,21 @@ onBeforeUnmount(() => {
 }
 
 .theme-preview.light {
-  --tp-canvas: #fff7fa;
-  --tp-side: #ffffff;
+  --tp-canvas: #fdf0f4;
+  --tp-side: rgba(255, 255, 255, 0.62);
   --tp-surface: #ffffff;
-  --tp-line: #eadfe5;
-  --tp-track: #f6edf1;
-  --tp-border: #f3dce7;
+  --tp-line: #ebe1f2;
+  --tp-track: #f4eef3;
+  --tp-border: #e4dbf3;
 }
 
 .theme-preview.dark {
-  --tp-canvas: #0f1117;
-  --tp-side: #151821;
-  --tp-surface: #1b1f2a;
-  --tp-line: #2f3546;
-  --tp-track: #232836;
-  --tp-border: #2e2435;
+  --tp-canvas: #15121c;
+  --tp-side: rgba(38, 33, 50, 0.72);
+  --tp-surface: #1e1a28;
+  --tp-line: #3a3352;
+  --tp-track: #2a2436;
+  --tp-border: #2d2639;
 }
 
 /* 深色设置页里，未选中的「浅色」预览降低亮度，避免成为最亮色块 */
@@ -2084,7 +2084,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: color-mix(in srgb, #201018 44%, transparent);
+  background: color-mix(in srgb, #1a1020 44%, transparent);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }

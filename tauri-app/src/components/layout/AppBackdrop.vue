@@ -24,7 +24,7 @@ import AppIcon from '../ui/AppIcon.vue'
 }
 .s3 {
   bottom: 54px;
-  left: 232px;
+  left: 264px;
   opacity: 0.09;
   animation-delay: -4.2s;
 }

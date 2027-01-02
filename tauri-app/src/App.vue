@@ -3,6 +3,7 @@ import { computed, onMounted, onBeforeUnmount } from 'vue'
 import AppBackdrop from './components/layout/AppBackdrop.vue'
 import AppSidebar from './components/layout/AppSidebar.vue'
 import AppTopbar from './components/layout/AppTopbar.vue'
+import GlobalSearch from './components/layout/GlobalSearch.vue'
 import RankingView from './views/RankingView.vue'
 import HeroDetailView from './views/HeroDetailView.vue'
 import AugmentDetailView from './views/AugmentDetailView.vue'
@@ -118,6 +119,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <!-- 全局悬浮搜索：浮在所有页面之上，可拖拽 -->
+    <GlobalSearch />
+
     <Transition name="toast">
       <div v-if="toastState.visible" class="app-toast" :class="'is-' + toastState.kind" role="status" aria-live="polite">
         <span class="app-toast-icon">
@@ -134,6 +138,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   height: 100%;
+  margin-left: var(--sidebar-w);
   display: flex;
   flex-direction: column;
 }

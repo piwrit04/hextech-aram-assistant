@@ -64,17 +64,15 @@ async function go(item) {
 </script>
 
 <template>
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="侧边导航">
     <div class="brand" data-tauri-drag-region>
       <span class="brand-mark" aria-hidden="true">
-        <AppIcon name="sparkles" :size="18" :stroke="2" />
+        <AppIcon name="sparkles" :size="19" :stroke="2" />
       </span>
       <span class="brand-text" data-tauri-drag-region>
         <strong data-tauri-drag-region>海克斯档案</strong>
-        <small data-tauri-drag-region>
-          <template v-if="data">{{ data.meta.region }} · {{ data.meta.patch }}<span class="brand-date">{{ data.meta.date }}</span></template>
-          <template v-else>大乱斗数据助手</template>
-        </small>
+        <small v-if="data" class="brand-meta" data-tauri-drag-region>{{ data.meta.region }}·{{ data.meta.patch }}·{{ data.meta.date }}</small>
+        <small v-else class="brand-meta" data-tauri-drag-region>大乱斗数据助手</small>
       </span>
     </div>
 
@@ -99,25 +97,28 @@ async function go(item) {
         <span v-if="!item.ready" class="nav-tag">即将推出</span>
       </button>
     </nav>
-
   </aside>
 </template>
 
 <style scoped>
+/* 左侧固定侧边栏：240px 全高，半透明毛玻璃（白 55% + blur），与悬浮搜索同一浮层材质 */
 .sidebar {
-  position: relative;
-  z-index: 3;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 30;
   width: var(--sidebar-w);
-  flex: none;
-  height: calc(100% - 24px);
-  margin: 12px 0 12px 12px;
   display: flex;
   flex-direction: column;
-  padding: 18px 16px 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
-  border-radius: 18px;
-  box-shadow: 0 8px 28px rgba(219, 39, 119, 0.08), 0 2px 8px rgba(0,0,0,0.04);
+  padding: 22px 14px 18px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  border-right: 1px solid var(--glass-border);
+  box-shadow:
+    inset -1px 0 0 var(--glass-edge),
+    10px 0 34px -22px rgba(190, 118, 152, 0.4);
   transition: width var(--dur-base) var(--ease-out);
 }
 
@@ -126,22 +127,23 @@ async function go(item) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px 18px;
+  padding: 4px 6px 20px;
   flex: none;
 }
 
+/* 粉紫渐变圆角图标块 */
 .brand-mark {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   flex: none;
   display: grid;
   place-items: center;
   border-radius: var(--radius-inner);
   color: #ffffff;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  background: var(--grad-brand);
   box-shadow:
     var(--shadow-brand),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .brand-text {
@@ -152,29 +154,28 @@ async function go(item) {
 }
 
 .brand-text strong {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 21px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--text-1);
   white-space: nowrap;
 }
 
-.brand-text small {
-  margin-top: 2px;
+.brand-meta {
+  display: block;
+  margin-top: 3px;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-}
-
-.brand-date {
-  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-label {
-  padding: 12px 10px 8px;
+  padding: 6px 12px 8px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -190,15 +191,15 @@ async function go(item) {
   flex: none;
 }
 
-/* 流体胶囊选中底：位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
+/* 选中态滑块：粉紫渐变底 + 柔和阴影，位置 / 宽高由 useSlidingPill 量出，弹性滑动 */
 .nav-pill {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 0;
-  border-radius: var(--radius-control);
-  background: linear-gradient(90deg, var(--pink-tint) 0%, var(--pink-tint-soft) 100%);
-  box-shadow: inset 0 0 0 1px var(--border-pink);
+  border-radius: var(--radius-inner);
+  background: var(--grad-highlight);
+  box-shadow: 0 10px 20px -8px rgba(238, 112, 147, 0.55);
   pointer-events: none;
   will-change: transform, width, height;
 }
@@ -211,17 +212,6 @@ async function go(item) {
     opacity 160ms ease;
 }
 
-.nav-pill::before {
-  content: '';
-  position: absolute;
-  left: -14px;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--primary);
-}
-
 .nav-item {
   position: relative;
   z-index: 1;
@@ -229,11 +219,11 @@ async function go(item) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 42px;
-  padding: 0 8px 0 10px;
-  border-radius: var(--radius-control);
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-inner);
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -242,9 +232,11 @@ async function go(item) {
     color var(--dur-fast) ease-out;
 }
 
+/* 悬停提亮：半透明白浮起 */
 .nav-item:not(:disabled):not(.is-active):hover {
-  background: var(--primary-wash);
+  background: var(--glass-hover);
   color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
 }
 
 .nav-item:active:not(:disabled) {
@@ -252,7 +244,7 @@ async function go(item) {
 }
 
 .nav-item.is-active {
-  color: var(--primary-text);
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -263,10 +255,15 @@ async function go(item) {
 
 .nav-item.is-active .nav-icon {
   transform: scale(1.06);
+  filter: drop-shadow(0 1px 2px rgba(80, 20, 60, 0.22));
 }
 
 .nav-text {
   flex: none;
+}
+
+.nav-item.is-active .nav-text {
+  text-shadow: 0 1px 2px rgba(80, 20, 60, 0.22);
 }
 
 .nav-tag {
@@ -292,7 +289,7 @@ async function go(item) {
 
 .nav-item.is-active .nav-ext {
   color: inherit;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .nav-item.is-soon {
@@ -303,112 +300,22 @@ async function go(item) {
   opacity: 0.72;
 }
 
-/* ---- 底部版本小卡（只保留更新日期与版本，不再重复顶部统计） ---- */
-.sidebar-foot {
-  margin-top: auto;
-  padding-top: 12px;
-}
-
-.version-card {
-  display: block;
-  width: 100%;
-  padding: 10px 11px;
-  border-radius: var(--radius-inner);
-  background: linear-gradient(160deg, var(--bg-subtle) 0%, var(--bg-surface) 100%);
-  border: 1px solid var(--border-pink);
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--text-3);
-  text-align: left;
-  transition:
-    border-color 140ms ease-out,
-    background-color 140ms ease-out;
-}
-
-.version-card:hover {
-  border-color: var(--border-pink-strong);
-}
-
-.version-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.version-row b {
-  color: var(--text-2);
-  font-weight: 600;
-}
-
-.version-row .app-icon {
-  color: var(--primary);
-  opacity: 0.8;
-  flex: none;
-}
-
-.version-sub {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 5px;
-  padding-left: 1px;
-  white-space: nowrap;
-}
-
-.version-sub b {
-  color: var(--primary-text);
-  font-weight: 700;
-}
-
-.live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--win);
-  box-shadow: 0 0 0 3px var(--win-soft);
-  flex: none;
-}
-
-.version-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.version-skeleton span {
-  height: 10px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-subtle);
-  animation: pulse 1.2s ease-in-out infinite;
-}
-.version-skeleton span:last-child {
-  width: 62%;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-/* ---- 窄窗口：收成图标栏（参考概念图的 Slim Rail） ---- */
+/* ---- 窄窗口：收成图标栏（Slim Rail） ---- */
 @media (max-width: 1120px) {
   .sidebar {
-    width: 76px;
-    padding: 0 8px 12px;
+    padding: 14px 8px 12px;
     align-items: stretch;
   }
   .brand {
     justify-content: center;
-    padding: 0;
+    padding: 2px 0 14px;
   }
   .brand-text,
   .nav-label,
-  .nav-tag,
-  .sidebar-foot {
+  .nav-tag {
     display: none;
   }
   .nav {
-    margin-top: 8px;
     gap: 6px;
   }
   .nav-item {
@@ -420,14 +327,12 @@ async function go(item) {
     font-size: 12px;
     font-weight: 500;
   }
-  .nav-pill::before {
-    left: -8px;
-    top: 12px;
-    bottom: 12px;
-  }
   .nav-icon {
     width: 20px;
     height: 20px;
+  }
+  .nav-ext {
+    display: none;
   }
 }
 </style>

@@ -277,7 +277,7 @@ watch(
   flex-direction: column;
   border-radius: var(--radius-card);
   background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
+  border: 1px solid var(--border-lavender);
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }

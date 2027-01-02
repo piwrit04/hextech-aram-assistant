@@ -54,23 +54,26 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 与主题切换按钮统一：无背景 / 无边框 / 无阴影，同尺寸同圆角同悬停底色 */
 .window-controls {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: 2px;
   flex: none;
 }
 
 .win-btn {
-  width: 34px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   border-radius: var(--radius-control);
+  background: transparent;
+  border: none;
+  box-shadow: none;
   color: var(--text-2);
   transition:
-    background var(--dur-fast) ease-out,
+    background-color var(--dur-fast) ease-out,
     color var(--dur-fast) ease-out;
 }
 

@@ -77,32 +77,28 @@ img {
   isolation: isolate;
 }
 
-/* 背景：暖粉画布 + 柔和光晕 + 轻微点阵，避免大面积纯色发闷 */
+/* 背景：浅粉画布 + 极淡粉 / 淡紫光晕（不铺满深粉，保持干净留白） */
 .app-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(640px 420px at 88% -12%, var(--glow-1), transparent 70%),
-    radial-gradient(560px 420px at 4% 108%, var(--glow-2), transparent 72%),
-    radial-gradient(420px 300px at 52% 0%, var(--glow-3), transparent 75%),
+    radial-gradient(680px 440px at 92% -14%, var(--glow-1), transparent 70%),
+    radial-gradient(600px 480px at 0% 108%, var(--glow-2), transparent 72%),
+    radial-gradient(520px 320px at 50% -10%, var(--glow-3), transparent 75%),
     var(--bg-canvas);
 }
 
-.app-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(160deg, rgba(0, 0, 0, 0.55), transparent 46%);
-  -webkit-mask-image: linear-gradient(160deg, rgba(0, 0, 0, 0.55), transparent 46%);
-}
-
-[data-theme='dark'] .app-backdrop::after {
-  opacity: 0.35;
+/* 毛玻璃浮层（侧栏 / 悬浮搜索统一材质：白 55% + blur + 细边框） */
+.glass-layer {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 0 0 1px var(--glass-edge),
+    var(--glass-shadow);
 }
 
 /* 装饰性小星光：降低透明度，避免在内容页抢焦点 */
@@ -112,6 +108,22 @@ img {
   opacity: 0.14;
   pointer-events: none;
   animation: spark-float 7s ease-in-out infinite;
+}
+
+/* 外壳分层：主内容 1 < 顶栏 10 < 侧栏浮层 30 < 悬浮搜索 40 < Toast 90 */
+.app-shell > .app-main {
+  position: relative;
+  z-index: 1;
+}
+.sidebar {
+  z-index: 30;
+}
+
+/* 窄窗口：侧栏收成 76px 图标栏，主内容同步左移 */
+@media (max-width: 1120px) {
+  :root {
+    --sidebar-w: 76px;
+  }
 }
 
 @keyframes spark-float {
@@ -180,7 +192,7 @@ img {
   position: relative;
   border-radius: var(--radius-card);
   background: var(--bg-surface);
-  border: 1px solid var(--border-pink);
+  border: 1px solid var(--border-lavender);
   box-shadow: var(--shadow-card);
 }
 
@@ -312,20 +324,20 @@ img {
   }
 }
 
-/* 轻提示（右下角） */
+/* 轻提示（全局固定浮层，浮在所有页面与搜索之上） */
 .app-toast {
-  position: absolute;
+  position: fixed;
   right: var(--space-page);
-  bottom: 28px;
-  z-index: 80;
+  bottom: var(--space-page);
+  z-index: 90;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   max-width: 460px;
-  padding: 8px 14px 8px 9px;
+  padding: 9px 15px 9px 10px;
   border-radius: var(--radius-inner);
   background: var(--bg-elevated);
-  border: 1px solid var(--border-pink-strong);
+  border: 1px solid var(--border-lavender);
   box-shadow: var(--shadow-pop);
   color: var(--text-1);
   font-size: 12.5px;

@@ -117,13 +117,7 @@ watch(
 <template>
   <main class="ranking-view">
     <header class="page-head">
-      <div class="head-titles">
-        <h1>强度排行</h1>
-        <p>
-          海克斯大乱斗 · 国服 101 数据
-          <template v-if="meta"> · 统计日期 {{ meta.date }}</template>
-        </p>
-      </div>
+      <h1>强度排行</h1>
       <RankingToolbar :loading="loading" :filtered="rows.length" :total="total" />
     </header>
 
@@ -151,12 +145,12 @@ watch(
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  /* 顶栏下 16px 起排（与其它页统一）；底部 4px，1280×800 下 40 表头 + 12×52 行完整可见并留余量 */
-  padding: var(--space-page-top) var(--space-page) 4px;
+  gap: 8px;
+  /* 主内容 p-6（左右 24）；顶部由 --space-page-top 让出悬浮搜索区域，底部留 24 */
+  padding: var(--space-page-top) var(--space-page) var(--space-page);
 }
 
-/* 标题与筛选工具栏合并为一行：左侧标题 + 口径说明，右侧页签 / 筛选 / 排序 / 计数 */
+/* 标题与筛选工具栏合并为一行：只留标题「强度排行」，右侧页签 / 筛选 / 排序 / 计数 */
 .page-head {
   flex: none;
   display: flex;
@@ -165,15 +159,7 @@ watch(
   min-height: 38px;
 }
 
-.head-titles {
-  min-width: 0;
-  flex: 0 1 auto;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.head-titles h1 {
+.page-head h1 {
   margin: 0;
   flex: none;
   font-size: var(--fs-headline-lg);
@@ -181,17 +167,7 @@ watch(
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--text-1);
-}
-
-.head-titles p {
-  margin: 0;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--text-3);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* 窄窗口下标题与工具栏折成两行，保证工具栏控件完整可用 */
@@ -200,7 +176,7 @@ watch(
     flex-wrap: wrap;
     row-gap: 6px;
   }
-  .head-titles {
+  .page-head h1 {
     flex: 1 1 100%;
   }
 }
